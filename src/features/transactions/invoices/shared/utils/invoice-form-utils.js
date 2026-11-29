@@ -1,11 +1,12 @@
 // Invoice form pure utilities (calculations, status options).
 
 export const getDefaultInvoiceTypeId = (invoiceTypes, invoiceType) => {
-  const labels = invoiceType === 'customer'
-    ? ['فاتورة مبيعات', 'مبيعات']
-    : invoiceType === 'supplier'
-      ? ['فاتورة مشتريات', 'مشتريات']
-      : [];
+  const labels =
+    invoiceType === 'customer'
+      ? ['فاتورة مبيعات', 'مبيعات']
+      : invoiceType === 'supplier'
+        ? ['فاتورة مشتريات', 'مشتريات']
+        : [];
   for (const label of labels) {
     const match = invoiceTypes?.find((type) =>
       [type.nameAr, type.invoiceTypeNameAr].some(
@@ -24,6 +25,39 @@ export const calculateRowTotal = (quantity, unitPrice) => {
   const qty = Number(quantity) || 0;
   const price = Number(unitPrice) || 0;
   return qty * price;
+};
+
+/** Apply the configured percentages only to rows whose tax switch is enabled. */
+export const applyInvoiceTaxes = (details = [], taxes = []) => {
+  const taxableAmount = details.reduce(
+    (sum, detail) =>
+      sum +
+      (detail.isTaxable
+        ? calculateRowTotal(detail.quantity, detail.unitPrice)
+        : 0),
+    0
+  );
+  const signedRates = taxes.map((tax) => {
+    if (!tax.type) return 0;
+    const direction =
+      tax.direction ?? (tax.type === 'withholding' ? 'decrease' : 'increase');
+    return (Number(tax.rate) || 0) * (direction === 'decrease' ? -1 : 1);
+  });
+  const taxPercentage = signedRates.reduce((sum, rate) => sum + rate, 0);
+  const round = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
+  const taxAmounts = signedRates.map((rate) =>
+    round((taxableAmount * rate) / 100)
+  );
+  const taxedDetails = details.map((detail) => ({
+    ...detail,
+    discountPercentage: '0',
+    taxPercentage: detail.isTaxable ? String(taxPercentage) : '0',
+  }));
+  return {
+    details: taxedDetails,
+    taxAmounts,
+    taxAmount: round(taxAmounts.reduce((sum, amount) => sum + amount, 0)),
+  };
 };
 
 /**

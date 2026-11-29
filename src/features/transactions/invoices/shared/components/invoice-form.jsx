@@ -26,12 +26,14 @@ import {
   calculateTotals,
   buildStatusOptions,
   getDefaultInvoiceTypeId,
+  applyInvoiceTaxes,
 } from '../utils/invoice-form-utils';
 
 // -- Composed sub-components
 import InvoiceDetailsTable from './invoice-details-table';
 import InvoiceTotals from './invoice-totals';
 import InvoiceSummaryCards from './invoice-summary-cards';
+import InvoiceTaxes from './invoice-taxes';
 
 // Constants
 
@@ -81,11 +83,20 @@ const InvoiceForm = ({
     control,
     name: 'details',
   });
+  const taxFields = useFieldArray({ control, name: 'taxes' });
 
   // Watched values & derived totals
   const watchedDetails = useWatch({ control, name: 'details' });
   const watchedDiscountAmount = useWatch({ control, name: 'discountAmount' });
   const watchedTaxAmount = useWatch({ control, name: 'taxAmount' });
+  const watchedTaxes = useWatch({ control, name: 'taxes' });
+  const configuredTaxes = applyInvoiceTaxes(watchedDetails, watchedTaxes);
+  const displayedDetails = isEditMode
+    ? watchedDetails
+    : configuredTaxes.details;
+  const taxAmount = isEditMode
+    ? Number(watchedTaxAmount) || 0
+    : configuredTaxes.taxAmount;
   const watchedInvoiceDate = useWatch({ control, name: 'invoiceDate' });
   const watchedDueDate = useWatch({ control, name: 'dueDate' });
 
@@ -99,9 +110,9 @@ const InvoiceForm = ({
       : undefined);
 
   const { totalAmount, totalDiscounts, netAmount } = calculateTotals(
-    watchedDetails,
+    displayedDetails,
     watchedDiscountAmount,
-    watchedTaxAmount
+    taxAmount
   );
 
   useEffect(() => {
@@ -115,14 +126,14 @@ const InvoiceForm = ({
       totalAmount,
       totalDiscounts,
       netAmount,
-      taxAmount: Number(watchedTaxAmount) || 0,
+      taxAmount,
     });
   }, [
     onTotalsChange,
     totalAmount,
     totalDiscounts,
     netAmount,
-    watchedTaxAmount,
+    taxAmount,
     initialData,
     isDirty,
   ]);
@@ -204,14 +215,28 @@ const InvoiceForm = ({
 
   // Submit handler
   const handleFormSubmit = handleSubmit(
-    (data) => onSubmit(buildInvoicePayload(data, { isEditMode })),
+    (data) =>
+      onSubmit(
+        buildInvoicePayload(
+          isEditMode
+            ? data
+            : { ...data, ...applyInvoiceTaxes(data.details, data.taxes) },
+          { isEditMode }
+        )
+      ),
     (validationErrors) => {
       if (!isEditMode && validationErrors.invoiceNumber) {
-        toast.error('تعذر تحميل رقم الفاتورة التلقائي. أعد تحميل الصفحة وحاول مرة أخرى.');
+        toast.error(
+          'تعذر تحميل رقم الفاتورة التلقائي. أعد تحميل الصفحة وحاول مرة أخرى.'
+        );
       } else if (!isEditMode && validationErrors.invoiceTypeID) {
-        toast.error('تعذر تحديد نوع الفاتورة تلقائياً. تحقق من إعدادات أنواع الفواتير.');
+        toast.error(
+          'تعذر تحديد نوع الفاتورة تلقائياً. تحقق من إعدادات أنواع الفواتير.'
+        );
       } else {
-        toast.error('تعذر حفظ الفاتورة. راجع الحقول المطلوبة والأخطاء الموضحة في النموذج.');
+        toast.error(
+          'تعذر حفظ الفاتورة. راجع الحقول المطلوبة والأخطاء الموضحة في النموذج.'
+        );
       }
     }
   );
@@ -226,7 +251,7 @@ const InvoiceForm = ({
             totalAmount,
             totalDiscounts,
             netAmount,
-            taxAmount: Number(watchedTaxAmount) || 0,
+            taxAmount,
           }}
         />
       )}
@@ -242,7 +267,8 @@ const InvoiceForm = ({
           </h2>
         )}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {isEditMode && <Controller
+          {isEditMode && (
+            <Controller
               name="invoiceNumber"
               control={control}
               render={({ field }) => (
@@ -255,9 +281,11 @@ const InvoiceForm = ({
                   required
                 />
               )}
-          />}
+            />
+          )}
 
-          {isEditMode && <Controller
+          {isEditMode && (
+            <Controller
               name="invoiceTypeID"
               control={control}
               render={({ field }) => (
@@ -277,7 +305,8 @@ const InvoiceForm = ({
                   ]}
                 />
               )}
-          />}
+            />
+          )}
 
           <Controller
             name="invoiceDate"
@@ -377,29 +406,31 @@ const InvoiceForm = ({
             />
           )}
 
-          <Controller
-            name="taxAmount"
-            control={control}
-            render={({ field }) => (
-              <FormInput
-                type="number"
-                min="0"
-                step="any"
-                inputMode="decimal"
-                label="المبلغ الضريبي"
-                value={field.value ?? ''}
-                onChange={(event) => {
-                  const raw = event.target.value;
-                  field.onChange(
-                    raw === '' ? '' : raw.replace(/^0+(?=\d)/, '')
-                  );
-                }}
-                onFocus={(event) => event.target.select()}
-                onBlur={field.onBlur}
-                error={errors.taxAmount?.message}
-              />
-            )}
-          />
+          {isEditMode && (
+            <Controller
+              name="taxAmount"
+              control={control}
+              render={({ field }) => (
+                <FormInput
+                  type="number"
+                  min="0"
+                  step="any"
+                  inputMode="decimal"
+                  label="المبلغ الضريبي"
+                  value={field.value ?? ''}
+                  onChange={(event) => {
+                    const raw = event.target.value;
+                    field.onChange(
+                      raw === '' ? '' : raw.replace(/^0+(?=\d)/, '')
+                    );
+                  }}
+                  onFocus={(event) => event.target.select()}
+                  onBlur={field.onBlur}
+                  error={errors.taxAmount?.message}
+                />
+              )}
+            />
+          )}
           <Controller
             name="discountAmount"
             control={control}
@@ -472,6 +503,18 @@ const InvoiceForm = ({
         </div>
       </section>
 
+      {!isEditMode && (
+        <InvoiceTaxes
+          control={control}
+          taxAmounts={configuredTaxes.taxAmounts}
+          fields={taxFields.fields}
+          append={taxFields.append}
+          remove={taxFields.remove}
+          setValue={setValue}
+          errors={errors}
+        />
+      )}
+
       {/* Detail rows */}
       <section
         className={
@@ -484,7 +527,7 @@ const InvoiceForm = ({
           append={append}
           remove={remove}
           errors={errors}
-          watchedDetails={watchedDetails}
+          watchedDetails={displayedDetails}
           productOptions={productOptions}
           showTaxAndDiscount={isEditMode}
         />

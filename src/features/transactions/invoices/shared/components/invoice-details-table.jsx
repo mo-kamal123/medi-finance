@@ -92,9 +92,9 @@ const InvoiceDetailsTable = ({
               <th className="p-3 text-right">الكمية</th>
               <th className="p-3 text-right">سعر الوحدة</th>
               {showTaxAndDiscount && <th className="p-3 text-right">خصم %</th>}
-              {showTaxAndDiscount && (
-                <th className="p-3 text-right">ضريبة %</th>
-              )}
+              <th className="p-3 text-right">
+                {showTaxAndDiscount ? 'ضريبة %' : 'خاضع للضريبة'}
+              </th>
               <th className="p-3 text-right">الإجمالي</th>
               <th></th>
             </tr>
@@ -152,7 +152,7 @@ const InvoiceDetailsTable = ({
                     </td>
                   )}
 
-                  {showTaxAndDiscount && (
+                  {showTaxAndDiscount ? (
                     <td className="min-w-30 p-2">
                       {renderDetailNumberInput('taxPercentage', index)}
                       {detailErrors?.taxPercentage?.message ? (
@@ -160,6 +160,29 @@ const InvoiceDetailsTable = ({
                           {detailErrors.taxPercentage.message}
                         </p>
                       ) : null}
+                    </td>
+                  ) : (
+                    <td className="min-w-30 p-3">
+                      <Controller
+                        name={`details.${index}.isTaxable`}
+                        control={control}
+                        render={({ field: taxField }) => (
+                          <button
+                            ref={taxField.ref}
+                            type="button"
+                            role="switch"
+                            aria-checked={Boolean(taxField.value)}
+                            aria-label={`تطبيق الضريبة على الخدمة ${index + 1}`}
+                            onBlur={taxField.onBlur}
+                            onClick={() => taxField.onChange(!taxField.value)}
+                            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${taxField.value ? 'bg-primary' : 'bg-gray-300'}`}
+                          >
+                            <span
+                              className={`absolute left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${taxField.value ? 'translate-x-5' : 'translate-x-0'}`}
+                            />
+                          </button>
+                        )}
+                      />
                     </td>
                   )}
 

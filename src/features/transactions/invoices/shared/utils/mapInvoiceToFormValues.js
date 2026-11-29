@@ -6,6 +6,7 @@ export const createEmptyDetail = () => ({
   unitPrice: '',
   discountPercentage: '0',
   taxPercentage: '0',
+  isTaxable: true,
 });
 
 export const INVOICE_STATUS_OPTIONS = [
@@ -76,6 +77,7 @@ export const defaultValues = {
   customerID: '',
   supplierID: '',
   taxAmount: 0,
+  taxes: [{ type: 'vat', rate: '14', direction: 'increase' }],
   discountAmount: 0,
   financialPeriodID: '',
   statusId: '0',
@@ -88,12 +90,8 @@ export const toDateInputValue = (value) => {
 };
 
 const mapDetailToForm = (item) => ({
-  ...(item.invoiceDetailID
-    ? { invoiceDetailID: item.invoiceDetailID }
-    : {}),
-  productServiceID: item.productServiceID
-    ? String(item.productServiceID)
-    : '',
+  ...(item.invoiceDetailID ? { invoiceDetailID: item.invoiceDetailID } : {}),
+  productServiceID: item.productServiceID ? String(item.productServiceID) : '',
   quantity:
     item.quantity !== undefined && item.quantity !== null
       ? String(item.quantity)

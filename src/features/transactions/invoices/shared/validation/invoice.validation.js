@@ -36,6 +36,7 @@ export const invoiceDetailSchema = z.object({
   discountPercentage: detailNumber(0, 'نسبة الخصم لا يمكن أن تكون سالبة'),
 
   taxPercentage: detailNumber(0, 'نسبة الضريبة لا يمكن أن تكون سالبة'),
+  isTaxable: z.boolean().optional(),
 });
 
 export const invoiceSchema = z
@@ -53,7 +54,28 @@ export const invoiceSchema = z
 
     taxAmount: z.coerce.number().min(0, 'قيمة الضريبة لا يمكن أن تكون سالبة'),
 
-    discountAmount: z.coerce.number().min(0, 'قيمة الخصم لا يمكن أن تكون سالبة'),
+    taxes: z
+      .array(
+        z.object({
+          type: z.enum(['vat', 'withholding'], { error: 'اختر نوع الضريبة' }),
+          direction: z.enum(['increase', 'decrease']).optional(),
+          rate: z
+            .union([z.string(), z.number()])
+            .refine(
+              (value) =>
+                value !== '' &&
+                Number.isFinite(Number(value)) &&
+                Number(value) >= 0 &&
+                Number(value) <= 100,
+              'نسبة الضريبة من 0 إلى 100'
+            ),
+        })
+      )
+      .optional(),
+
+    discountAmount: z.coerce
+      .number()
+      .min(0, 'قيمة الخصم لا يمكن أن تكون سالبة'),
 
     financialPeriodID: z.string().min(1, 'الفترة المالية مطلوبة'),
 
