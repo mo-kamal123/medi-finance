@@ -1,3 +1,4 @@
+import DeleteJournalEntryButton from '../components/delete-journal-entry-button';
 import { useParams } from 'react-router-dom';
 import PageLoader from '../../../../shared/ui/page-loader';
 import NotFound from '../../../../shared/ui/not-found';
@@ -14,9 +15,7 @@ const ViewJournalEntryPage = () => {
   }
 
   if (isError || !data) {
-    return (
-      <NotFound label="تعذر تحميل بيانات القيد اليومي." />
-    );
+    return <NotFound label="تعذر تحميل بيانات القيد اليومي." />;
   }
 
   return (
@@ -29,7 +28,11 @@ const ViewJournalEntryPage = () => {
           },
         ]}
       />
-      <JournalEntryForm defaultValues={data} mode="edit" />
+      <JournalEntryForm
+        defaultValues={data}
+        mode="edit"
+        headerActions={<DeleteJournalEntryButton entry={data} entryId={id} />}
+      />
     </div>
   );
 };

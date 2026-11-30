@@ -10,6 +10,7 @@ const JournalEntryForm = ({
   mode = 'create',
   showEntryDetailsButton = false,
   viewOnly = false,
+  headerActions,
 }) => {
   // All form state, data fetching, mutations, and handlers live in this hook
   const {
@@ -51,13 +52,17 @@ const JournalEntryForm = ({
     control,
     name: ['entryDate', 'statusID'],
   });
-  const entryStatus = statusOptions.find(
-    (option) => String(option.value) === String(statusID)
-  )?.label || defaultValues.statusName || defaultValues.status || '-';
+  const entryStatus =
+    statusOptions.find((option) => String(option.value) === String(statusID))
+      ?.label ||
+    defaultValues.statusName ||
+    defaultValues.status ||
+    '-';
 
   return (
     <div className="min-w-0 w-full max-w-full space-y-4 md:space-y-6">
       <JournalEntryHeader
+        actions={headerActions}
         navigate={navigate}
         isEditMode={isEditMode}
         entryId={entryId}

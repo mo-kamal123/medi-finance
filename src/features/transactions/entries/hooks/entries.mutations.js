@@ -1,6 +1,7 @@
 ﻿import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   createJournalEntry,
+  permanentlyDeleteJournalEntry,
   postJournalEntry,
   reverseJournalEntry,
   updateJournalEntry,
@@ -8,10 +9,16 @@ import {
 import { getErrorMessage, toast } from '../../../../shared/lib/toast';
 
 const invalidateEntryQueries = (queryClient, id) => {
-  queryClient.invalidateQueries({ queryKey: ['journalEntries'], refetchType: 'all' });
+  queryClient.invalidateQueries({
+    queryKey: ['journalEntries'],
+    refetchType: 'all',
+  });
 
   if (id) {
-    queryClient.invalidateQueries({ queryKey: ['journalEntry', id], refetchType: 'all' });
+    queryClient.invalidateQueries({
+      queryKey: ['journalEntry', id],
+      refetchType: 'all',
+    });
   }
 };
 
@@ -21,7 +28,10 @@ export const useCreateJournalEntry = () => {
   return useMutation({
     mutationFn: createJournalEntry,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['journalEntries'], refetchType: 'all' });
+      queryClient.invalidateQueries({
+        queryKey: ['journalEntries'],
+        refetchType: 'all',
+      });
       toast.success('تم حفظ القيد اليومي بنجاح');
     },
     onError: (error) => {
@@ -71,6 +81,24 @@ export const useReverseJournalEntry = () => {
     },
     onError: (error) => {
       toast.error(getErrorMessage(error, 'تعذر عكس القيد'));
+    },
+  });
+};
+
+export const usePermanentlyDeleteJournalEntry = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: permanentlyDeleteJournalEntry,
+    onSuccess: (_, id) => {
+      queryClient.removeQueries({
+        queryKey: ['journalEntry', id],
+        exact: true,
+      });
+      queryClient.invalidateQueries({ queryKey: ['journalEntries'] });
+      toast.success('تم حذف القيد اليومي نهائياً');
+    },
+    onError: (error) => {
+      toast.error(getErrorMessage(error, 'تعذر حذف القيد اليومي'));
     },
   });
 };

@@ -1,3 +1,4 @@
+import { canPermanentlyDeleteJournalEntry } from '../utils/journal-entry-deletion';
 import { axiosInstance } from '../../../../app/api/axiosInstance';
 import { normalizeJournalEntriesResponse } from '../utils/journal-entry.utils';
 
@@ -60,5 +61,21 @@ export const reverseJournalEntry = async ({ id, reversedBy }) => {
 
 export const getBatchSummary = async (batchNumber) => {
   const { data } = await axiosInstance.get(`/batches/${batchNumber}/summary`);
+  return data;
+};
+
+export const permanentlyDeleteJournalEntry = async (id) => {
+  const entry = await getJournalEntryById(id);
+  if (!canPermanentlyDeleteJournalEntry(entry)) {
+    throw new Error(
+      'يمكن حذف القيود المسودة فقط. لا يمكن حذف قيد مرحل أو معكوس.'
+    );
+  }
+  const { data } = await axiosInstance.delete(
+    `/journal-entries/${id}/permanent`
+  );
+  if (data?.success === false) {
+    throw new Error(data.message || 'تعذر حذف القيد اليومي');
+  }
   return data;
 };
