@@ -49,6 +49,7 @@ const InvoiceForm = ({
   invoiceType,
   onTotalsChange,
 }) => {
+  const useInvoiceTaxes = invoiceType !== 'supplier';
   // Derived state
   const isEditMode = Boolean(initialData?.invoiceID);
 
@@ -91,10 +92,10 @@ const InvoiceForm = ({
   const watchedTaxAmount = useWatch({ control, name: 'taxAmount' });
   const watchedTaxes = useWatch({ control, name: 'taxes' });
   const configuredTaxes = applyInvoiceTaxes(watchedDetails, watchedTaxes);
-  const displayedDetails = isEditMode
+  const displayedDetails = !useInvoiceTaxes
     ? watchedDetails
     : configuredTaxes.details;
-  const taxAmount = isEditMode
+  const taxAmount = !useInvoiceTaxes
     ? Number(watchedTaxAmount) || 0
     : configuredTaxes.taxAmount;
   const watchedInvoiceDate = useWatch({ control, name: 'invoiceDate' });
@@ -218,10 +219,10 @@ const InvoiceForm = ({
     (data) =>
       onSubmit(
         buildInvoicePayload(
-          isEditMode
+          !useInvoiceTaxes
             ? data
             : { ...data, ...applyInvoiceTaxes(data.details, data.taxes) },
-          { isEditMode }
+          { isEditMode, useInvoiceTaxes }
         )
       ),
     (validationErrors) => {
@@ -406,7 +407,7 @@ const InvoiceForm = ({
             />
           )}
 
-          {isEditMode && (
+          {!useInvoiceTaxes && (
             <Controller
               name="taxAmount"
               control={control}
@@ -503,7 +504,7 @@ const InvoiceForm = ({
         </div>
       </section>
 
-      {!isEditMode && (
+      {useInvoiceTaxes && (
         <InvoiceTaxes
           control={control}
           taxAmounts={configuredTaxes.taxAmounts}
@@ -529,7 +530,7 @@ const InvoiceForm = ({
           errors={errors}
           watchedDetails={displayedDetails}
           productOptions={productOptions}
-          showTaxAndDiscount={isEditMode}
+          showTaxAndDiscount={!useInvoiceTaxes}
         />
       </section>
 

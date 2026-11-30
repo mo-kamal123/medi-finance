@@ -77,7 +77,7 @@ export const defaultValues = {
   customerID: '',
   supplierID: '',
   taxAmount: 0,
-  taxes: [{ type: 'vat', rate: '14', direction: 'increase' }],
+  taxes: [],
   discountAmount: 0,
   financialPeriodID: '',
   statusId: '0',
@@ -89,8 +89,23 @@ export const toDateInputValue = (value) => {
   return String(value).split('T')[0];
 };
 
+export const mapInvoiceTaxes = (taxes = []) =>
+  taxes.map((tax) => ({
+    taxID: String(tax.taxID),
+    rate: String(tax.rate ?? 0),
+    isAdded: tax.isAdded ?? tax.taxType !== 'Withholding',
+  }));
+
+export const buildInvoiceTaxesPayload = (taxes = []) =>
+  taxes.map((tax) => ({
+    taxID: Number(tax.taxID),
+    rate: Number(tax.rate),
+    isAdded: tax.isAdded,
+  }));
+
 const mapDetailToForm = (item) => ({
   ...(item.invoiceDetailID ? { invoiceDetailID: item.invoiceDetailID } : {}),
+  isTaxable: item.isTaxable ?? true,
   productServiceID: item.productServiceID ? String(item.productServiceID) : '',
   quantity:
     item.quantity !== undefined && item.quantity !== null
@@ -130,6 +145,7 @@ export const mapInvoiceToFormValues = (invoice, statuses = []) => {
     customerID: invoice.customerID ? String(invoice.customerID) : '',
     supplierID: invoice.supplierID ? String(invoice.supplierID) : '',
     taxAmount: invoice.taxAmount ?? 0,
+    taxes: mapInvoiceTaxes(invoice.taxes),
     discountAmount: invoice.discountAmount ?? 0,
     financialPeriodID: invoice.financialPeriodID
       ? String(invoice.financialPeriodID)
@@ -142,14 +158,19 @@ export const mapInvoiceToFormValues = (invoice, statuses = []) => {
   };
 };
 
-export const buildInvoicePayload = (data, { isEditMode = false } = {}) => ({
+export const buildInvoicePayload = (
+  data,
+  { isEditMode = false, useInvoiceTaxes = true } = {}
+) => ({
   invoiceNumber: data.invoiceNumber,
   invoiceDate: new Date(data.invoiceDate).toISOString(),
   dueDate: new Date(data.dueDate).toISOString(),
   invoiceTypeID: Number(data.invoiceTypeID),
   customerID: data.customerID ? Number(data.customerID) : null,
   supplierID: data.supplierID ? Number(data.supplierID) : null,
-  taxAmount: Number(data.taxAmount),
+  ...(useInvoiceTaxes
+    ? { taxes: buildInvoiceTaxesPayload(data.taxes) }
+    : { taxAmount: Number(data.taxAmount) }),
   discountAmount: Number(data.discountAmount),
   financialPeriodID: Number(data.financialPeriodID),
   statusId: Number(data.statusId),
@@ -159,7 +180,9 @@ export const buildInvoicePayload = (data, { isEditMode = false } = {}) => ({
       quantity: Number(item.quantity),
       unitPrice: Number(item.unitPrice),
       discountPercentage: Number(item.discountPercentage),
-      taxPercentage: Number(item.taxPercentage),
+      ...(useInvoiceTaxes
+        ? { isTaxable: item.isTaxable ?? true }
+        : { taxPercentage: Number(item.taxPercentage) }),
     };
 
     if (isEditMode && item.invoiceDetailID) {

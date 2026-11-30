@@ -50,7 +50,7 @@ const ChequeInvoiceSelector = ({
     if (disabled || requestPending.current) return;
     const number = pageNumber === 1 ? invoiceNumber.trim() : searchTerm;
     if (!number) {
-      setError('أدخل رقم الفاتورة أو الدفعة');
+      setError('أدخل رقم الفاتورة أو الباتش');
       return;
     }
     requestPending.current = true;
@@ -176,7 +176,7 @@ const ChequeInvoiceSelector = ({
             </span>
           </div>
           {!disabled && <p className="mt-2 text-sm text-white/70">
-            ابحث برقم الفاتورة أو الدفعة واختر الفاتورة لتعبئة {chequeType === '0' ? 'العميل' : 'المورد'}{' '}
+            ابحث برقم الفاتورة أو الباتش واختر الفاتورة لتعبئة {chequeType === '0' ? 'العميل' : 'المورد'}{' '}
             تلقائياً، ثم حدد المبلغ كاملاً أو جزئياً.
           </p>}
         </div>
@@ -185,7 +185,7 @@ const ChequeInvoiceSelector = ({
             htmlFor="cheque-invoice-number"
             className="mb-1.5 block text-sm font-medium text-white"
           >
-            رقم الفاتورة أو الدفعة
+            رقم الفاتورة أو الباتش
           </label>
           <div className="flex items-start gap-2">
             <FormInput
@@ -205,7 +205,7 @@ const ChequeInvoiceSelector = ({
                   searchInvoice();
                 }
               }}
-              placeholder="أدخل رقم الفاتورة أو الدفعة"
+              placeholder="أدخل رقم الفاتورة أو الباتش"
               disabled={disabled || isLoading}
               aria-invalid={Boolean(error)}
               aria-describedby={
@@ -259,7 +259,7 @@ const ChequeInvoiceSelector = ({
                     {chequeType === '0' ? 'العميل' : 'المورد'}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    رقم الدفعة
+                    رقم الباتش
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
                     المبلغ المتبقي

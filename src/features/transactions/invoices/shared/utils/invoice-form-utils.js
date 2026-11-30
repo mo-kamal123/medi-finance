@@ -33,15 +33,14 @@ export const applyInvoiceTaxes = (details = [], taxes = []) => {
     (sum, detail) =>
       sum +
       (detail.isTaxable
-        ? calculateRowTotal(detail.quantity, detail.unitPrice)
+        ? calculateRowTotal(detail.quantity, detail.unitPrice) *
+          (1 - (Number(detail.discountPercentage) || 0) / 100)
         : 0),
     0
   );
   const signedRates = taxes.map((tax) => {
-    if (!tax.type) return 0;
-    const direction =
-      tax.direction ?? (tax.type === 'withholding' ? 'decrease' : 'increase');
-    return (Number(tax.rate) || 0) * (direction === 'decrease' ? -1 : 1);
+    if (!tax.taxID) return 0;
+    return (Number(tax.rate) || 0) * (tax.isAdded ? 1 : -1);
   });
   const taxPercentage = signedRates.reduce((sum, rate) => sum + rate, 0);
   const round = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
@@ -50,7 +49,6 @@ export const applyInvoiceTaxes = (details = [], taxes = []) => {
   );
   const taxedDetails = details.map((detail) => ({
     ...detail,
-    discountPercentage: '0',
     taxPercentage: detail.isTaxable ? String(taxPercentage) : '0',
   }));
   return {

@@ -83,7 +83,7 @@ export const links = [
       sub: [
         { name: 'العملاء', link: '/customers', icon: Users },
         { name: 'المورديين', link: '/suppliers', icon: Users },
-        { name: 'الدفعات', link: '/batches', icon: FileText },
+        { name: 'الباتشات', link: '/batches', icon: FileText },
       ],
     },
     {

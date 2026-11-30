@@ -39,9 +39,9 @@ const paymentStatusStyles = {
 const columns = [
   { header: 'المورد', key: 'supplierName' },
   { header: 'المحافظة', key: 'governorate' },
-  { header: 'رقم الدفعة', key: 'batchNumber' },
+  { header: 'رقم الباتش', key: 'batchNumber' },
   {
-    header: 'تاريخ الدفعة',
+    header: 'تاريخ الباتش',
     key: 'batchDate',
     type: 'custom',
     render: (row) => formatDate(row.batchDate) || '—',
@@ -148,7 +148,7 @@ const MediconsultPayablesPage = () => {
           <h1 className="text-2xl font-bold">{data?.reportName || title}</h1>
           {data && (
             <p className="mt-1 text-sm text-gray-600">
-              عدد الدفعات: {formatNumber(data.totalCount)}
+              عدد الباتشات: {formatNumber(data.totalCount)}
             </p>
           )}
         </PageHeading>
@@ -231,7 +231,7 @@ const MediconsultPayablesPage = () => {
             columns={columns}
             data={data?.data ?? []}
             loading={isPending}
-            emptyMessage="لا توجد دفعات لعرضها"
+            emptyMessage="لا توجد باتشات لعرضها"
           />
           {data && (
             <Pagination

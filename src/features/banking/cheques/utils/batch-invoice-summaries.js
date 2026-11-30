@@ -14,7 +14,7 @@ export const normalizeBatchInvoiceSummary = (response, batchNumber) => {
     !Number.isFinite(amount) ||
     amount < 0
   ) {
-    throw new Error('تعذر العثور على ملخص فاتورة الدفعة');
+    throw new Error('تعذر العثور على ملخص فاتورة الباتش');
   }
   return {
     batchNumber,

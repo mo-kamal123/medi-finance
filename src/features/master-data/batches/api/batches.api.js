@@ -2,10 +2,10 @@ import { axiosInstance } from '../../../../app/api/axiosInstance';
 
 export const updateBatchStatus = async ({ batchNumber, statusID }) => {
   const number = String(batchNumber ?? '').trim();
-  if (!number) throw new Error('تعذر تحديد رقم الدفعة');
+  if (!number) throw new Error('تعذر تحديد رقم الباتش');
   const { data } = await axiosInstance.patch(`/batches/${encodeURIComponent(number)}/status`, { statusID });
   if (data?.success === false) {
-    throw new Error(data.message || 'تعذر تحديث حالة الدفعة');
+    throw new Error(data.message || 'تعذر تحديث حالة الباتش');
   }
   return data;
 };
@@ -13,11 +13,11 @@ export const updateBatchStatus = async ({ batchNumber, statusID }) => {
 export const getBatchStatuses = async () => {
   const { data: response } = await axiosInstance.get('/batches/statuses');
   if (response?.success === false) {
-    throw new Error(response.message || 'تعذر تحميل حالات الدفعات');
+    throw new Error(response.message || 'تعذر تحميل حالات الباتشات');
   }
   const statuses = response?.data ?? response;
   if (!Array.isArray(statuses)) {
-    throw new Error('تعذر قراءة حالات الدفعات');
+    throw new Error('تعذر قراءة حالات الباتشات');
   }
   return statuses;
 };
@@ -28,12 +28,12 @@ export const getAllBatches = async ({ pageNumber = 1, pageSize = 20, search, sta
   );
   const { data: response } = await axiosInstance.get('/batches', { params });
   if (response?.success === false) {
-    throw new Error(response.message || 'تعذر تحميل الدفعات');
+    throw new Error(response.message || 'تعذر تحميل الباتشات');
   }
   const data = response?.data ?? response;
   const items = Array.isArray(data) ? data : data?.items ?? data?.batches;
   if (!Array.isArray(items)) {
-    throw new Error('تعذر قراءة بيانات الدفعات');
+    throw new Error('تعذر قراءة بيانات الباتشات');
   }
   const totalCount = data?.totalCount ?? response?.totalCount ?? items.length;
   return {

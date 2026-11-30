@@ -20,11 +20,11 @@ const BatchInvoiceSelector = ({ batches, onChange, onLoadingChange }) => {
     if (requestPending.current) return;
     const number = batchNumber.trim();
     if (!number) {
-      setError('أدخل رقم الدفعة');
+      setError('أدخل رقم الباتش');
       return;
     }
     if (batches.some((batch) => String(batch.batchNumber).trim() === number)) {
-      setError('تمت إضافة هذه الدفعة بالفعل');
+      setError('تمت إضافة هذه الباتش بالفعل');
       return;
     }
     requestPending.current = true;
@@ -43,8 +43,8 @@ const BatchInvoiceSelector = ({ batches, onChange, onLoadingChange }) => {
       setBatchNumber('');
     } catch (err) {
       setError(err.response?.status === 404
-        ? 'لم يتم العثور على فاتورة لهذه الدفعة'
-        : 'تعذر تحميل ملخص فاتورة الدفعة. تحقق من الرقم وحاول مرة أخرى.');
+        ? 'لم يتم العثور على فاتورة لهذه الباتش'
+        : 'تعذر تحميل ملخص فاتورة الباتش. تحقق من الرقم وحاول مرة أخرى.');
     } finally {
       requestPending.current = false;
       setIsLoading(false);
@@ -53,21 +53,21 @@ const BatchInvoiceSelector = ({ batches, onChange, onLoadingChange }) => {
   };
 
   return (
-    <section className="overflow-hidden rounded-xl border border-gray-200 bg-white" aria-label="فواتير الدفعات">
+    <section className="overflow-hidden rounded-xl border border-gray-200 bg-white" aria-label="فواتير الباتشات">
       <div className="grid gap-5 p-4 sm:p-5 lg:grid-cols-[1fr_minmax(320px,440px)] lg:items-center">
         <div>
           <div className="flex flex-wrap items-center gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <FileText size={20} aria-hidden="true" />
             </span>
-            <h2 className="text-lg font-bold text-gray-900">فواتير الدفعات</h2>
+            <h2 className="text-lg font-bold text-gray-900">فواتير الباتشات</h2>
             <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600">المحدد: {batches.length}</span>
           </div>
-          <p className="mt-2 text-sm leading-relaxed text-gray-500">أضف الدفعات التي سيغطيها شيك الصرف. تُملأ قيمة الشيك والمورد تلقائياً من الفواتير المحددة.</p>
+          <p className="mt-2 text-sm leading-relaxed text-gray-500">أضف الباتشات التي سيغطيها شيك الصرف. تُملأ قيمة الشيك والمورد تلقائياً من الفواتير المحددة.</p>
         </div>
 
         <div>
-          <label htmlFor="batch-invoice-number" className="mb-1.5 block text-sm font-medium text-gray-700">رقم الدفعة</label>
+          <label htmlFor="batch-invoice-number" className="mb-1.5 block text-sm font-medium text-gray-700">رقم الباتش</label>
           <div className="flex items-start gap-2">
             <FormInput
               id="batch-invoice-number"
@@ -80,7 +80,7 @@ const BatchInvoiceSelector = ({ batches, onChange, onLoadingChange }) => {
                   addBatch();
                 }
               }}
-              placeholder="أدخل رقم الدفعة"
+              placeholder="أدخل رقم الباتش"
               disabled={isLoading}
               aria-invalid={Boolean(error)}
               aria-describedby={error ? 'batch-invoice-error' : undefined}
@@ -100,7 +100,7 @@ const BatchInvoiceSelector = ({ batches, onChange, onLoadingChange }) => {
             <table className="w-full text-start text-sm">
               <thead className="sticky top-0 bg-gray-50 text-gray-500">
                 <tr>
-                  <th scope="col" className="whitespace-nowrap px-5 py-3 text-start font-medium">رقم الدفعة</th>
+                  <th scope="col" className="whitespace-nowrap px-5 py-3 text-start font-medium">رقم الباتش</th>
                   <th scope="col" className="whitespace-nowrap px-5 py-3 text-start font-medium">رقم الفاتورة</th>
                   <th scope="col" className="whitespace-nowrap px-5 py-3 text-start font-medium">المورد</th>
                   <th scope="col" className="whitespace-nowrap px-5 py-3 text-start font-medium">صافي الفاتورة</th>
@@ -115,7 +115,7 @@ const BatchInvoiceSelector = ({ batches, onChange, onLoadingChange }) => {
                     <td className="min-w-40 px-5 py-2.5 text-gray-700">{batch.supplierName}</td>
                     <td className="whitespace-nowrap px-5 py-2.5 font-medium tabular-nums text-gray-900">{formatCurrency(batch.netAmount)}</td>
                     <td className="px-4 py-2.5 text-end">
-                      <button type="button" disabled={isLoading} onClick={() => removeBatch(batch.batchNumber)} aria-label={`حذف الدفعة ${batch.batchNumber}`} className="rounded-lg p-2 text-gray-400 transition-colors hover:bg-red-50 hover:text-red-500 disabled:opacity-50">
+                      <button type="button" disabled={isLoading} onClick={() => removeBatch(batch.batchNumber)} aria-label={`حذف الباتش ${batch.batchNumber}`} className="rounded-lg p-2 text-gray-400 transition-colors hover:bg-red-50 hover:text-red-500 disabled:opacity-50">
                         <Trash2 size={16} />
                       </button>
                     </td>
@@ -130,7 +130,7 @@ const BatchInvoiceSelector = ({ batches, onChange, onLoadingChange }) => {
           </div>
         </>
       ) : (
-        <p className="border-t border-gray-200 bg-gray-50/50 px-5 py-3 text-sm text-gray-400" aria-live="polite">لم يتم اختيار فواتير بعد. أضف رقم دفعة للبدء.</p>
+        <p className="border-t border-gray-200 bg-gray-50/50 px-5 py-3 text-sm text-gray-400" aria-live="polite">لم يتم اختيار فواتير بعد. أضف رقم باتش للبدء.</p>
       )}
     </section>
   );

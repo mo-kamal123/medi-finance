@@ -10,15 +10,15 @@ const BatchDetailsPage = () => {
   const { data: response, isLoading, isError, error, refetch } = useBatch(batchNumber, !isTestBatch);
   const batch = isTestBatch ? testBatch : response?.data ?? response;
 
-  if (isLoading) return <PageLoader label="جاري تحميل بيانات الدفعة..." />;
+  if (isLoading) return <PageLoader label="جاري تحميل بيانات الباتش..." />;
 
   if (isError || response?.success === false || !batch || (!batch.batchNumber && !(Number(batch.batchID) > 0))) {
     return (
       <div role="alert" className="m-6 space-y-4 rounded-2xl border border-gray-200 bg-white p-10 text-center">
-        <h1 className="text-xl font-bold">{error?.response?.status === 404 ? 'الدفعة غير موجودة' : 'تعذر تحميل بيانات الدفعة'}</h1>
+        <h1 className="text-xl font-bold">{error?.response?.status === 404 ? 'الباتش غير موجودة' : 'تعذر تحميل بيانات الباتش'}</h1>
         <div className="flex justify-center gap-4">
           <button type="button" onClick={() => refetch()} className="rounded-lg bg-primary px-4 py-2 text-white">إعادة المحاولة</button>
-          <Link to="/batches" className="rounded-lg border border-gray-300 px-4 py-2">العودة إلى الدفعات</Link>
+          <Link to="/batches" className="rounded-lg border border-gray-300 px-4 py-2">العودة إلى الباتشات</Link>
         </div>
       </div>
     );

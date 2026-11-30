@@ -14,6 +14,7 @@ const GeneralInvoiceDetailsTable = ({
   remove,
   errors,
   watchedDetails,
+  taxes,
 }) => {
   const renderInput = (name, index, label, props = {}) => (
     <Controller
@@ -87,7 +88,7 @@ const GeneralInvoiceDetailsTable = ({
                 المبلغ
               </th>
               <th scope="col" className="p-3 text-right">
-                ضريبة %
+                خاضع للضريبة
               </th>
               <th scope="col" className="p-3 text-right">
                 الوصف
@@ -135,14 +136,25 @@ const GeneralInvoiceDetailsTable = ({
                 </td>
                 <td className="block min-w-0 p-2 md:table-cell">
                   <span className="mb-1 block font-medium text-gray-700 md:hidden">
-                    ضريبة %
+                    خاضع للضريبة
                   </span>
-                  {renderInput('taxPercentage', index, 'نسبة الضريبة %', {
-                    type: 'number',
-                    min: '0',
-                    max: '100',
-                    step: 'any',
-                  })}
+                  <Controller
+                    name={`details.${index}.isTaxable`}
+                    control={control}
+                    render={({ field }) => (
+                      <input
+                        type="checkbox"
+                        ref={field.ref}
+                        checked={field.value ?? false}
+                        onBlur={field.onBlur}
+                        onChange={(event) =>
+                          field.onChange(event.target.checked)
+                        }
+                        aria-label={`تطبيق الضريبة على البند ${index + 1}`}
+                        className="h-5 w-5 accent-primary"
+                      />
+                    )}
+                  />
                 </td>
                 <td className="col-span-2 block min-w-0 p-2 md:table-cell">
                   <span className="mb-1 block font-medium text-gray-700 md:hidden">
@@ -155,9 +167,10 @@ const GeneralInvoiceDetailsTable = ({
                     الإجمالي
                   </span>
                   {formatCurrency(
-                    calculateGeneralInvoiceTotals([
-                      watchedDetails?.[index] ?? {},
-                    ]).netAmount
+                    calculateGeneralInvoiceTotals(
+                      [watchedDetails?.[index] ?? {}],
+                      taxes
+                    ).netAmount
                   )}
                 </td>
                 <td className="block min-w-0 p-2 text-center md:table-cell">

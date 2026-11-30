@@ -16,13 +16,15 @@ const cash = {
   bankAccountID: null,
   referenceNumber: 'HOSP-001',
   descriptionAr: 'ضيافة اجتماع',
+  taxes: [],
   details: [
-    { accountID: 7105, amount: 1500, taxPercentage: 0, descriptionAr: 'ضيافة' },
+    { accountID: 7105, amount: 1500, isTaxable: false, descriptionAr: 'ضيافة' },
   ],
 };
 const bank = {
   ...cash,
   invoiceNumber: 'EXP-2026-0002',
+  taxes: [{ taxID: 1, rate: 14, isAdded: true }],
   paymentSource: 'Bank',
   bankAccountID: 1131,
   referenceNumber: 'OFFICE-001',
@@ -31,7 +33,7 @@ const bank = {
     {
       accountID: 7106,
       amount: 2500,
-      taxPercentage: 14,
+      isTaxable: true,
       descriptionAr: 'مستلزمات مكتبية',
     },
   ],
@@ -98,9 +100,7 @@ test('invalid headers, empty details and invalid detail amounts are rejected', (
     { amount: '0' },
     { amount: '-1' },
     { amount: 'Infinity' },
-    { taxPercentage: '-1' },
-    { taxPercentage: '101' },
-    { taxPercentage: '' },
+    { isTaxable: 'true' },
   ]) {
     assert.equal(
       generalInvoiceSchema.safeParse({
@@ -113,21 +113,32 @@ test('invalid headers, empty details and invalid detail amounts are rejected', (
 });
 
 test('tax totals cover cash, taxed bank and mixed lines', () => {
-  assert.deepEqual(calculateGeneralInvoiceTotals(cash.details), {
+  assert.deepEqual(calculateGeneralInvoiceTotals(cash.details, cash.taxes), {
     totalAmount: 1500,
+    taxAmounts: [],
     taxAmount: 0,
     totalDiscounts: 0,
     netAmount: 1500,
   });
-  assert.deepEqual(calculateGeneralInvoiceTotals(bank.details), {
+  assert.deepEqual(calculateGeneralInvoiceTotals(bank.details, bank.taxes), {
     totalAmount: 2500,
+    taxAmounts: [350],
     taxAmount: 350,
     totalDiscounts: 0,
     netAmount: 2850,
   });
   assert.deepEqual(
-    calculateGeneralInvoiceTotals([...cash.details, ...bank.details]),
-    { totalAmount: 4000, taxAmount: 350, totalDiscounts: 0, netAmount: 4350 }
+    calculateGeneralInvoiceTotals(
+      [...cash.details, ...bank.details],
+      bank.taxes
+    ),
+    {
+      totalAmount: 4000,
+      taxAmounts: [350],
+      taxAmount: 350,
+      totalDiscounts: 0,
+      netAmount: 4350,
+    }
   );
 });
 
@@ -137,4 +148,21 @@ test('details returned as invoiceDetails map correctly for editing', () => {
     generalInvoiceDefaults({ ...header, invoiceDetails: details }),
     generalInvoiceDefaults(bank)
   );
+});
+
+test('general taxes retain editable rates and deductions and skip exempt lines', () => {
+  const invoice = {
+    ...bank,
+    taxes: [{ taxID: 2, rate: 1, isAdded: false }],
+    details: [...bank.details, ...cash.details],
+  };
+  const data = generalInvoiceSchema.parse(generalInvoiceDefaults(invoice));
+  assert.deepEqual(buildGeneralInvoicePayload(data), invoice);
+  assert.deepEqual(calculateGeneralInvoiceTotals(data.details, data.taxes), {
+    totalAmount: 4000,
+    taxAmounts: [-25],
+    taxAmount: -25,
+    totalDiscounts: 0,
+    netAmount: 3975,
+  });
 });

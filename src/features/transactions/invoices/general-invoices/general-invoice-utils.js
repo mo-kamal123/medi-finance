@@ -1,10 +1,16 @@
 import { z } from 'zod';
+import { invoiceTaxSchema } from '../shared/validation/invoice.validation.js';
+import {
+  mapInvoiceTaxes,
+  buildInvoiceTaxesPayload,
+} from '../shared/utils/mapInvoiceToFormValues.js';
+import { applyInvoiceTaxes } from '../shared/utils/invoice-form-utils.js';
 
 export const GENERAL_INVOICE_TYPE_ID = 8;
 export const emptyGeneralDetail = () => ({
   accountID: '',
   amount: '',
-  taxPercentage: '0',
+  isTaxable: true,
   descriptionAr: '',
 });
 
@@ -25,6 +31,7 @@ export const generalInvoiceSchema = z
     bankAccountID: z.union([z.string(), z.number()]).nullable().optional(),
     referenceNumber: z.string().trim(),
     descriptionAr: z.string().trim(),
+    taxes: z.array(invoiceTaxSchema).default([]),
     details: z
       .array(
         z.object({
@@ -33,14 +40,7 @@ export const generalInvoiceSchema = z
             (value) => Number.isFinite(Number(value)) && Number(value) > 0,
             'المبلغ يجب أن يكون أكبر من صفر'
           ),
-          taxPercentage: numeric.refine(
-            (value) =>
-              value !== '' &&
-              Number.isFinite(Number(value)) &&
-              Number(value) >= 0 &&
-              Number(value) <= 100,
-            'نسبة الضريبة من 0 إلى 100'
-          ),
+          isTaxable: z.boolean(),
           descriptionAr: z.string().trim(),
         })
       )
@@ -71,11 +71,12 @@ export const generalInvoiceDefaults = (invoice = {}) => {
     bankAccountID: String(invoice.bankAccountID ?? ''),
     referenceNumber: invoice.referenceNumber ?? '',
     descriptionAr: invoice.descriptionAr ?? '',
+    taxes: mapInvoiceTaxes(invoice.taxes),
     details: details.length
       ? details.map((row) => ({
           accountID: String(row.accountID ?? ''),
           amount: String(row.amount ?? ''),
-          taxPercentage: String(row.taxPercentage ?? 0),
+          isTaxable: row.isTaxable ?? true,
           descriptionAr: row.descriptionAr ?? '',
         }))
       : [emptyGeneralDetail()],
@@ -92,31 +93,27 @@ export const buildGeneralInvoicePayload = (data) => ({
     data.paymentSource === 'Bank' ? Number(data.bankAccountID) : null,
   referenceNumber: data.referenceNumber,
   descriptionAr: data.descriptionAr,
+  taxes: buildInvoiceTaxesPayload(data.taxes),
   details: data.details.map((row) => ({
     accountID: Number(row.accountID),
     amount: Number(row.amount),
-    taxPercentage: Number(row.taxPercentage),
+    isTaxable: row.isTaxable,
     descriptionAr: row.descriptionAr,
   })),
 });
 
-export const calculateGeneralInvoiceTotals = (details = []) => {
+export const calculateGeneralInvoiceTotals = (details = [], taxes = []) => {
   const round = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
   const totalAmount = round(
     details.reduce((sum, row) => sum + (Number(row.amount) || 0), 0)
   );
-  const taxAmount = round(
-    details.reduce(
-      (sum, row) =>
-        sum +
-        round(
-          ((Number(row.amount) || 0) * (Number(row.taxPercentage) || 0)) / 100
-        ),
-      0
-    )
+  const { taxAmount, taxAmounts } = applyInvoiceTaxes(
+    details.map((row) => ({ ...row, quantity: 1, unitPrice: row.amount })),
+    taxes
   );
   return {
     totalAmount,
+    taxAmounts,
     taxAmount,
     totalDiscounts: 0,
     netAmount: round(totalAmount + taxAmount),

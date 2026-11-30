@@ -19,9 +19,9 @@ const ReturnBatchButton = ({ batchNumber, status, statusID, iconOnly = false, cl
         queryClient.invalidateQueries({ queryKey: invoicesKeys.lists() }),
         queryClient.invalidateQueries({ queryKey: invoicesKeys.details() }),
       ]);
-      toast.success('تم إرجاع الدفعة للمطالبات بنجاح');
+      toast.success('تم إرجاع الباتش للمطالبات بنجاح');
     },
-    onError: (error) => toast.error(getErrorMessage(error, 'تعذر إرجاع الدفعة للمطالبات')),
+    onError: (error) => toast.error(getErrorMessage(error, 'تعذر إرجاع الباتش للمطالبات')),
   });
   const hasReturned = isReturned || (mutation.isSuccess && mutation.variables?.batchNumber === batchNumber);
 
@@ -43,8 +43,8 @@ const ReturnBatchButton = ({ batchNumber, status, statusID, iconOnly = false, cl
       type="button"
       onClick={handleReturn}
       disabled={mutation.isPending || hasReturned || !String(batchNumber ?? '').trim()}
-      title={hasReturned ? 'تم إرجاع الدفعة للمطالبات' : 'إرجاع للمطالبات'}
-      aria-label={`إرجاع الدفعة ${batchNumber ?? ''} للمطالبات`}
+      title={hasReturned ? 'تم إرجاع الباتش للمطالبات' : 'إرجاع للمطالبات'}
+      aria-label={`إرجاع الباتش ${batchNumber ?? ''} للمطالبات`}
       className={`inline-flex items-center justify-center gap-2 rounded-lg p-2 transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
     >
       {mutation.isPending ? <LoaderCircle size={18} className="animate-spin" aria-hidden="true" /> : <Undo2 size={18} aria-hidden="true" />}

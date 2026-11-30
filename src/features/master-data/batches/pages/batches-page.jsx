@@ -18,7 +18,7 @@ import BatchStatusBadge from '../components/batch-status-badge';
 
 const columns = [
   {
-    header: 'رقم الدفعة', key: 'batchNumber', type: 'custom',
+    header: 'رقم الباتش', key: 'batchNumber', type: 'custom',
     render: (row) => (
       <Link className="font-semibold text-primary hover:underline" to={`/batches/${encodeURIComponent(row.batchNumber)}`}>
         {row.batchNumber}
@@ -84,12 +84,12 @@ const BatchesPage = () => {
 
   return (
     <div className="space-y-6 p-6">
-      <Breadcrumb items={[{ label: 'الدفعات' }]} />
+      <Breadcrumb items={[{ label: 'الباتشات' }]} />
       <div className="rounded-xl border border-gray-200 bg-white p-6">
         <PageHeading icon={<Layers size={20} />}>
-          <h1 className="text-2xl font-bold">الدفعات</h1>
+          <h1 className="text-2xl font-bold">الباتشات</h1>
           <p className="mt-1 text-sm text-gray-600">
-            عرض جميع دفعات المطالبات. اختر دفعة لعرض بياناتها وتفاصيلها.
+            عرض جميع باتشات المطالبات. اختر باتش لعرض بياناتها وتفاصيلها.
           </p>
         </PageHeading>
       </div>
@@ -98,7 +98,7 @@ const BatchesPage = () => {
           <div key="searchTerm" className="md:col-span-2 xl:col-span-3">
             <FormInput
               label="بحث"
-              placeholder="ابحث في الدفعات"
+              placeholder="ابحث في الباتشات"
               icon={Search}
               value={filters.searchTerm}
               onChange={(event) => handleFilterChange('searchTerm', event.target.value)}
@@ -115,7 +115,7 @@ const BatchesPage = () => {
           />,
           <DateInput
             key="batchDate"
-            label="تاريخ الدفعة"
+            label="تاريخ الباتش"
             value={filters.batchDate}
             onChange={(event) => handleFilterChange('batchDate', event.target.value)}
           />,
@@ -128,18 +128,18 @@ const BatchesPage = () => {
       />
       {isStatusesError ? (
         <div role="alert" className="flex items-center gap-3 text-sm text-red-600">
-          <p>تعذر تحميل حالات الدفعات.</p>
+          <p>تعذر تحميل حالات الباتشات.</p>
           <button type="button" onClick={() => refetchStatuses()} className="underline">إعادة المحاولة</button>
         </div>
       ) : null}
       {isError ? (
         <div role="alert" className="space-y-3 rounded-xl border border-red-200 bg-white p-6 text-center">
-          <p className="text-red-600">تعذر تحميل الدفعات. حاول مرة أخرى.</p>
+          <p className="text-red-600">تعذر تحميل الباتشات. حاول مرة أخرى.</p>
           <button type="button" onClick={() => refetch()} className="rounded-lg bg-primary px-4 py-2 text-white">إعادة المحاولة</button>
         </div>
       ) : (
         <>
-          <Table columns={columns} data={items} loading={isLoading} emptyMessage="لا توجد دفعات لعرضها" onRowClick={(row) => navigate(`/batches/${encodeURIComponent(row.batchNumber)}`)} />
+          <Table columns={columns} data={items} loading={isLoading} emptyMessage="لا توجد باتشات لعرضها" onRowClick={(row) => navigate(`/batches/${encodeURIComponent(row.batchNumber)}`)} />
           <Pagination currentPage={pageNumber} totalPages={totalPages} pageSize={pageSize} onPageChange={setPageNumber} onPageSizeChange={(value) => { setPageSize(value); setPageNumber(1); }} />
         </>
       )}

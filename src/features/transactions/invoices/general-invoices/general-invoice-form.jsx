@@ -11,6 +11,7 @@ import {
   normalizeCollection,
 } from '../shared/utils/pay-invoice-utils';
 import InvoiceSummaryCards from '../shared/components/invoice-summary-cards';
+import InvoiceTaxes from '../shared/components/invoice-taxes';
 import InvoiceTotals from '../shared/components/invoice-totals';
 import GeneralInvoiceDetailsTable from './general-invoice-details-table';
 import { toast } from '../../../../shared/lib/toast';
@@ -47,9 +48,11 @@ const GeneralInvoiceForm = ({
     control,
     name: 'details',
   });
+  const taxFields = useFieldArray({ control, name: 'taxes' });
+  const taxes = useWatch({ control, name: 'taxes' });
   const details = useWatch({ control, name: 'details' });
   const paymentSource = useWatch({ control, name: 'paymentSource' });
-  const totals = calculateGeneralInvoiceTotals(details);
+  const totals = calculateGeneralInvoiceTotals(details, taxes);
 
   useEffect(() => {
     if (initialData) reset(generalInvoiceDefaults(initialData));
@@ -182,6 +185,15 @@ const GeneralInvoiceForm = ({
           })}
         </div>
       </section>
+      <InvoiceTaxes
+        control={control}
+        fields={taxFields.fields}
+        append={taxFields.append}
+        remove={taxFields.remove}
+        setValue={setValue}
+        errors={errors}
+        taxAmounts={totals.taxAmounts}
+      />
       <section className="min-w-0 rounded-xl border border-gray-200 bg-white p-4 sm:p-6">
         <GeneralInvoiceDetailsTable
           control={control}
@@ -190,6 +202,7 @@ const GeneralInvoiceForm = ({
           remove={remove}
           errors={errors}
           watchedDetails={details}
+          taxes={taxes}
         />
       </section>
       <InvoiceTotals {...totals} isLoading={isLoading} showSummary={false} />

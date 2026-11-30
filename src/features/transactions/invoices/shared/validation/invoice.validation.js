@@ -15,6 +15,26 @@ const detailNumber = (minValue, message) =>
       message
     );
 
+export const invoiceTaxSchema = z.object({
+  taxID: z
+    .union([z.string(), z.number()])
+    .refine(
+      (value) => Number.isSafeInteger(Number(value)) && Number(value) > 0,
+      'اختر نوع الضريبة'
+    ),
+  rate: z
+    .union([z.string(), z.number()])
+    .refine(
+      (value) =>
+        value !== '' &&
+        Number.isFinite(Number(value)) &&
+        Number(value) >= 0 &&
+        Number(value) <= 100,
+      'نسبة الضريبة من 0 إلى 100'
+    ),
+  isAdded: z.boolean(),
+});
+
 export const invoiceDetailSchema = z.object({
   invoiceDetailID: z.coerce.number().optional(),
 
@@ -52,26 +72,9 @@ export const invoiceSchema = z
     customerID: z.string().optional(),
     supplierID: z.string().optional(),
 
-    taxAmount: z.coerce.number().min(0, 'قيمة الضريبة لا يمكن أن تكون سالبة'),
+    taxAmount: z.coerce.number(),
 
-    taxes: z
-      .array(
-        z.object({
-          type: z.enum(['vat', 'withholding'], { error: 'اختر نوع الضريبة' }),
-          direction: z.enum(['increase', 'decrease']).optional(),
-          rate: z
-            .union([z.string(), z.number()])
-            .refine(
-              (value) =>
-                value !== '' &&
-                Number.isFinite(Number(value)) &&
-                Number(value) >= 0 &&
-                Number(value) <= 100,
-              'نسبة الضريبة من 0 إلى 100'
-            ),
-        })
-      )
-      .optional(),
+    taxes: z.array(invoiceTaxSchema).optional(),
 
     discountAmount: z.coerce
       .number()

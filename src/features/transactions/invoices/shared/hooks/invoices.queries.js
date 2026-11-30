@@ -12,6 +12,7 @@ import {
   getNextInvoiceNumber,
   getProductsServices,
   getSuppliers,
+  getTaxes,
 } from '../api/invoices-api';
 import { invoicesKeys } from './invoices.keys';
 
@@ -88,3 +89,9 @@ export const useInvoiceStatuses = () => {
     queryFn: getInvoiceStatuses,
   });
 };
+
+export const useTaxes = () =>
+  useQuery({
+    queryKey: [...invoicesKeys.all, 'taxes'],
+    queryFn: getTaxes,
+  });

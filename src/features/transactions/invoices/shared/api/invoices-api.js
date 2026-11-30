@@ -140,6 +140,11 @@ export const deleteInvoice = async (id) => {
   return data;
 };
 
+export const getTaxes = async () => {
+  const { data } = await axiosInstance.get('/taxes');
+  return normalizeInvoicesResponse(data);
+};
+
 export const getInvoiceTypes = async () => {
   const response = await axiosInstance.get('/invoice-types');
   return normalizeInvoicesResponse(response.data);
