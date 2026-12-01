@@ -39,6 +39,8 @@ const paymentStatusStyles = {
   Paid: 'border-emerald-200 bg-emerald-50 text-emerald-700',
 };
 const columns = [
+  { header: 'معرف الباتش', key: 'batchId' },
+  { header: 'معرف المورد', key: 'supplierId' },
   { header: 'المورد', key: 'supplierName' },
   { header: 'المحافظة', key: 'governorate' },
   { header: 'رقم الباتش', key: 'batchNumber' },
@@ -49,15 +51,34 @@ const columns = [
     render: (row) => formatDate(row.batchDate) || '—',
   },
   {
-    header: 'المبلغ الأصلي',
-    key: 'originalAmount',
+    header: 'تاريخ آخر دفعة',
+    key: 'lastPaymentDate',
+    type: 'custom',
+    render: (row) => formatDate(row.lastPaymentDate) || '—',
+  },
+  {
+    header: 'إجمالي المبلغ',
+    key: 'totalAmount',
     type: 'custom',
     render: (row) => (
       <span
         dir="ltr"
         className="inline-block font-semibold text-primary tabular-nums"
       >
-        {displayAmount(row.originalAmount)}
+        {displayAmount(row.totalAmount)}
+      </span>
+    ),
+  },
+  {
+    header: 'صافي المبلغ',
+    key: 'netAmount',
+    type: 'custom',
+    render: (row) => (
+      <span
+        dir="ltr"
+        className="inline-block font-semibold text-primary tabular-nums"
+      >
+        {displayAmount(row.netAmount)}
       </span>
     ),
   },
@@ -95,10 +116,10 @@ const columns = [
       <span
         className={`inline-flex whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium ${paymentStatusStyles[row.paymentStatus] ?? 'border-gray-200 bg-gray-50 text-gray-600'}`}
       >
-        {paymentStatuses.find(
-          ({ value }) => value && value === row.paymentStatus
-        )?.label ||
-          row.paymentStatusName ||
+        {row.paymentStatusName ||
+          paymentStatuses.find(
+            ({ value }) => value && value === row.paymentStatus
+          )?.label ||
           row.paymentStatus ||
           '—'}
       </span>
