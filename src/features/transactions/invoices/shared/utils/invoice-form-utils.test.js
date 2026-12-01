@@ -27,6 +27,31 @@ const details = [
   },
 ];
 
+test('customer account invoices validate and submit the exact account code without customerID', () => {
+  const data = invoiceSchema.parse({
+    ...defaultValues,
+    invoiceNumber: 'INV-ACCOUNT',
+    invoiceTypeID: '1',
+    customerAccountCode: '0120201010001',
+    financialPeriodID: '1',
+    details,
+  });
+  const payload = buildInvoicePayload(data);
+  assert.equal(payload.customerAccountCode, '0120201010001');
+  assert.equal(Object.hasOwn(payload, 'customerID'), false);
+  assert.equal(payload.supplierID, null);
+});
+
+test('supplier invoices retain supplierID and do not send a customer account code', () => {
+  const payload = buildInvoicePayload({
+    ...defaultValues,
+    supplierID: '42',
+    details,
+  }, { useInvoiceTaxes: false });
+  assert.equal(payload.supplierID, 42);
+  assert.equal(Object.hasOwn(payload, 'customerAccountCode'), false);
+});
+
 test('VAT and withholding apply only to enabled services and agree with submitted totals', () => {
   const data = invoiceSchema.parse({
     ...defaultValues,

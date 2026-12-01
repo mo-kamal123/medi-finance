@@ -70,6 +70,7 @@ export const invoiceSchema = z
     invoiceTypeID: z.string().min(1, 'نوع الفاتورة مطلوب'),
 
     customerID: z.string().optional(),
+    customerAccountCode: z.string().optional(),
     supplierID: z.string().optional(),
 
     taxAmount: z.coerce.number(),
@@ -96,11 +97,16 @@ export const invoiceSchema = z
         path: ['dueDate'],
       });
     }
-    if (!data.customerID && !data.supplierID) {
+    if (!data.customerID && !data.customerAccountCode && !data.supplierID) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: 'يجب اختيار عميل أو مورد',
         path: ['customerID'],
+      });
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'يجب اختيار حساب العميل',
+        path: ['customerAccountCode'],
       });
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

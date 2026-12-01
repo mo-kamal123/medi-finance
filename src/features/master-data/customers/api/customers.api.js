@@ -1,5 +1,12 @@
 import { axiosInstance } from '../../../../app/api/axiosInstance';
 
+export const getCustomerAccounts = async (params = {}) => {
+  const { data } = await axiosInstance.get('/customers/accounts', {
+    params: { ...params, isActivated: true, pageNumber: 1, pageSize: 50 },
+  });
+  return { items: Array.isArray(data) ? data : data?.data ?? data?.items ?? [] };
+};
+
 export const getCustomers = async (params = {}) => {
   const { data } = await axiosInstance.get('/customers', { params });
   return {

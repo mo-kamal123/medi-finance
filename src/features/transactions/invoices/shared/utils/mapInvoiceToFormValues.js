@@ -75,6 +75,7 @@ export const defaultValues = {
   dueDate: getTodayDateInputValue(),
   invoiceTypeID: '',
   customerID: '',
+  customerAccountCode: '',
   supplierID: '',
   taxAmount: 0,
   taxes: [],
@@ -166,7 +167,9 @@ export const buildInvoicePayload = (
   invoiceDate: new Date(data.invoiceDate).toISOString(),
   dueDate: new Date(data.dueDate).toISOString(),
   invoiceTypeID: Number(data.invoiceTypeID),
-  customerID: data.customerID ? Number(data.customerID) : null,
+  ...(data.customerAccountCode
+    ? { customerAccountCode: data.customerAccountCode }
+    : { customerID: data.customerID ? Number(data.customerID) : null }),
   supplierID: data.supplierID ? Number(data.supplierID) : null,
   ...(useInvoiceTaxes
     ? { taxes: buildInvoiceTaxesPayload(data.taxes) }

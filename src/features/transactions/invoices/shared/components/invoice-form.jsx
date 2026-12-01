@@ -52,6 +52,7 @@ const InvoiceForm = ({
   const useInvoiceTaxes = invoiceType !== 'supplier';
   // Derived state
   const isEditMode = Boolean(initialData?.invoiceID);
+  const useCustomerAccounts = invoiceType === 'customer' && !isEditMode;
 
   // Data fetching
   const { financialPeriods, invoiceTypes, productsServices } = useDropdowns();
@@ -337,7 +338,7 @@ const InvoiceForm = ({
 
           {invoiceType !== 'supplier' && (
             <Controller
-              name="customerID"
+              name={useCustomerAccounts ? 'customerAccountCode' : 'customerID'}
               control={control}
               render={({ field }) => (
                 <div>
@@ -347,6 +348,8 @@ const InvoiceForm = ({
                   </label>
                   <PartySearchSelect
                     type="customer"
+                    customerAccounts={useCustomerAccounts}
+                    customerStatus={invoiceType === 'customer' ? 'Activated' : undefined}
                     value={field.value ?? ''}
                     selectedOption={{
                       value: initialData.customerID,
@@ -363,7 +366,7 @@ const InvoiceForm = ({
                       }
                     }}
                     onBlur={field.onBlur}
-                    error={errors.customerID?.message}
+                    error={useCustomerAccounts ? errors.customerAccountCode?.message : errors.customerID?.message}
                     placeholder="ابحث عن عميل بالاسم"
                   />
                 </div>

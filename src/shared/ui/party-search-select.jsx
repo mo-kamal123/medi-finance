@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Search, X } from 'lucide-react';
 import { cn } from '../lib/cn';
 import { useDebounce } from '../lib/use-debounce';
-import { getCustomers, getCustomerById } from '../../features/master-data/customers/api/customers.api';
+import { getCustomers, getCustomerById, getCustomerAccounts } from '../../features/master-data/customers/api/customers.api';
 import { getSuppliers, getSupplier } from '../../features/master-data/suppliers/api/suppliers.api';
 
 const DROPDOWN_MAX_HEIGHT = 240;
@@ -20,6 +20,9 @@ const getEntityId = (entity, idKey) =>
   '';
 const getEntityName = (entity) =>
   entity?.clientName ||
+  entity?.accountNameAr ||
+  entity?.accountNameEn ||
+  entity?.accountName ||
   entity?.supplierNameAr ||
   entity?.supplierNameEn ||
   entity?.supplierName ||
@@ -45,12 +48,14 @@ const PartySearchSelect = ({
   placeholder,
   searchHint,
   selectedOption,
+  customerStatus,
+  customerAccounts = false,
 }) => {
   const isCombined = type === 'all';
   const selectedType = isCombined ? partyType : type;
   const isCustomer = selectedType === 'customer';
   const resultType = (entity) => entity.__partyType || selectedType;
-  const resultId = (entity) => getEntityId(entity, resultType(entity) === 'customer' ? 'customerID' : 'supplierID');
+  const resultId = (entity) => customerAccounts ? entity.customerAccountCode ?? entity.accountCode ?? '' : getEntityId(entity, resultType(entity) === 'customer' ? 'customerID' : 'supplierID');
 
   const [searchText, setSearchText] = useState('');
   const [isOpen, setIsOpen] = useState(false);
@@ -61,25 +66,27 @@ const PartySearchSelect = ({
   const [dropdownStyle, setDropdownStyle] = useState(null);
   const debouncedSearch = useDebounce(searchText, 700);
 
-  const searchFn = isCombined
+  const searchFn = customerAccounts
+    ? (params) => getCustomerAccounts(params).then((r) => r.items)
+    : isCombined
     ? async (params) => {
-        const [customers, suppliers] = await Promise.all([getCustomers(params), getSuppliers(params)]);
+        const [customers, suppliers] = await Promise.all([getCustomers({ ...params, ...(customerStatus ? { status: customerStatus } : {}) }), getSuppliers(params)]);
         return [
           ...customers.items.map((entity) => ({ ...entity, __partyType: 'customer' })),
           ...suppliers.items.map((entity) => ({ ...entity, __partyType: 'supplier' })),
         ];
       }
     : isCustomer
-    ? (params) => getCustomers(params).then((r) => r.items)
+    ? (params) => getCustomers({ ...params, ...(customerStatus ? { status: customerStatus } : {}) }).then((r) => r.items)
     : (params) => getSuppliers(params).then((r) => r.items);
   const getByIdFn = isCustomer ? getCustomerById : getSupplier;
   const selectedQueryKey = isCustomer ? 'customers' : 'suppliers';
-  const queryKey = isCombined ? 'parties' : selectedQueryKey;
+  const queryKey = customerAccounts ? 'customerAccounts' : isCombined ? 'parties' : selectedQueryKey;
 
-  const idKey = isCustomer ? 'customerID' : 'supplierID';
+  const idKey = customerAccounts ? 'accountCode' : isCustomer ? 'customerID' : 'supplierID';
 
   const { data: searchResults = [], isLoading: isSearching } = useQuery({
-    queryKey: [queryKey, 'search', debouncedSearch],
+    queryKey: [queryKey, 'search', debouncedSearch, customerStatus],
     queryFn: () => searchFn({ search: debouncedSearch, pageSize: 20 }),
     enabled: debouncedSearch.length > 0,
   });
@@ -87,9 +94,9 @@ const PartySearchSelect = ({
   const selectedInResults = useMemo(
     () =>
       searchResults.find(
-        (r) => (!isCombined || r.__partyType === selectedType) && String(getEntityId(r, idKey)) === String(value)
+        (r) => (!isCombined || r.__partyType === selectedType) && String(customerAccounts ? r.customerAccountCode ?? r.accountCode : getEntityId(r, idKey)) === String(value)
       ),
-    [searchResults, value, idKey, isCombined, selectedType]
+    [searchResults, value, idKey, isCombined, selectedType, customerAccounts]
   );
 
   const suppliedName = String(selectedOption?.value) === String(value)
@@ -105,7 +112,7 @@ const PartySearchSelect = ({
       const res = await getByIdFn(value);
       return res?.data ?? res;
     },
-    enabled: !!value && !selectedInResults && !suppliedName && !lastSelectedName,
+    enabled: !customerAccounts && !!value && !selectedInResults && !suppliedName && !lastSelectedName,
   });
 
   // Priority: live search hit → the name the user just picked → server
