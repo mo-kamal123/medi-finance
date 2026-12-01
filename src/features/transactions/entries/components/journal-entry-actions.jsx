@@ -59,6 +59,9 @@ const JournalEntryActions = ({ entry }) => {
     <div className="flex items-center justify-center gap-3">
       <Link
         to={`/entries/${entry.journalEntryID}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={(event) => event.stopPropagation()}
         className="text-gray-500 transition-colors hover:text-blue-800"
         title="عرض"
       >

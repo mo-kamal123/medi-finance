@@ -31,8 +31,9 @@ const useDailyEntries = () => {
   const handlePageSizeChange = (pageSize) =>
     setFilters((prev) => ({ ...prev, pageSize, pageNumber: 1 }));
 
-  // Navigate to the selected entry details
-  const handleRowClick = (row) => navigate(`/entries/${row.journalEntryID}`);
+  // Open details without losing the current list filters and page.
+  const handleRowClick = (row) =>
+    window.open(`/entries/${row.journalEntryID}`, '_blank', 'noopener,noreferrer');
 
   return {
     entries,

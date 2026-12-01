@@ -3,7 +3,7 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { FileText } from 'lucide-react';
 import PageHeading from '../../../../../shared/ui/page-heading';
 import Breadcrumb from '../../../../../shared/ui/breadcrumb';
-import DateInput from '../../../../../shared/ui/date-input';
+import DateRangeFilter from './date-range-filter';
 import FilterBar from '../../../../../shared/ui/filter-bar';
 import Pagination from '../../../../../shared/ui/pagination';
 import PartySearchSelect from '../../../../../shared/ui/party-search-select';
@@ -25,6 +25,7 @@ const lookupFilters = [
   { key: 'Category', label: 'النوع', lookup: 'supplier-type' },
   { key: 'ProviderType', label: 'التصنيف', lookup: 'supplier-category' },
   { key: 'Operation', label: 'التشغيل', lookup: 'supplier-operation' },
+  { key: 'Network', label: 'اهميه الشبكه', lookup: 'supplier-network' },
 ];
 const paymentStatuses = [
   { value: '', label: 'جميع الحالات' },
@@ -125,6 +126,7 @@ const columns = [
   },
   { header: 'التشغيل', key: 'operation' },
   { header: 'النوع', key: 'category' },
+  { header: 'اهميه الشبكه', key: 'network' },
   {
     header: 'التصنيف',
     key: 'providerType',
@@ -145,16 +147,13 @@ const MediconsultPayablesPage = () => {
       staleTime: 5 * 60 * 1000,
     })),
   });
-  const invalidDateRange =
-    draft.FromDate && draft.ToDate && draft.FromDate > draft.ToDate;
   useEffect(() => {
-    if (invalidDateRange) return;
     const timer = setTimeout(() => {
       setFilters(draft);
       setPageNumber(1);
     }, 500);
     return () => clearTimeout(timer);
-  }, [draft, invalidDateRange]);
+  }, [draft]);
   const filterField = (key) => ({
     value: draft[key] ?? '',
     onChange: (event) =>
@@ -199,19 +198,16 @@ const MediconsultPayablesPage = () => {
           setPageNumber(1);
         }}
         primaryFilters={[
-          <DateInput
-            key="from"
-            label="من تاريخ"
-            {...filterField('FromDate')}
-          />,
-          <DateInput
-            key="to"
-            label="إلى تاريخ"
-            {...filterField('ToDate')}
-            error={
-              invalidDateRange
-                ? 'تاريخ النهاية يجب أن يكون في تاريخ البداية أو بعده'
-                : undefined
+          <DateRangeFilter
+            key="date-range"
+            from={draft.FromDate}
+            to={draft.ToDate}
+            onChange={({ from, to }) =>
+              setDraft((previous) => ({
+                ...previous,
+                FromDate: from,
+                ToDate: to,
+              }))
             }
           />,
           <div key="supplier">
@@ -245,20 +241,6 @@ const MediconsultPayablesPage = () => {
                 { value: '', label: 'الكل' },
                 ...(lookupQueries[index].data ?? []),
               ]}
-              error={
-                lookupQueries[index].isError ? (
-                  <>
-                    تعذر تحميل الخيارات.
-                    <button
-                      type="button"
-                      className="mx-2 underline"
-                      onClick={() => void lookupQueries[index].refetch()}
-                    >
-                      إعادة المحاولة
-                    </button>
-                  </>
-                ) : undefined
-              }
               {...filterField(key)}
             />
           )),
