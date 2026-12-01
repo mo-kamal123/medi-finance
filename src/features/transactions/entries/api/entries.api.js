@@ -1,4 +1,3 @@
-import { canPermanentlyDeleteJournalEntry } from '../utils/journal-entry-deletion';
 import { axiosInstance } from '../../../../app/api/axiosInstance';
 import { normalizeJournalEntriesResponse } from '../utils/journal-entry.utils';
 
@@ -65,12 +64,6 @@ export const getBatchSummary = async (batchNumber) => {
 };
 
 export const permanentlyDeleteJournalEntry = async (id) => {
-  const entry = await getJournalEntryById(id);
-  if (!canPermanentlyDeleteJournalEntry(entry)) {
-    throw new Error(
-      'يمكن حذف القيود المسودة فقط. لا يمكن حذف قيد مرحل أو معكوس.'
-    );
-  }
   const { data } = await axiosInstance.delete(
     `/journal-entries/${id}/permanent`
   );

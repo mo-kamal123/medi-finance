@@ -2,8 +2,7 @@ import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Trash2 } from 'lucide-react';
 import { usePermanentlyDeleteJournalEntry } from '../hooks/entries.mutations';
-import { canPermanentlyDeleteJournalEntry } from '../utils/journal-entry-deletion';
-import { getErrorMessage, toast } from '../../../../shared/lib/toast';
+import { getErrorMessage } from '../../../../shared/lib/toast';
 
 const DeleteJournalEntryButton = ({ entry, entryId }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -11,9 +10,8 @@ const DeleteJournalEntryButton = ({ entry, entryId }) => {
   const submitting = useRef(false);
   const mutation = usePermanentlyDeleteJournalEntry();
   const navigate = useNavigate();
-  const canDelete = canPermanentlyDeleteJournalEntry(entry);
   const handleDelete = async () => {
-    if (!canDelete || submitting.current) return;
+    if (submitting.current) return;
     submitting.current = true;
     setError('');
     try {
@@ -30,10 +28,6 @@ const DeleteJournalEntryButton = ({ entry, entryId }) => {
       <button
         type="button"
         onClick={() => {
-          if (!canDelete) {
-            toast.info('يجب أن تكون حالة القيد مسودة حتى يمكن حذفه.');
-            return;
-          }
           setError('');
           setIsOpen(true);
         }}
@@ -79,7 +73,7 @@ const DeleteJournalEntryButton = ({ entry, entryId }) => {
               </button>
               <button
                 type="button"
-                disabled={mutation.isPending || !canDelete}
+                disabled={mutation.isPending}
                 onClick={handleDelete}
                 className="rounded-lg bg-red-600 px-4 py-2 text-white hover:bg-red-700 disabled:opacity-50"
               >

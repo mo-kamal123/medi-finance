@@ -1,5 +1,16 @@
 import { axiosInstance } from '../../../../../app/api/axiosInstance';
 
+export const getMediconsultPayablesLookup = async (lookup, signal) => {
+  const { data } = await axiosInstance.get(`/lookups/${lookup}`, { signal });
+  if (!Array.isArray(data)) {
+    throw new Error('Invalid Mediconsult payables lookup response');
+  }
+  return data.map((item) => {
+    const name = typeof item === 'string' ? item : item.nameAr || item.name;
+    return { value: name, label: name };
+  });
+};
+
 export const getMediconsultPayables = async (
   pageNumber,
   pageSize,

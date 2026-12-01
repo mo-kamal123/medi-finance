@@ -4,6 +4,7 @@ import { useWatch } from 'react-hook-form';
 import JournalEntryHeaderFields from './journal-entry-header-fields';
 import JournalEntryDetails from './journal-entry-details';
 import JournalEntryFormActions from './journal-entry-form-actions';
+import ConfirmModal from '../../../../shared/ui/modal';
 
 const JournalEntryForm = ({
   defaultValues = {},
@@ -19,6 +20,9 @@ const JournalEntryForm = ({
     control,
     errors,
     submitHandler,
+    isSaveConfirmationOpen,
+    cancelSave,
+    confirmSave,
     fields,
     append,
     remove,
@@ -122,6 +126,17 @@ const JournalEntryForm = ({
           updateMutation={updateMutation}
         />
       </form>
+      <ConfirmModal
+        isOpen={isSaveConfirmationOpen}
+        onClose={cancelSave}
+        onConfirm={confirmSave}
+        title="تأكيد حفظ القيد"
+        description={isEditMode ? 'هل تريد حفظ التعديلات على هذا القيد؟' : 'هل تريد حفظ هذا القيد؟'}
+        confirmText="حفظ"
+        loadingText="جاري الحفظ..."
+        confirmClassName="bg-primary hover:bg-primary/90"
+        isLoading={createMutation.isPending || updateMutation.isPending}
+      />
     </div>
   );
 };

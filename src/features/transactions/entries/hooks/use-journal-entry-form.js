@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useForm, useFieldArray, useWatch } from 'react-hook-form';
@@ -102,6 +102,7 @@ const useJournalEntryForm = ({ defaultValues = {}, mode = 'create', viewOnly = f
   const { data: statuses = [] } = useJournalEntryStatuses();
   const isEditMode = mode === 'edit';
   const entryId = defaultValues?.journalEntryID || defaultValues?.id;
+  const [pendingPayload, setPendingPayload] = useState(null);
 
   const currencyOptions = useMemo(
     () =>
@@ -299,6 +300,7 @@ const useJournalEntryForm = ({ defaultValues = {}, mode = 'create', viewOnly = f
 
   // Build API payload, guard locked accounts, then submit
   const onSubmit = (data) => {
+    if (viewOnly || (isEditMode && isPosted) || createMutation.isPending || updateMutation.isPending) return;
     const getCachedAccount = (id) => queryClient.getQueryData(['account', id]);
 
     let hasLockedAccount = false;
@@ -318,7 +320,13 @@ const useJournalEntryForm = ({ defaultValues = {}, mode = 'create', viewOnly = f
       return;
     }
 
-    const payload = buildJournalEntryPayload(data, { isCreate: !isEditMode });
+    setPendingPayload(buildJournalEntryPayload(data, { isCreate: !isEditMode }));
+  };
+
+  const confirmSave = () => {
+    if (!pendingPayload || createMutation.isPending || updateMutation.isPending) return;
+    const payload = pendingPayload;
+    setPendingPayload(null);
     if (isEditMode) {
       updateMutation.mutate(
         { id: entryId, ...payload },
@@ -340,6 +348,9 @@ const useJournalEntryForm = ({ defaultValues = {}, mode = 'create', viewOnly = f
     register,
     control,
     errors,
+    isSaveConfirmationOpen: pendingPayload !== null,
+    cancelSave: () => setPendingPayload(null),
+    confirmSave,
     submitHandler: handleSubmit(onSubmit, (validationErrors) => {
       toast.error(validationErrors.balance?.message || 'تعذر حفظ القيد. راجع الحقول المطلوبة والأخطاء الموضحة في النموذج.');
     }),

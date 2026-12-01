@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { FileText } from 'lucide-react';
 import PageHeading from '../../../../../shared/ui/page-heading';
 import Breadcrumb from '../../../../../shared/ui/breadcrumb';
 import DateInput from '../../../../../shared/ui/date-input';
-import FormInput from '../../../../../shared/ui/input';
 import FilterBar from '../../../../../shared/ui/filter-bar';
 import Pagination from '../../../../../shared/ui/pagination';
 import PartySearchSelect from '../../../../../shared/ui/party-search-select';
@@ -15,14 +14,17 @@ import {
   formatDate,
   formatNumber,
 } from '../../../../../shared/utils/formatters';
-import { getMediconsultPayables } from '../api/mediconsult-payables.api';
+import {
+  getMediconsultPayables,
+  getMediconsultPayablesLookup,
+} from '../api/mediconsult-payables.api';
 
 const title = 'تقرير ذمم MEDICONSULT';
-const textFilters = [
-  ['Governorate', 'المحافظة'],
-  ['Category', 'الفئة'],
-  ['ProviderType', 'نوع مقدم الخدمة'],
-  ['Operation', 'العملية'],
+const lookupFilters = [
+  { key: 'Governorate', label: 'المحافظة', lookup: 'governorates' },
+  { key: 'Category', label: 'النوع', lookup: 'supplier-type' },
+  { key: 'ProviderType', label: 'التصنيف', lookup: 'supplier-category' },
+  { key: 'Operation', label: 'التشغيل', lookup: 'supplier-operation' },
 ];
 const paymentStatuses = [
   { value: '', label: 'جميع الحالات' },
@@ -60,6 +62,19 @@ const columns = [
     ),
   },
   {
+    header: 'المبلغ المدفوع',
+    key: 'paidAmount',
+    type: 'custom',
+    render: (row) => (
+      <span
+        dir="ltr"
+        className="inline-block font-semibold text-emerald-700 tabular-nums"
+      >
+        {displayAmount(row.paidAmount)}
+      </span>
+    ),
+  },
+  {
     header: 'المبلغ المتبقي',
     key: 'remainingAmount',
     type: 'custom',
@@ -89,10 +104,10 @@ const columns = [
       </span>
     ),
   },
-  { header: 'العملية', key: 'operation' },
-  { header: 'الفئة', key: 'category' },
+  { header: 'التشغيل', key: 'operation' },
+  { header: 'النوع', key: 'category' },
   {
-    header: 'نوع مقدم الخدمة',
+    header: 'التصنيف',
     key: 'providerType',
     type: 'custom',
     render: (row) => row.providerType || '—',
@@ -110,6 +125,13 @@ const MediconsultPayablesPage = () => {
   const [pageSize, setPageSize] = useState(10);
   const [draft, setDraft] = useState({});
   const [filters, setFilters] = useState({});
+  const lookupQueries = useQueries({
+    queries: lookupFilters.map(({ lookup }) => ({
+      queryKey: ['lookups', lookup],
+      queryFn: ({ signal }) => getMediconsultPayablesLookup(lookup, signal),
+      staleTime: 5 * 60 * 1000,
+    })),
+  });
   const invalidDateRange =
     draft.FromDate && draft.ToDate && draft.FromDate > draft.ToDate;
   useEffect(() => {
@@ -159,8 +181,7 @@ const MediconsultPayablesPage = () => {
           Object.values(draft).filter((value) => value.trim()).length
         }
         extraCount={
-          textFilters.map(([key]) => key).filter((key) => draft[key]?.trim())
-            .length
+          lookupFilters.filter(({ key }) => draft[key]?.trim()).length
         }
         onReset={() => {
           setDraft({});
@@ -202,12 +223,34 @@ const MediconsultPayablesPage = () => {
           />,
         ]}
         extraFilters={[
-          ...textFilters.map(([key, label]) => (
-            <FormInput
+          ...lookupFilters.map(({ key, label }, index) => (
+            <SearchableSelect
               key={key}
               label={label}
               aria-label={label}
-              placeholder={`أدخل ${label}`}
+              searchPlaceholder={`ابحث باسم ${label}`}
+              placeholder={
+                lookupQueries[index].isPending ? 'جارٍ التحميل...' : 'الكل'
+              }
+              disabled={lookupQueries[index].isPending}
+              options={[
+                { value: '', label: 'الكل' },
+                ...(lookupQueries[index].data ?? []),
+              ]}
+              error={
+                lookupQueries[index].isError ? (
+                  <>
+                    تعذر تحميل الخيارات.
+                    <button
+                      type="button"
+                      className="mx-2 underline"
+                      onClick={() => void lookupQueries[index].refetch()}
+                    >
+                      إعادة المحاولة
+                    </button>
+                  </>
+                ) : undefined
+              }
               {...filterField(key)}
             />
           )),
