@@ -40,8 +40,8 @@ const paymentStatusStyles = {
   Paid: 'border-emerald-200 bg-emerald-50 text-emerald-700',
 };
 const columns = [
-  { header: 'المورد', key: 'supplierName' },
   { header: 'المحافظة', key: 'governorate' },
+  { header: 'المورد', key: 'supplierName' },
   { header: 'رقم الباتش', key: 'batchNumber' },
   {
     header: 'تاريخ الباتش',
