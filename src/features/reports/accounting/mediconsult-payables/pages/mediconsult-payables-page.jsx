@@ -39,8 +39,6 @@ const paymentStatusStyles = {
   Paid: 'border-emerald-200 bg-emerald-50 text-emerald-700',
 };
 const columns = [
-  { header: 'معرف الباتش', key: 'batchId' },
-  { header: 'معرف المورد', key: 'supplierId' },
   { header: 'المورد', key: 'supplierName' },
   { header: 'المحافظة', key: 'governorate' },
   { header: 'رقم الباتش', key: 'batchNumber' },
@@ -133,12 +131,6 @@ const columns = [
     type: 'custom',
     render: (row) => row.providerType || '—',
   },
-  {
-    header: 'طريقة الدفع',
-    key: 'paymentMethod',
-    type: 'custom',
-    render: (row) => row.paymentMethod || '—',
-  },
 ];
 
 const MediconsultPayablesPage = () => {
@@ -197,12 +189,9 @@ const MediconsultPayablesPage = () => {
         </PageHeading>
       </header>
       <FilterBar
-        gridClassName="xl:grid-cols-5"
+        gridClassName="xl:grid-cols-8"
         activeCount={
           Object.values(draft).filter((value) => value.trim()).length
-        }
-        extraCount={
-          lookupFilters.filter(({ key }) => draft[key]?.trim()).length
         }
         onReset={() => {
           setDraft({});
@@ -242,8 +231,6 @@ const MediconsultPayablesPage = () => {
             options={paymentStatuses}
             {...filterField('PaymentStatus')}
           />,
-        ]}
-        extraFilters={[
           ...lookupFilters.map(({ key, label }, index) => (
             <SearchableSelect
               key={key}
