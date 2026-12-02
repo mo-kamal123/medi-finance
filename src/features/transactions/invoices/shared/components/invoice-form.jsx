@@ -504,6 +504,21 @@ const InvoiceForm = ({
               )}
             />
           )}
+          <Controller
+            name="descriptionAr"
+            control={control}
+            render={({ field }) => (
+              <FormInput
+                {...field}
+                id="invoice-notes"
+                label="ملاحظات"
+                as="textarea"
+                rows={4}
+                containerClass="md:col-span-2"
+                error={errors.descriptionAr?.message}
+              />
+            )}
+          />
         </div>
       </section>
 

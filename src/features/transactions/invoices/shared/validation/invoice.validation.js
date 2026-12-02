@@ -62,6 +62,7 @@ export const invoiceDetailSchema = z.object({
 export const invoiceSchema = z
   .object({
     invoiceNumber: z.string().min(1, 'رقم الفاتورة مطلوب'),
+    descriptionAr: z.string().optional(),
 
     invoiceDate: z.string().min(1, 'تاريخ الفاتورة مطلوب'),
 

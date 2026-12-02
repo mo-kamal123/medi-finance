@@ -57,14 +57,13 @@ const BatchesPage = () => {
   const navigate = useNavigate();
   const [pageNumber, setPageNumber] = useState(1);
   const [pageSize, setPageSize] = useState(20);
-  const [filters, setFilters] = useState({ searchTerm: '', statusId: '', batchDate: '' });
+  const [filters, setFilters] = useState({ searchTerm: '', statusId: '', fromDate: '', toDate: '' });
   const searchTerm = useDebounce(filters.searchTerm.trim(), 500);
-  const filterDate = filters.batchDate ? `${filters.batchDate}T00:00:00` : '';
   const requestFilters = {
     search: searchTerm,
     status: filters.statusId,
-    fromDate: filterDate,
-    toDate: filterDate,
+    fromDate: filters.fromDate ? `${filters.fromDate}T00:00:00` : '',
+    toDate: filters.toDate ? `${filters.toDate}T00:00:00` : '',
     pageNumber,
     pageSize,
   };
@@ -95,7 +94,7 @@ const BatchesPage = () => {
       </div>
       <FilterBar
         primaryFilters={[
-          <div key="searchTerm" className="md:col-span-2 xl:col-span-3">
+          <div key="searchTerm" className="md:col-span-2">
             <FormInput
               label="بحث"
               placeholder="ابحث في الباتشات"
@@ -114,15 +113,21 @@ const BatchesPage = () => {
             onChange={(event) => handleFilterChange('statusId', event.target.value)}
           />,
           <DateInput
-            key="batchDate"
-            label="تاريخ الباتش"
-            value={filters.batchDate}
-            onChange={(event) => handleFilterChange('batchDate', event.target.value)}
+            key="fromDate"
+            label="من تاريخ"
+            value={filters.fromDate}
+            onChange={(event) => handleFilterChange('fromDate', event.target.value)}
+          />,
+          <DateInput
+            key="toDate"
+            label="إلى تاريخ"
+            value={filters.toDate}
+            onChange={(event) => handleFilterChange('toDate', event.target.value)}
           />,
         ]}
         activeCount={Object.values(filters).filter((value) => value.trim()).length}
         onReset={() => {
-          setFilters({ searchTerm: '', statusId: '', batchDate: '' });
+          setFilters({ searchTerm: '', statusId: '', fromDate: '', toDate: '' });
           setPageNumber(1);
         }}
       />

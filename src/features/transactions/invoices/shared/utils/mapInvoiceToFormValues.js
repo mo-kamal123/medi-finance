@@ -71,6 +71,7 @@ export const getTodayDateInputValue = () => {
 
 export const defaultValues = {
   invoiceNumber: '',
+  descriptionAr: '',
   invoiceDate: getTodayDateInputValue(),
   dueDate: getTodayDateInputValue(),
   invoiceTypeID: '',
@@ -140,6 +141,7 @@ export const mapInvoiceToFormValues = (invoice, statuses = []) => {
 
   return {
     invoiceNumber: invoice.invoiceNumber || '',
+    descriptionAr: invoice.descriptionAr ?? '',
     invoiceDate: toDateInputValue(invoice.invoiceDate),
     dueDate: toDateInputValue(invoice.dueDate),
     invoiceTypeID: invoice.invoiceTypeID ? String(invoice.invoiceTypeID) : '',
@@ -164,6 +166,7 @@ export const buildInvoicePayload = (
   { isEditMode = false, useInvoiceTaxes = true } = {}
 ) => ({
   invoiceNumber: data.invoiceNumber,
+  descriptionAr: data.descriptionAr ?? '',
   invoiceDate: new Date(data.invoiceDate).toISOString(),
   dueDate: new Date(data.dueDate).toISOString(),
   invoiceTypeID: Number(data.invoiceTypeID),
