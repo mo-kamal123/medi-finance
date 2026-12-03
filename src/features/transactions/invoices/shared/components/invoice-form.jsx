@@ -510,8 +510,9 @@ const InvoiceForm = ({
             render={({ field }) => (
               <FormInput
                 {...field}
-                id="invoice-notes"
+                id="invoice-description"
                 label="ملاحظات"
+                value={field.value ?? ''}
                 as="textarea"
                 rows={4}
                 containerClass="md:col-span-2"

@@ -141,7 +141,7 @@ export const mapInvoiceToFormValues = (invoice, statuses = []) => {
 
   return {
     invoiceNumber: invoice.invoiceNumber || '',
-    descriptionAr: invoice.descriptionAr ?? '',
+    descriptionAr: invoice.descriptionAr ?? invoice.description ?? '',
     invoiceDate: toDateInputValue(invoice.invoiceDate),
     dueDate: toDateInputValue(invoice.dueDate),
     invoiceTypeID: invoice.invoiceTypeID ? String(invoice.invoiceTypeID) : '',

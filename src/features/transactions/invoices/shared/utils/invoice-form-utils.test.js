@@ -27,6 +27,24 @@ const details = [
   },
 ];
 
+test('invoice descriptions load from either response field and survive saving', () => {
+  for (const description of [
+    { descriptionAr: 'وصف الفاتورة' },
+    { description: 'وصف الفاتورة' },
+  ]) {
+    const form = mapInvoiceToFormValues({
+      invoiceID: 1,
+      invoiceDate: '2026-12-03',
+      dueDate: '2026-12-03',
+      details,
+      ...description,
+    });
+    assert.equal(form.descriptionAr, 'وصف الفاتورة');
+    assert.equal(buildInvoicePayload(form).descriptionAr, 'وصف الفاتورة');
+  }
+  assert.equal(mapInvoiceToFormValues({ invoiceID: 1 }).descriptionAr, '');
+});
+
 test('customer account invoices validate and submit the exact account code without customerID', () => {
   const data = invoiceSchema.parse({
     ...defaultValues,
