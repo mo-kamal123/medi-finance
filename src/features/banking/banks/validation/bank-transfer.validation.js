@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 export const transferSchema = z
   .object({
+    transferDate: z.string().date('تاريخ التحويل مطلوب ويجب أن يكون صحيحاً'),
     transferType: z.enum(['internal', 'external'], {
       required_error: 'نوع التحويل مطلوب',
     }),

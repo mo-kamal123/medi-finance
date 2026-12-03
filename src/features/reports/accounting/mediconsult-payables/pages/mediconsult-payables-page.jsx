@@ -42,7 +42,7 @@ const paymentStatusStyles = {
 const columns = [
   { header: 'المحافظة', key: 'governorate' },
   { header: 'المورد', key: 'supplierName' },
-  { header: 'رقم الباتش', key: 'batchNumber' },
+  { header: 'رقم الباتش', key: 'BatchNumber' },
   {
     header: 'تاريخ الباتش',
     key: 'batchDate',
@@ -125,10 +125,10 @@ const columns = [
     ),
   },
   { header: 'التشغيل', key: 'operation' },
-  { header: 'النوع', key: 'category' },
+  { header: 'التصنيف', key: 'category' },
   { header: 'اهميه الشبكه', key: 'network' },
   {
-    header: 'التصنيف',
+    header: 'النوع',
     key: 'providerType',
     type: 'custom',
     render: (row) => row.providerType || '—',

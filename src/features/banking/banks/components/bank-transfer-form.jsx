@@ -3,6 +3,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import { zodResolver } from '@hookform/resolvers/zod';
 import FormInput from '../../../../shared/ui/input';
+import DateInput from '../../../../shared/ui/date-input';
 import NormalSelect from '../../../../shared/ui/NormalSelect';
 import PartySearchSelect from '../../../../shared/ui/party-search-select';
 import TransferConfirmModal from './transfer-confirm-modal';
@@ -14,6 +15,11 @@ const normalizeCollection = (value) => {
   if (Array.isArray(value)) return value;
   if (Array.isArray(value?.data)) return value.data;
   return [];
+};
+
+const getToday = () => {
+  const today = new Date();
+  return [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-');
 };
 
 const BankTransferForm = ({ bankId, onSuccess, onConfirmStageChange }) => {
@@ -52,6 +58,7 @@ const BankTransferForm = ({ bankId, onSuccess, onConfirmStageChange }) => {
     resolver: zodResolver(transferSchema),
     defaultValues: {
       transferType: 'internal',
+      transferDate: getToday(),
       fromAccountID: '',
       toBankID: '',
       toAccountID: '',
@@ -105,6 +112,7 @@ const BankTransferForm = ({ bankId, onSuccess, onConfirmStageChange }) => {
     const payload = {
       frombankId: String(bankId),
       transferType: data.transferType,
+      transferDate: `${data.transferDate}T00:00:00`,
       FromBankAccountID: Number(data.fromAccountID),
       amount: Number(data.amount),
       notes: data.notes || '',
@@ -203,6 +211,18 @@ const BankTransferForm = ({ bankId, onSuccess, onConfirmStageChange }) => {
     <>
       <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <Controller
+          name="transferDate"
+          control={control}
+          render={({ field }) => (
+            <DateInput
+              label="تاريخ التحويل"
+              {...field}
+              error={errors.transferDate?.message}
+              required
+            />
+          )}
+        />
         <Controller
           name="transferType"
           control={control}
@@ -374,6 +394,7 @@ const BankTransferForm = ({ bankId, onSuccess, onConfirmStageChange }) => {
         toAccount={toInfo.account}
         toBank={toInfo.bank}
         amount={confirmPayload?.amount ?? 0}
+        transferDate={confirmPayload?.transferDate}
         notes={confirmPayload?.notes}
         onConfirm={handleConfirm}
         onClose={handleCancelConfirm}

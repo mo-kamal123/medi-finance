@@ -19,6 +19,7 @@ const TransferConfirmModal = ({
   toAccount,
   toBank,
   amount,
+  transferDate,
   notes,
   onConfirm,
   onClose,
@@ -78,7 +79,7 @@ const TransferConfirmModal = ({
 
           <div className="relative mt-3 flex items-center justify-center gap-1.5 text-[11px] text-white/70">
             <CalendarDays size={13} />
-            {formatDate(new Date())}
+            {formatDate(transferDate)}
           </div>
         </div>
 
