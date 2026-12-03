@@ -33,7 +33,7 @@ const DailyEntriesPage = () => {
       <div className="flex flex-col items-start justify-between gap-4 rounded-xl border border-gray-200 bg-white p-6 sm:flex-row sm:items-center">
         <div className="flex flex-col gap-1">
           <PageHeading icon={<BookOpen size={20} />}>
-            <h1 className="text-xl font-bold md:text-2xl">القيود اليومية</h1>
+            <h1 className="text-xl font-bold md:text-2xl">الللللقيود اليومية</h1>
             <p className="text-sm text-gray-600">إدارة جميع القيود اليومية بسهولة.</p>
           </PageHeading>
         </div>
