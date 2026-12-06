@@ -1,5 +1,5 @@
 ﻿import { useMemo, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import FormInput from '../../../../shared/ui/input';
 import DateInput from '../../../../shared/ui/date-input';
@@ -48,10 +48,11 @@ const toDateInputValue = (value) => {
 
 const getEditInitialDetails = (details = []) => {
   if (!details.length) {
-    return [{ ...emptyEditDetail }];
+    return [{ ...emptyEditDetail, rowKey: 'initial-0' }];
   }
 
-  return details.map((detail) => ({
+  return details.map((detail, index) => ({
+    rowKey: `initial-${index}`,
     journalEntryDetailID: detail.journalEntryDetailID ?? null,
     accountID: detail.accountID ? String(detail.accountID) : '',
     costCenterID: detail.costCenterID ? String(detail.costCenterID) : '',
@@ -85,7 +86,7 @@ const normalizeEditDetailPayload = (detail) => ({
   exchangeRate: detail.exchangeRate === '' ? null : Number(detail.exchangeRate),
 });
 
-const getInitialValues = (defaultValues = {}, mode = 'create') => ({
+const getInitialValues = (defaultValues = {}) => ({
   transactionType: defaultValues.transactionType ?? 'Deposit',
   transactionDate: toDateInputValue(
     defaultValues.transactionDate || defaultValues.entryDate
@@ -98,11 +99,7 @@ const getInitialValues = (defaultValues = {}, mode = 'create') => ({
   journalEntryID: defaultValues.journalEntryID ?? null,
   journalEntryNumber: defaultValues.journalEntryNumber ?? '',
   postImmediately: defaultValues.postImmediately ?? true,
-  details: getEditInitialDetails(
-    mode === 'create'
-      ? defaultValues.details?.slice(0, 1)
-      : defaultValues.details
-  ),
+  details: getEditInitialDetails(defaultValues.details),
 });
 
 const SelectField = ({
@@ -153,7 +150,7 @@ const CashTransactionForm = ({ defaultValues, mode = 'create' }) => {
   );
 
   const [formData, setFormData] = useState(() =>
-    getInitialValues(defaultValues, mode)
+    getInitialValues(defaultValues)
   );
 
   const [showErrors, setShowErrors] = useState(false);
@@ -169,6 +166,31 @@ const CashTransactionForm = ({ defaultValues, mode = 'create' }) => {
       return { ...prev, details };
     });
   };
+
+  const handleAddRow = () => {
+    const detail = { ...emptyEditDetail, rowKey: crypto.randomUUID() };
+    setFormData((prev) => ({ ...prev, details: [...prev.details, detail] }));
+  };
+
+  const handleRemoveRow = (rowKey) => {
+    setFormData((prev) =>
+      prev.details.length > 1
+        ? {
+            ...prev,
+            details: prev.details.filter((row) => row.rowKey !== rowKey),
+          }
+        : prev
+    );
+  };
+
+  const totalAmount = useMemo(
+    () =>
+      formData.details.reduce(
+        (total, row) => total + (Number(row.amount) || 0),
+        0
+      ),
+    [formData.details]
+  );
 
   const editTotals = useMemo(
     () =>
@@ -201,7 +223,7 @@ const CashTransactionForm = ({ defaultValues, mode = 'create' }) => {
     Math.abs(editTotals.debit - editTotals.credit) < 0.0001;
 
   const isCreateValid =
-    formData.details.length === 1 &&
+    formData.details.length > 0 &&
     formData.details.every(
       (row) =>
         Number(row.accountID) > 0 &&
@@ -236,8 +258,8 @@ const CashTransactionForm = ({ defaultValues, mode = 'create' }) => {
     ...(isCreateMode && !(Number(formData.financialPeriodID) > 0)
       ? ['الفترة المالية مطلوبة']
       : []),
-    ...(isCreateMode && formData.details.length !== 1
-      ? ['يجب إدخال حساب واحد فقط']
+    ...(formData.details.length === 0
+      ? ['يجب إدخال تفاصيل حركة واحدة على الأقل']
       : []),
     ...rowErrors.flatMap((errors, index) =>
       Object.values(errors)
@@ -304,7 +326,7 @@ const CashTransactionForm = ({ defaultValues, mode = 'create' }) => {
           </h1>
           <p className="text-sm text-gray-600">
             {isCreateMode
-              ? 'إدخال حركة نقدية بحساب واحد'
+              ? 'إدخال حركة نقدية بتفاصيل متعددة'
               : 'عرض وتعديل تفاصيل الحركة كقيد محاسبي'}
           </p>
         </div>
@@ -427,6 +449,14 @@ const CashTransactionForm = ({ defaultValues, mode = 'create' }) => {
               <h2 className="text-lg font-semibold text-gray-900">
                 تفاصيل الحركة
               </h2>
+              <button
+                type="button"
+                onClick={handleAddRow}
+                className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm text-white"
+              >
+                <Plus size={16} />
+                إضافة سطر
+              </button>
             </div>
 
             <div className="overflow-x-auto">
@@ -455,14 +485,12 @@ const CashTransactionForm = ({ defaultValues, mode = 'create' }) => {
                         <th className="p-3 text-right">دائن</th>
                       </>
                     )}
+                    <th className="p-3 text-right">إجراءات</th>
                   </tr>
                 </thead>
                 <tbody>
                   {formData.details.map((row, index) => (
-                    <tr
-                      key={row.journalEntryDetailID ?? index}
-                      className="border border-gray-200"
-                    >
+                    <tr key={row.rowKey} className="border border-gray-200">
                       <td className="min-w-[220px] p-2">
                         <AccountSearchSelect
                           fitContent
@@ -534,7 +562,7 @@ const CashTransactionForm = ({ defaultValues, mode = 'create' }) => {
                             type="number"
                             min="0"
                             step="any"
-                            aria-label="المبلغ"
+                            aria-label={`المبلغ - السطر ${index + 1}`}
                             aria-required="true"
                             aria-invalid={
                               showErrors && Boolean(rowErrors[index].amount)
@@ -605,6 +633,17 @@ const CashTransactionForm = ({ defaultValues, mode = 'create' }) => {
                           </td>
                         </>
                       )}
+                      <td className="p-2 text-center">
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveRow(row.rowKey)}
+                          disabled={formData.details.length === 1}
+                          aria-label={`حذف السطر ${index + 1}`}
+                          className="rounded-lg p-2 text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          <Trash2 size={18} />
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -627,8 +666,7 @@ const CashTransactionForm = ({ defaultValues, mode = 'create' }) => {
                   : 'القيد غير متوازن أو توجد بيانات ناقصة'}
               {isCreateMode ? (
                 <span className="mr-3">
-                  المبلغ:{' '}
-                  {(Number(formData.details[0]?.amount) || 0).toFixed(2)}
+                  إجمالي المبلغ: {totalAmount.toFixed(2)}
                 </span>
               ) : (
                 <>
