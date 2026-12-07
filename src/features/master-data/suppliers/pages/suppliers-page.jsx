@@ -102,7 +102,7 @@ const Columns = [
     ),
   },
   {
-    header: 'دفتر الأستاذ العام', key: 'ledger', type: 'custom',
+    header: 'كشف حساب', key: 'ledger', type: 'custom',
     render: (row) => <PartyLedgerButton partyType="supplier" partyId={row.supplierID ?? row.id} />,
   },
 ];

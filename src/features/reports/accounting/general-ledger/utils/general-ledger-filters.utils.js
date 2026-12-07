@@ -7,6 +7,7 @@ export const DEFAULT_GENERAL_LEDGER_FILTERS = {
   financialPeriodId: '',
   costCenterId: '',
   customerId: '',
+  customerPolicyId: '',
   supplierId: '',
   currencyId: '',
   partyType: '',
@@ -30,6 +31,9 @@ export const buildGeneralLedgerQueryParams = (filters = {}) => {
       ? Number(filters.costCenterId)
       : undefined,
     customerId: filters.customerId ? Number(filters.customerId) : undefined,
+    customerPolicyId: filters.customerId && filters.customerPolicyId
+      ? Number(filters.customerPolicyId)
+      : undefined,
     supplierId: filters.supplierId ? Number(filters.supplierId) : undefined,
     currencyId: filters.currencyId ? Number(filters.currencyId) : undefined,
     partyType: cleanValue(filters.partyType),

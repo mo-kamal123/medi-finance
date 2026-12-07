@@ -5,6 +5,7 @@ import SearchableSelect from '../../../../../shared/ui/searchable-select';
 import PartySearchSelect from '../../../../../shared/ui/party-search-select';
 import AccountSearchSelect from '../../../../transactions/entries/components/account-search-select';
 import useCostTree from '../../../../accounting/tree/cost-tree/hooks/use-cost-tree';
+import { useCustomer } from '../../../../master-data/customers/hooks/customers.queries';
 import { useFinancialPeriods } from '../../../../transactions/invoices/shared/hooks/invoices.queries';
 import { useCurrencies } from '../../../../transactions/commercial-papers/hooks/commercial-papers.queries';
 import { buildCostCenterOptions } from '../../../../transactions/entries/utils/journal-entry.utils';
@@ -31,6 +32,19 @@ const GeneralLedgerFilter = ({ filters, setFilters, hiddenFields = {} }) => {
   const { data: financialPeriods = [] } = useFinancialPeriods();
   const { data: costTree = [] } = useCostTree();
   const { data: currencies = [] } = useCurrencies();
+  const { data: customer, isLoading: policiesLoading } = useCustomer(
+    filters.customerId || undefined
+  );
+  const policyOptions = (customer?.policies ?? []).map((policy) => ({
+    value: String(policy.policyId),
+    label: String(policy.policyId),
+  }));
+  if (filters.customerPolicyId && !policyOptions.some((option) => option.value === String(filters.customerPolicyId))) {
+    policyOptions.unshift({
+      value: String(filters.customerPolicyId),
+      label: String(filters.customerPolicyId),
+    });
+  }
 
   const periodOptions = useMemo(
     () =>
@@ -69,7 +83,11 @@ const GeneralLedgerFilter = ({ filters, setFilters, hiddenFields = {} }) => {
   );
 
   const handleChange = (key, value) => {
-    setFilters((prev) => ({ ...prev, [key]: value }));
+    setFilters((prev) => ({
+      ...prev,
+      [key]: value,
+      ...(key === 'customerId' ? { customerPolicyId: '' } : {}),
+    }));
   };
 
   const handleReset = () => {
@@ -141,6 +159,17 @@ const GeneralLedgerFilter = ({ filters, setFilters, hiddenFields = {} }) => {
           placeholder="ابحث باسم العميل"
         />
       </div>
+    ),
+    filters.customerId && !hiddenFields.customerPolicyId && (
+      <SearchableSelect
+        key="customerPolicyId"
+        label="وثيقة العميل"
+        value={filters.customerPolicyId || ''}
+        onChange={(event) => handleChange('customerPolicyId', event.target.value)}
+        placeholder={policiesLoading ? 'جاري تحميل الوثائق...' : 'كل الوثائق'}
+        disabled={policiesLoading}
+        options={policyOptions}
+      />
     ),
     visibleFields.supplierId && (
       <div key="supplierId">

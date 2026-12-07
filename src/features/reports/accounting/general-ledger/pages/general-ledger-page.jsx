@@ -16,7 +16,7 @@ const GeneralLedgerPage = () => {
   const [filters, setFilters] = useState(() => ({
     ...DEFAULT_GENERAL_LEDGER_FILTERS,
     ...Object.fromEntries(
-      ['accountId', 'customerId', 'supplierId']
+      ['accountId', 'financialPeriodId', 'customerId', 'customerPolicyId', 'supplierId']
         .map((key) => [key, searchParams.get(key)])
         .filter(([, value]) => Number.isSafeInteger(Number(value)) && Number(value) > 0)
     ),

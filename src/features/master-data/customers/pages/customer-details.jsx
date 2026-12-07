@@ -140,7 +140,6 @@ const CustomerDetails = () => {
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <PartyLedgerButton partyType="customer" partyId={customer.customerID ?? id} variant="header" />
               <button
                 onClick={() => navigate('/customers')}
                 className="flex items-center gap-2 rounded-xl bg-white/20 px-4 py-2 text-base font-medium text-white transition-colors hover:bg-white/30"
@@ -294,7 +293,19 @@ const CustomerDetails = () => {
 
           {activeTab === 'policies' && (
             <Table
-              columns={POLICY_COLUMNS}
+              columns={[
+                ...POLICY_COLUMNS,
+                {
+                  header: 'كشف حساب', key: 'ledger', type: 'custom',
+                  render: (policy) => (
+                    <PartyLedgerButton
+                      partyType="customer"
+                      partyId={customer.customerID ?? id}
+                      customerPolicyId={policy.policyId}
+                    />
+                  ),
+                },
+              ]}
               data={policies}
               emptyMessage="لا توجد وثائق لهذا العميل"
             />
