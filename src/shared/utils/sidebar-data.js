@@ -61,7 +61,7 @@ export const links = [
             },
           ],
         },
-        { name: 'ال القيود ال اليومية', link: '/entries', icon: FileText },
+        { name: 'القيود اليومية', link: '/entries', icon: FileText },
         { name: 'الصندوق', link: '/cash-transactions', icon: Wallet }, 
         // { name: 'الأوراق التجارية', link: '/commercial-papers', icon: FileCheck },
       ],
