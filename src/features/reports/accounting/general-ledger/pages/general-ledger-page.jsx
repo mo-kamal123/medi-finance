@@ -13,12 +13,14 @@ import { buildGeneralLedgerQueryParams } from '../utils/general-ledger-filters.u
 
 const GeneralLedgerPage = () => {
   const [searchParams] = useSearchParams();
-  const initialAccountId = searchParams.get('accountId') || '';
-
-  const [filters, setFilters] = useState({
+  const [filters, setFilters] = useState(() => ({
     ...DEFAULT_GENERAL_LEDGER_FILTERS,
-    ...(initialAccountId ? { accountId: initialAccountId } : {}),
-  });
+    ...Object.fromEntries(
+      ['accountId', 'customerId', 'supplierId']
+        .map((key) => [key, searchParams.get(key)])
+        .filter(([, value]) => Number.isSafeInteger(Number(value)) && Number(value) > 0)
+    ),
+  }));
 
   const queryParams = useMemo(
     () => buildGeneralLedgerQueryParams(filters),

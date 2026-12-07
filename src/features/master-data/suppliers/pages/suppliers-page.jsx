@@ -8,6 +8,7 @@ import FilterBar from '../../../../shared/ui/filter-bar';
 import PageLoader from '../../../../shared/ui/page-loader';
 import Pagination from '../../../../shared/ui/pagination';
 import Table from '../../../../shared/ui/table';
+import PartyLedgerButton from '../../../../shared/ui/party-ledger-button';
 import Breadcrumb from '../../../../shared/ui/breadcrumb';
 import { useDebounce } from '../../../../shared/lib/use-debounce';
 import { formatFileSize } from '../../../../shared/utils/formatters';
@@ -99,6 +100,10 @@ const Columns = [
         {(row.attachments || []).length}
       </button>
     ),
+  },
+  {
+    header: 'دفتر الأستاذ العام', key: 'ledger', type: 'custom',
+    render: (row) => <PartyLedgerButton partyType="supplier" partyId={row.supplierID ?? row.id} />,
   },
 ];
 

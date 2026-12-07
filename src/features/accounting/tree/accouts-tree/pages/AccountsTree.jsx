@@ -4,6 +4,8 @@ import {
   Ban,
   FileText,
   FolderTree,
+  ChevronsDownUp,
+  ChevronsUpDown,
   // Link,
   Lock,
   Pencil,
@@ -21,9 +23,18 @@ import ConfirmModal from '../../../../../shared/ui/modal';
 import { useDebounce } from '../../../../../shared/lib/use-debounce';
 import useAccountRoots from '../hooks/use-account-roots';
 import useSearchAccounts from '../hooks/use-search-accounts';
-import { getAccountChildren } from '../api/accounts-tree';
+import { getAccountChildren, getAccountsTree } from '../api/accounts-tree';
+import { getErrorMessage, toast } from '../../../../../shared/lib/toast';
 
 const getAccountId = (account) => account.accountID ?? account.id;
+
+const attachChildren = (nodes, cache) =>
+  nodes.map((node) => ({
+    ...node,
+    children: cache[getAccountId(node)]
+      ? attachChildren(cache[getAccountId(node)], cache)
+      : (node.children ?? []),
+  }));
 
 const flattenTree = (nodes) => {
   const result = [];
@@ -40,7 +51,10 @@ const flattenTree = (nodes) => {
 const AccountsTree = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState('all');
-  const expandedAll = null;
+  const [expandedAll, setExpandedAll] = useState(null);
+  const [fullTree, setFullTree] = useState(null);
+  const [treeLoading, setTreeLoading] = useState(false);
+  const treePendingRef = useRef(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedNode, setSelectedNode] = useState(null);
   const [childrenCache, setChildrenCache] = useState({});
@@ -61,18 +75,9 @@ const AccountsTree = () => {
       accountType: filterType,
     });
 
-  const attachChildren = (nodes, cache) =>
-    nodes.map((node) => ({
-      ...node,
-      children:
-        node.hasChildren && cache[node.accountID]
-          ? attachChildren(cache[node.accountID], cache)
-          : (node.children ?? []),
-    }));
-
   const treeWithChildren = useMemo(
-    () => attachChildren(roots, childrenCache),
-    [roots, childrenCache]
+    () => fullTree ?? attachChildren(roots, childrenCache),
+    [fullTree, roots, childrenCache]
   );
 
   const allAccounts = useMemo(
@@ -100,7 +105,8 @@ const AccountsTree = () => {
   }, [allAccounts, accountTypes]);
 
   const handleExpand = useCallback(async (node) => {
-    const id = node.accountID;
+    if (fullTree !== null) return;
+    const id = getAccountId(node);
     if (!node.hasChildren) return;
     if (pendingRef.current[id]) return;
 
@@ -113,7 +119,30 @@ const AccountsTree = () => {
       setLoadingNodes((prev) => ({ ...prev, [id]: false }));
       delete pendingRef.current[id];
     }
-  }, []);
+  }, [fullTree]);
+
+  const handleToggleAll = async () => {
+    if (treePendingRef.current) return;
+    if (expandedAll) {
+      setExpandedAll(false);
+      return;
+    }
+
+    treePendingRef.current = true;
+    setTreeLoading(true);
+    try {
+      const data = await getAccountsTree();
+      setFullTree(data);
+      setSearchQuery('');
+      setFilterType('all');
+      setExpandedAll(true);
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'تعذر تحميل شجرة الحسابات'));
+    } finally {
+      treePendingRef.current = false;
+      setTreeLoading(false);
+    }
+  };
 
   const isLoading = useCallback(
     (node) => !!loadingNodes[node.accountID],
@@ -171,6 +200,23 @@ const AccountsTree = () => {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleToggleAll}
+              disabled={rootsLoading || treeLoading}
+              aria-expanded={!!expandedAll}
+              aria-busy={treeLoading}
+              className="px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-medium text-gray-700 transition-colors flex items-center gap-2 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {treeLoading ? (
+                <RefreshCw size={16} className="animate-spin" />
+              ) : expandedAll ? (
+                <ChevronsDownUp size={16} />
+              ) : (
+                <ChevronsUpDown size={16} />
+              )}
+              {treeLoading ? 'جاري تحميل الشجرة...' : expandedAll ? 'طي الكل' : 'توسيع الكل'}
+            </button>
             {/* <button
               onClick={() => navigate('/link')}
               className="px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-medium text-gray-700 transition-colors flex items-center gap-2"
@@ -241,8 +287,8 @@ const AccountsTree = () => {
             </div>
 
             <div>
-              {rootsLoading ? (
-                <div className="flex items-center justify-center py-12 text-gray-400">
+              {rootsLoading || treeLoading ? (
+                <div role="status" className="flex items-center justify-center py-12 text-gray-400">
                   <RefreshCw size={24} className="animate-spin ml-2" />
                   جاري تحميل الحسابات...
                 </div>
@@ -308,7 +354,7 @@ const AccountsTree = () => {
                 <div>
                   {filteredTree.map((account) => (
                     <TreeNode
-                      key={account.accountID}
+                      key={getAccountId(account)}
                       node={account}
                       expandedAll={expandedAll}
                       getLabel={(a) => a.nameAr}

@@ -11,6 +11,7 @@ import {
 import PageLoader from '../../../../shared/ui/page-loader';
 import Pagination from '../../../../shared/ui/pagination';
 import Breadcrumb from '../../../../shared/ui/breadcrumb';
+import PartyLedgerButton from '../../../../shared/ui/party-ledger-button';
 import Table from '../../../../shared/ui/table';
 import { formatDate } from '../../../../shared/utils/formatters';
 import { useCustomer } from '../hooks/customers.queries';
@@ -124,7 +125,7 @@ const CustomerDetails = () => {
       />
       <div className="overflow-hidden rounded-2xl">
         <div className="bg-linear-to-r from-primary to-primary/80 px-8 py-6">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-4">
               <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-white/20 text-white shadow-inner">
                 <span className="text-2xl font-bold">
@@ -138,13 +139,16 @@ const CustomerDetails = () => {
                 </p>
               </div>
             </div>
-            <button
-              onClick={() => navigate('/customers')}
-              className="flex items-center gap-2 rounded-xl bg-white/20 px-4 py-2 text-base font-medium text-white transition-colors hover:bg-white/30"
-            >
-              العودة إلى العملاء
-              <ArrowLeft size={16} />
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <PartyLedgerButton partyType="customer" partyId={customer.customerID ?? id} variant="header" />
+              <button
+                onClick={() => navigate('/customers')}
+                className="flex items-center gap-2 rounded-xl bg-white/20 px-4 py-2 text-base font-medium text-white transition-colors hover:bg-white/30"
+              >
+                العودة إلى العملاء
+                <ArrowLeft size={16} />
+              </button>
+            </div>
           </div>
         </div>
       </div>

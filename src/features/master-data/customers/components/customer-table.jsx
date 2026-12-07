@@ -1,5 +1,6 @@
 ﻿import { useNavigate } from 'react-router-dom';
 import Table from '../../../../shared/ui/table';
+import PartyLedgerButton from '../../../../shared/ui/party-ledger-button';
 
 const StatusBadge = ({ statusName }) => {
   const normalized = String(statusName || '').trim().toLowerCase();
@@ -27,6 +28,10 @@ const columns = [
   {
     header: 'الحالة', key: 'status', type: 'custom',
     render: (row) => <StatusBadge statusName={row.status} />,
+  },
+  {
+    header: 'دفتر الأستاذ العام', key: 'ledger', type: 'custom',
+    render: (row) => <PartyLedgerButton partyType="customer" partyId={row.customerID} />,
   },
 ];
 

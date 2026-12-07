@@ -129,6 +129,7 @@ const JournalEntryDetailsTable = ({
                   render={({ field: f }) => (
                     <AccountSearchSelect
                       fitContent
+                      unlockedOnly
                       value={f.value ?? ''}
                       onChange={f.onChange}
                       disabled={readOnly}

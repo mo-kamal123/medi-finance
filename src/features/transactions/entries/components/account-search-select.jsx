@@ -16,6 +16,7 @@ const AccountSearchSelect = ({
   error,
   fitContent = false,
   allowLocked = false,
+  unlockedOnly = false,
   placeholder = 'ابحث بكود الحساب',
   searchHint = 'ابدأ بكتابة اسم أو كود الحساب للبحث',
 }) => {
@@ -32,6 +33,13 @@ const AccountSearchSelect = ({
     queryFn: () => searchAccounts({ searchText: debouncedSearch }),
     enabled: debouncedSearch.length > 0,
   });
+
+  const visibleResults = useMemo(
+    () => unlockedOnly
+      ? searchResults.filter((account) => account.lockedInJournal === false)
+      : searchResults,
+    [searchResults, unlockedOnly],
+  );
 
   const selectedInResults = useMemo(
     () => searchResults.find((r) => String(getAccountId(r)) === String(value)),
@@ -94,6 +102,7 @@ const AccountSearchSelect = ({
   }, [isOpen]);
 
   const handleSelect = (account) => {
+    if (unlockedOnly && account.lockedInJournal !== false) return;
     if (!allowLocked && account.lockedInJournal) return;
     onChange({ target: { value: String(getAccountId(account)), name: 'accountID' } });
     setSearchText(account.accountCode || '');
@@ -164,10 +173,10 @@ const AccountSearchSelect = ({
                 <div className="p-3 text-sm text-gray-500">{searchHint}</div>
               ) : isSearching ? (
                 <div className="p-3 text-sm text-gray-500">جاري التحميل...</div>
-              ) : searchResults.length === 0 ? (
+              ) : visibleResults.length === 0 ? (
                 <div className="p-3 text-sm text-gray-500">لا توجد نتائج</div>
               ) : (
-                searchResults.map((account) => {
+                visibleResults.map((account) => {
                   const isLocked = !!account.lockedInJournal;
                   const blocked = !allowLocked && isLocked;
                   return (
