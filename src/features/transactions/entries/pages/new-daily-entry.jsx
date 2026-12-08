@@ -1,7 +1,9 @@
-﻿import Breadcrumb from '../../../../shared/ui/breadcrumb';
+﻿import { useLocation } from 'react-router-dom';
+import Breadcrumb from '../../../../shared/ui/breadcrumb';
 import JournalEntryForm from '../components/journal-entry-form';
 
 const NewJournalEntryPage = () => {
+  const { state } = useLocation();
   return (
     <div className="space-y-6 p-6">
       <Breadcrumb
@@ -10,7 +12,7 @@ const NewJournalEntryPage = () => {
           { label: 'إضافة قيد جديد' },
         ]}
       />
-      <JournalEntryForm mode="create" />
+      <JournalEntryForm mode="create" initialParty={state?.initialParty} />
     </div>
   );
 };

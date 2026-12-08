@@ -16,6 +16,7 @@ import {
 import TreeNode, { GRID_COLUMNS } from '../../components/tree-node';
 import AccountActionsMenu from '../../components/account-actions-menu';
 import { filterTree } from '../../utils/filterTree';
+import FormInput from '../../../../../shared/ui/input';
 import SearchFilter from '../../../../../shared/components/search-filter';
 import Breadcrumb from '../../../../../shared/ui/breadcrumb';
 import { useNavigate } from 'react-router-dom';
@@ -50,6 +51,9 @@ const flattenTree = (nodes) => {
 
 const AccountsTree = () => {
   const [searchQuery, setSearchQuery] = useState('');
+  const [fromLevel, setFromLevel] = useState('');
+  const [toLevel, setToLevel] = useState('');
+  const [levelFilters, setLevelFilters] = useState(null);
   const [filterType, setFilterType] = useState('all');
   const [expandedAll, setExpandedAll] = useState(null);
   const [fullTree, setFullTree] = useState(null);
@@ -67,11 +71,11 @@ const AccountsTree = () => {
   const navigate = useNavigate();
 
   const debouncedSearch = useDebounce(searchQuery, 500);
-  const isSearching = searchQuery.trim().length > 0;
+  const isSearching = searchQuery.trim().length > 0 && levelFilters === null;
 
   const { data: searchResults = [], isFetching: searchLoading } =
     useSearchAccounts({
-      searchText: debouncedSearch,
+      searchText: levelFilters === null ? debouncedSearch : '',
       accountType: filterType,
     });
 
@@ -121,6 +125,51 @@ const AccountsTree = () => {
     }
   }, [fullTree]);
 
+  const handleResetLevels = () => {
+    if (treePendingRef.current) return;
+    setFromLevel('');
+    setToLevel('');
+    setLevelFilters(null);
+    setFullTree(null);
+    setExpandedAll(false);
+  };
+
+  const handleApplyLevels = async (event) => {
+    event.preventDefault();
+    if (treePendingRef.current) return;
+    const params = {};
+    for (const [key, value] of Object.entries({ fromLevel, toLevel })) {
+      if (value === '') continue;
+      const level = Number(value);
+      if (!Number.isInteger(level) || level < 0 || level > 6) {
+        toast.error('المستوى يجب أن يكون عدداً صحيحاً بين 0 و6');
+        return;
+      }
+      params[key] = level;
+    }
+    if (params.fromLevel != null && params.toLevel != null && params.fromLevel > params.toLevel) {
+      toast.error('مستوى البداية يجب ألا يتجاوز مستوى النهاية');
+      return;
+    }
+    if (Object.keys(params).length === 0) {
+      handleResetLevels();
+      return;
+    }
+    treePendingRef.current = true;
+    setTreeLoading(true);
+    try {
+      const data = await getAccountsTree(params);
+      setFullTree(data);
+      setLevelFilters(params);
+      setExpandedAll(true);
+    } catch (error) {
+      toast.error(getErrorMessage(error, 'تعذر تحميل شجرة الحسابات'));
+    } finally {
+      treePendingRef.current = false;
+      setTreeLoading(false);
+    }
+  };
+
   const handleToggleAll = async () => {
     if (treePendingRef.current) return;
     if (expandedAll) {
@@ -131,7 +180,7 @@ const AccountsTree = () => {
     treePendingRef.current = true;
     setTreeLoading(true);
     try {
-      const data = await getAccountsTree();
+      const data = await getAccountsTree(levelFilters ?? {});
       setFullTree(data);
       setSearchQuery('');
       setFilterType('all');
@@ -258,7 +307,7 @@ const AccountsTree = () => {
         ))}
       </div>
       {/* Search and Filter */}
-      <div className="rounded-xl border border-gray-200 bg-white p-4">
+      <div className="space-y-4 rounded-xl border border-gray-200 bg-white p-4">
         <SearchFilter
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
@@ -268,6 +317,53 @@ const AccountsTree = () => {
           searchPlaceholder="ابحث عن حساب..."
           allLabel="جميع الأنواع"
         />
+        <form onSubmit={handleApplyLevels} className="grid grid-cols-1 items-end gap-4 border-t border-gray-100 pt-4 md:grid-cols-2 xl:grid-cols-4">
+          <FormInput
+            id="accounts-from-level"
+            label="من المستوى"
+            type="number"
+            min="0"
+            max="6"
+            step="1"
+            placeholder="جميع المستويات"
+            value={fromLevel}
+            onChange={(event) => {
+              const value = event.target.value;
+              if (value === '' || /^[0-6]$/.test(value)) setFromLevel(value);
+            }}
+            disabled={treeLoading}
+          />
+          <FormInput
+            id="accounts-to-level"
+            label="إلى المستوى"
+            type="number"
+            min="0"
+            max="6"
+            step="1"
+            placeholder="جميع المستويات"
+            value={toLevel}
+            onChange={(event) => {
+              const value = event.target.value;
+              if (value === '' || /^[0-6]$/.test(value)) setToLevel(value);
+            }}
+            disabled={treeLoading}
+          />
+          <button
+            type="submit"
+            disabled={treeLoading}
+            className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            تطبيق المستويات
+          </button>
+          <button
+            type="button"
+            onClick={handleResetLevels}
+            disabled={treeLoading || (!fromLevel && !toLevel && levelFilters === null)}
+            className="rounded-lg bg-gray-100 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            إعادة تعيين المستويات
+          </button>
+        </form>
       </div>
 
       {/* Tree View */}

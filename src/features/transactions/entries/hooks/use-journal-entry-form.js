@@ -90,7 +90,7 @@ const mapEntryToForm = (entry) => {
   };
 };
 
-const useJournalEntryForm = ({ defaultValues = {}, mode = 'create', viewOnly = false }) => {
+const useJournalEntryForm = ({ defaultValues = {}, mode = 'create', viewOnly = false, initialParty }) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const createMutation = useCreateJournalEntry();
@@ -135,7 +135,15 @@ const useJournalEntryForm = ({ defaultValues = {}, mode = 'create', viewOnly = f
     setError,
     formState: { errors },
   } = useForm({
-    defaultValues: mapEntryToForm(defaultValues),
+    defaultValues: (() => {
+      const values = mapEntryToForm(defaultValues);
+      if (!isEditMode && ['customer', 'supplier'].includes(initialParty?.type)) {
+        const prefix = initialParty.type;
+        values.details[0][prefix + 'ID'] = initialParty.id;
+        values.details[0][prefix + 'NameAr'] = initialParty.name || '';
+      }
+      return values;
+    })(),
     resolver: zodResolver(journalEntrySchema),
   });
 

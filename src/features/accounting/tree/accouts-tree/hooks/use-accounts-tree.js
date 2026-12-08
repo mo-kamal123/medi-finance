@@ -4,7 +4,7 @@ import { getAccountsTree } from '../api/accounts-tree';
 const useAccountsTree = () => {
   return useQuery({
     queryKey: ['accounts'],
-    queryFn: getAccountsTree,
+    queryFn: () => getAccountsTree(),
   });
 };
 

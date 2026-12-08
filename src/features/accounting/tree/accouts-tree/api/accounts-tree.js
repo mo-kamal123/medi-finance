@@ -17,8 +17,8 @@ const extractArray = (data) => {
   return found || [];
 };
 
-export const getAccountsTree = async () => {
-  const response = await axiosInstance.get('accounts/tree');
+export const getAccountsTree = async (params = {}) => {
+  const response = await axiosInstance.get('accounts/tree', { params });
   return extractArray(response.data);
 };
 

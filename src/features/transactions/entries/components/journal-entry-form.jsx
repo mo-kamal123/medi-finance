@@ -12,6 +12,7 @@ const JournalEntryForm = ({
   showEntryDetailsButton = false,
   viewOnly = false,
   headerActions,
+  initialParty,
 }) => {
   // All form state, data fetching, mutations, and handlers live in this hook
   const {
@@ -50,7 +51,7 @@ const JournalEntryForm = ({
     handlePostEntry,
     handleReverseEntry,
     handleExchangeRateChange,
-  } = useJournalEntryForm({ defaultValues, mode, viewOnly });
+  } = useJournalEntryForm({ defaultValues, mode, viewOnly, initialParty });
 
   const [entryDate, statusID] = useWatch({
     control,

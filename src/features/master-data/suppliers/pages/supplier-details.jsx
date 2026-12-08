@@ -18,6 +18,7 @@ import {
 import PageLoader from '../../../../shared/ui/page-loader';
 import NormalSelect from '../../../../shared/ui/NormalSelect';
 import Breadcrumb from '../../../../shared/ui/breadcrumb';
+import PartyCreateShortcuts from '../../../../shared/ui/party-create-shortcuts';
 import PartyLedgerButton from '../../../../shared/ui/party-ledger-button';
 import { useSupplier } from '../hooks/suppliers.queries';
 import {
@@ -253,6 +254,7 @@ const SupplierDetails = () => {
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <PartyCreateShortcuts partyType="supplier" partyId={id} partyName={basicInfo.providerNameAr || basicInfo.providerNameEn} />
               <PartyLedgerButton partyType="supplier" partyId={id} variant="header" />
               <button
                 onClick={() => navigate('/suppliers')}

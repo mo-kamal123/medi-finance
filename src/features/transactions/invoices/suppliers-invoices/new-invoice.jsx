@@ -1,7 +1,7 @@
 // New supplier invoice page.
 
 import Breadcrumb from '../../../../shared/ui/breadcrumb';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useCreateInvoice } from '../shared/hooks/invoices.mutations';
 import InvoiceForm from '../shared/components/invoice-form';
 
@@ -10,6 +10,7 @@ const redirectPath = '/suppliers-invoices';
 
 const NewSupplierInvoice = () => {
   const navigate = useNavigate();
+  const { state } = useLocation();
   const createInvoiceMutation = useCreateInvoice();
 
   const handleCreate = async (data) => {
@@ -40,6 +41,7 @@ const NewSupplierInvoice = () => {
 
       <InvoiceForm
         invoiceType={type}
+        initialParty={state?.initialParty?.type === type ? state.initialParty : undefined}
         onSubmit={handleCreate}
         isLoading={createInvoiceMutation.isPending}
       />

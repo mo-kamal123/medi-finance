@@ -11,6 +11,7 @@ import {
 import PageLoader from '../../../../shared/ui/page-loader';
 import Pagination from '../../../../shared/ui/pagination';
 import Breadcrumb from '../../../../shared/ui/breadcrumb';
+import PartyCreateShortcuts from '../../../../shared/ui/party-create-shortcuts';
 import PartyLedgerButton from '../../../../shared/ui/party-ledger-button';
 import Table from '../../../../shared/ui/table';
 import { formatDate } from '../../../../shared/utils/formatters';
@@ -140,6 +141,7 @@ const CustomerDetails = () => {
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <PartyCreateShortcuts partyType="customer" partyId={customer.customerID ?? id} partyName={customer.clientName} accountCode={customer.accountCode} />
               <button
                 onClick={() => navigate('/customers')}
                 className="flex items-center gap-2 rounded-xl bg-white/20 px-4 py-2 text-base font-medium text-white transition-colors hover:bg-white/30"

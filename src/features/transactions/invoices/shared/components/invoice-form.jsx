@@ -48,6 +48,7 @@ const InvoiceForm = ({
   isLoading,
   invoiceType,
   onTotalsChange,
+  initialParty,
 }) => {
   const useInvoiceTaxes = invoiceType !== 'supplier';
   // Derived state
@@ -76,7 +77,14 @@ const InvoiceForm = ({
   } = useForm({
     defaultValues: isEditMode
       ? mapInvoiceToFormValues(initialData, invoiceStatuses)
-      : defaultValues,
+      : {
+          ...defaultValues,
+          ...(initialParty?.type === invoiceType && invoiceType === 'customer'
+            ? { customerAccountCode: initialParty.accountCode || '' }
+            : initialParty?.type === invoiceType && invoiceType === 'supplier'
+              ? { supplierID: initialParty.id }
+              : {}),
+        },
     resolver: zodResolver(invoiceSchema),
     shouldUnregister: false,
   });
@@ -352,11 +360,12 @@ const InvoiceForm = ({
                     customerStatus={invoiceType === 'customer' ? 'Activated' : undefined}
                     value={field.value ?? ''}
                     selectedOption={{
-                      value: initialData.customerID,
+                      value: useCustomerAccounts ? initialParty?.accountCode : initialData.customerID,
                       label:
                         initialData.customerNameAr ||
                         initialData.customerName ||
                         initialData.customerNameEn ||
+                        initialParty?.name ||
                         '',
                     }}
                     onChange={(event) => {
@@ -388,11 +397,12 @@ const InvoiceForm = ({
                     type="supplier"
                     value={field.value ?? ''}
                     selectedOption={{
-                      value: initialData.supplierID,
+                      value: initialData.supplierID ?? initialParty?.id,
                       label:
                         initialData.supplierNameAr ||
                         initialData.supplierName ||
                         initialData.supplierNameEn ||
+                        initialParty?.name ||
                         '',
                     }}
                     onChange={(event) => {
