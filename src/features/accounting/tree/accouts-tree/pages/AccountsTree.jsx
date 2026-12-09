@@ -141,8 +141,8 @@ const AccountsTree = () => {
     for (const [key, value] of Object.entries({ fromLevel, toLevel })) {
       if (value === '') continue;
       const level = Number(value);
-      if (!Number.isInteger(level) || level < 0 || level > 6) {
-        toast.error('المستوى يجب أن يكون عدداً صحيحاً بين 0 و6');
+      if (!Number.isInteger(level) || level < 1 || level > 6) {
+        toast.error('المستوى يجب أن يكون عدداً صحيحاً بين 1 و6');
         return;
       }
       params[key] = level;
@@ -321,33 +321,31 @@ const AccountsTree = () => {
           <FormInput
             id="accounts-from-level"
             label="من المستوى"
-            type="number"
-            min="0"
-            max="6"
-            step="1"
+            as="select"
             placeholder="جميع المستويات"
             value={fromLevel}
-            onChange={(event) => {
-              const value = event.target.value;
-              if (value === '' || /^[0-6]$/.test(value)) setFromLevel(value);
-            }}
+            onChange={(event) => setFromLevel(event.target.value)}
             disabled={treeLoading}
-          />
+          >
+            <option value="">جميع المستويات</option>
+            {[1, 2, 3, 4, 5, 6].map((level) => (
+              <option key={level} value={level}>المستوى {level}</option>
+            ))}
+          </FormInput>
           <FormInput
             id="accounts-to-level"
             label="إلى المستوى"
-            type="number"
-            min="0"
-            max="6"
-            step="1"
+            as="select"
             placeholder="جميع المستويات"
             value={toLevel}
-            onChange={(event) => {
-              const value = event.target.value;
-              if (value === '' || /^[0-6]$/.test(value)) setToLevel(value);
-            }}
+            onChange={(event) => setToLevel(event.target.value)}
             disabled={treeLoading}
-          />
+          >
+            <option value="">جميع المستويات</option>
+            {[1, 2, 3, 4, 5, 6].map((level) => (
+              <option key={level} value={level}>المستوى {level}</option>
+            ))}
+          </FormInput>
           <button
             type="submit"
             disabled={treeLoading}

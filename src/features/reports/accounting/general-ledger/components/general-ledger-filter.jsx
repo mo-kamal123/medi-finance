@@ -36,7 +36,7 @@ const GeneralLedgerFilter = ({ filters, setFilters, hiddenFields = {} }) => {
     filters.customerId || undefined
   );
   const policyOptions = (customer?.policies ?? []).map((policy) => ({
-    value: String(policy.policyId),
+    value: String(policy.customerPolicyID),
     label: String(policy.policyId),
   }));
   if (filters.customerPolicyId && !policyOptions.some((option) => option.value === String(filters.customerPolicyId))) {

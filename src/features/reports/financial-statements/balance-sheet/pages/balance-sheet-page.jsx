@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import DateInput from '../../../../../shared/ui/date-input';
 import FormInput from '../../../../../shared/ui/input';
+import { toast } from '../../../../../shared/lib/toast';
 import {
   formatCurrency,
   formatDate,
@@ -163,12 +164,21 @@ const BalanceSheetPage = () => {
   const [filters, setFilters] = useState({
     asOfDate: '',
     financialPeriodId: '',
-    accountLevel: '',
+    fromLevel: '',
+    toLevel: '',
   });
   const { data: financialPeriods = [] } = useFinancialPeriods();
   const { data: report, isLoading, isError } = useBalanceSheet(filters);
   const { handleExport, isExporting } = useBalanceSheetExport();
   const sections = report?.sections ?? [];
+  const handleLevelChange = (key, value) => {
+    const nextFilters = { ...filters, [key]: value ? Number(value) : '' };
+    if (nextFilters.fromLevel && nextFilters.toLevel && nextFilters.fromLevel > nextFilters.toLevel) {
+      toast.error('مستوى البداية يجب ألا يتجاوز مستوى النهاية');
+      return;
+    }
+    setFilters(nextFilters);
+  };
   return (
     <div className="space-y-6 p-4 sm:p-6">
       <Breadcrumb
@@ -202,7 +212,7 @@ const BalanceSheetPage = () => {
           {isExporting ? 'جاري التصدير...' : 'تصدير Excel'}
         </button>
       </div>
-      <div className="grid grid-cols-1 gap-4 rounded-xl border border-gray-200 bg-white p-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 rounded-xl border border-gray-200 bg-white p-4 md:grid-cols-2 xl:grid-cols-4">
         <DateInput
           label="حتى تاريخ"
           value={filters.asOfDate}
@@ -231,26 +241,27 @@ const BalanceSheetPage = () => {
             </option>
           ))}
         </FormInput>
-        <FormInput
-          as="select"
-          label="مستوى الحساب"
-          value={filters.accountLevel}
-          onChange={(event) =>
-            setFilters((prev) => ({
-              ...prev,
-              accountLevel: event.target.value
-                ? Number(event.target.value)
-                : '',
-            }))
-          }
-        >
-          <option value="">كل المستويات</option>
-          {[1, 2, 3, 4, 5, 6].map((level) => (
-            <option key={level} value={level}>
-              المستوى {level}
-            </option>
-          ))}
-        </FormInput>
+        {[
+          { key: 'fromLevel', label: 'من المستوى' },
+          { key: 'toLevel', label: 'إلى المستوى' },
+        ].map(({ key, label }) => (
+          <FormInput
+            key={key}
+            id={`balance-sheet-${key}`}
+            as="select"
+            label={label}
+            placeholder="جميع المستويات"
+            value={filters[key]}
+            onChange={(event) => handleLevelChange(key, event.target.value)}
+          >
+            <option value="">جميع المستويات</option>
+            {[1, 2, 3, 4, 5, 6].map((level) => (
+              <option key={level} value={level}>
+                المستوى {level}
+              </option>
+            ))}
+          </FormInput>
+        ))}
       </div>
       {isLoading ? (
         <div

@@ -303,7 +303,7 @@ const CustomerDetails = () => {
                     <PartyLedgerButton
                       partyType="customer"
                       partyId={customer.customerID ?? id}
-                      customerPolicyId={policy.policyId}
+                      customerPolicyId={policy.customerPolicyID}
                     />
                   ),
                 },

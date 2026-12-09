@@ -7,7 +7,8 @@ export const getBalanceSheet = async (params = {}) => {
   };
 
   if (!requestParams.asOfDate) delete requestParams.asOfDate;
-  if (!requestParams.accountLevel) delete requestParams.accountLevel;
+  if (!requestParams.fromLevel) delete requestParams.fromLevel;
+  if (!requestParams.toLevel) delete requestParams.toLevel;
   if (!requestParams.financialPeriodId) delete requestParams.financialPeriodId;
   if (!requestParams.costCenterId) delete requestParams.costCenterId;
   if (!requestParams.filterByCostCenter)
@@ -27,7 +28,8 @@ export const getBalanceSheetExportExcel = async (params = {}) => {
   };
 
   if (!requestParams.asOfDate) delete requestParams.asOfDate;
-  if (!requestParams.accountLevel) delete requestParams.accountLevel;
+  if (!requestParams.fromLevel) delete requestParams.fromLevel;
+  if (!requestParams.toLevel) delete requestParams.toLevel;
   if (!requestParams.financialPeriodId) delete requestParams.financialPeriodId;
   if (!requestParams.costCenterId) delete requestParams.costCenterId;
   if (!requestParams.filterByCostCenter)
