@@ -1,19 +1,5 @@
 import { axiosInstance } from '../../../../../app/api/axiosInstance';
-
-const buildParams = (params = {}) => {
-  const p = {
-    includeOpeningBalance: true,
-    ...params,
-  };
-  if (!p.financialPeriodId) delete p.financialPeriodId;
-  if (!p.fromDate) delete p.fromDate;
-  if (!p.toDate) delete p.toDate;
-  if (!p.costCenterId) delete p.costCenterId;
-  if (!p.filterByCostCenter) delete p.filterByCostCenter;
-  delete p.includeOpeningBalance;
-  p.includeOpeningBalance = true;
-  return p;
-};
+import { buildTrialBalanceParams, getTrialBalancePath } from '../utils/trial-balance-filters.js';
 
 const unwrapAccounts = (data) => {
   if (data && Array.isArray(data.accounts)) return data;
@@ -22,8 +8,8 @@ const unwrapAccounts = (data) => {
 };
 
 export const getTrialBalanceRoots = async (params = {}) => {
-  const { data } = await axiosInstance.get('/reports/trial-balance/roots', {
-    params: buildParams(params),
+  const { data } = await axiosInstance.get(getTrialBalancePath(params), {
+    params: buildTrialBalanceParams(params),
   });
   return unwrapAccounts(data);
 };
@@ -31,7 +17,7 @@ export const getTrialBalanceRoots = async (params = {}) => {
 export const getTrialBalanceChildren = async (accountId, params = {}) => {
   const { data } = await axiosInstance.get(
     `/reports/trial-balance/${accountId}/children`,
-    { params: buildParams(params) }
+    { params: buildTrialBalanceParams(params) }
   );
   const result = unwrapAccounts(data);
   return result.accounts;
@@ -39,7 +25,7 @@ export const getTrialBalanceChildren = async (accountId, params = {}) => {
 
 export const getTrialBalanceExportExcel = async (params = {}) => {
   const { data } = await axiosInstance.get('/reports/trial-balance/export-excel', {
-    params: buildParams(params),
+    params: buildTrialBalanceParams(params),
     responseType: 'blob',
   });
   return data;

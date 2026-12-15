@@ -10,7 +10,7 @@ import {
   isJournalEntryReversed,
 } from '../utils/journal-entry.utils';
 
-const JournalEntryActions = ({ entry }) => {
+const JournalEntryActions = ({ entry, disabled = false }) => {
   // Mutations for posting and reversing the current journal entry
   const postMutation = usePostJournalEntry();
   const reverseMutation = useReverseJournalEntry();
@@ -71,7 +71,7 @@ const JournalEntryActions = ({ entry }) => {
       <button
         type="button"
         onClick={handlePostEntry}
-        disabled={isPosting || isReversing || isPosted || isReversed}
+        disabled={disabled || isPosting || isReversing || isPosted || isReversed}
         className="text-emerald-600 transition-colors hover:text-emerald-800 disabled:cursor-not-allowed disabled:opacity-40"
         title="ترحيل"
       >
@@ -81,7 +81,7 @@ const JournalEntryActions = ({ entry }) => {
       <button
         type="button"
         onClick={handleReverseEntry}
-        disabled={isPosting || isReversing || !isPosted || isReversed}
+        disabled={disabled || isPosting || isReversing || !isPosted || isReversed}
         className="text-red-600 transition-colors hover:text-amber-800 disabled:cursor-not-allowed disabled:opacity-40"
         title="عكس القيد"
       >

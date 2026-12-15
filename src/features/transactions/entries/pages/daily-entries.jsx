@@ -1,5 +1,5 @@
 import PageHeading from '../../../../shared/ui/page-heading';
-import { BookOpen, Plus } from 'lucide-react';
+import { BookOpen, CheckCircle2, Plus } from 'lucide-react';
 import PageLoader from '../../../../shared/ui/page-loader';
 import Pagination from '../../../../shared/ui/pagination';
 import Table from '../../../../shared/ui/table';
@@ -7,6 +7,8 @@ import Breadcrumb from '../../../../shared/ui/breadcrumb';
 import JournalEntryFilters from '../components/journal-entry-filters';
 import useDailyEntries from '../hooks/use-daily-entries';
 import { entriesCols } from '../utils/journal-entry.utils';
+import BulkPostJournalEntries from '../components/bulk-post-journal-entries';
+import JournalEntryActions from '../components/journal-entry-actions';
 
 const DailyEntriesPage = () => {
   // All page state, data fetching, and handlers live in this hook
@@ -20,7 +22,38 @@ const DailyEntriesPage = () => {
     handlePageSizeChange,
     handleRowClick,
     handleAddEntry,
+    selectedEntries,
+    canSelectEntry,
+    allEligibleSelected,
+    toggleEntry,
+    toggleAllEntries,
+    isBulkPostOpen,
+    setBulkPostOpen,
+    bulkPostMutation,
+    handleBulkPostSuccess,
   } = useDailyEntries();
+
+  const columns = [
+    {
+      header: 'تحديد',
+      key: 'selection',
+      type: 'custom',
+      render: (entry) => (
+        <input
+          type="checkbox"
+          aria-label={`تحديد القيد ${entry.journalEntryNumber || entry.journalEntryID}`}
+          checked={selectedEntries.some((selected) => selected.journalEntryID === entry.journalEntryID)}
+          disabled={!canSelectEntry(entry) || bulkPostMutation.isPending}
+          onClick={(event) => event.stopPropagation()}
+          onChange={() => toggleEntry(entry)}
+          className="h-4 w-4 accent-primary"
+        />
+      ),
+    },
+    ...entriesCols.map((column) => column.key === 'actions'
+      ? { ...column, render: (entry) => <JournalEntryActions entry={entry} disabled={bulkPostMutation.isPending} /> }
+      : column),
+  ];
 
   if (isLoading && !entries.length) {
     return <PageLoader label="جاري تحميل القيود اليومية..." />;
@@ -38,20 +71,45 @@ const DailyEntriesPage = () => {
           </PageHeading>
         </div>
 
-        <button
-          onClick={handleAddEntry}
-          className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 font-medium text-white transition-colors hover:bg-primary/90"
-        >
-          <Plus size={16} />
-          إضافة قيد جديد
-        </button>
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={() => setBulkPostOpen(true)}
+            disabled={isLoading || bulkPostMutation.isPending}
+            className="flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+          >
+            <CheckCircle2 size={16} />
+            ترحيل جماعي {selectedEntries.length > 0 ? `(${selectedEntries.length})` : ''}
+          </button>
+          <button
+            type="button"
+            onClick={handleAddEntry}
+            className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 font-medium text-white transition-colors hover:bg-primary/90"
+          >
+            <Plus size={16} />
+            إضافة قيد جديد
+          </button>
+        </div>
       </div>
 
       <JournalEntryFilters filters={filters} setFilters={setFilters} />
 
       <div className="overflow-hidden rounded-xl bg-white">
+        <div className="flex flex-wrap items-center gap-4 border-b border-gray-100 p-4 text-sm">
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={allEligibleSelected}
+              disabled={isLoading || bulkPostMutation.isPending || !entries.some(canSelectEntry)}
+              onChange={toggleAllEntries}
+              className="h-4 w-4 accent-primary"
+            />
+            تحديد القيود المتاحة في هذه الصفحة
+          </label>
+          <span className="text-gray-500">تم تحديد {selectedEntries.length} قيد</span>
+        </div>
         <Table
-          columns={entriesCols}
+          columns={columns}
           data={entries}
           loading={isLoading}
           onRowClick={handleRowClick}
@@ -65,6 +123,15 @@ const DailyEntriesPage = () => {
         onPageChange={handlePageChange}
         onPageSizeChange={handlePageSizeChange}
       />
+      {isBulkPostOpen && (
+        <BulkPostJournalEntries
+          selectedEntries={selectedEntries}
+          filters={filters}
+          mutation={bulkPostMutation}
+          onClose={() => setBulkPostOpen(false)}
+          onSuccess={handleBulkPostSuccess}
+        />
+      )}
     </div>
   );
 };

@@ -15,6 +15,24 @@ import { useFinancialPeriods } from '../../../../transactions/invoices/shared/ho
 import { useTrialBalanceRoots } from '../hooks/trial-balance.queries';
 import { getTrialBalanceChildren } from '../api/trial-balance.api';
 import { useTrialBalanceExport } from '../hooks/use-trial-balance-export';
+import { hasLevelFilters } from '../utils/trial-balance-filters.js';
+import { toast } from '../../../../../shared/lib/toast';
+
+const initialFilters = {
+  fromDate: '',
+  toDate: '',
+  financialPeriodId: '',
+  fromLevel: '',
+  toLevel: '',
+};
+
+const attachChildren = (nodes, cache) =>
+  nodes.map((node) => ({
+    ...node,
+    children: node.hasChildren && cache[node.accountID]
+      ? attachChildren(cache[node.accountID], cache)
+      : [],
+  }));
 
 const TrialBalanceRow = ({
   node,
@@ -92,11 +110,8 @@ const TrialBalanceRow = ({
 };
 
 const TrialBalancePage = () => {
-  const [filters, setFilters] = useState({
-    fromDate: '',
-    toDate: '',
-    financialPeriodId: '',
-  });
+  const [filters, setFilters] = useState(initialFilters);
+  const isLevelFiltered = hasLevelFilters(filters);
 
   const { data: financialPeriods = [] } = useFinancialPeriods();
   const { data: rootsResponse, isLoading } = useTrialBalanceRoots(filters);
@@ -110,18 +125,26 @@ const TrialBalancePage = () => {
   const [loadingNodes, setLoadingNodes] = useState({});
   const [childrenCache, setChildrenCache] = useState({});
   const pendingRef = useRef({});
+  const filterVersionRef = useRef(0);
 
-  const attachChildren = (nodes, cache) =>
-    nodes.map((node) => ({
-      ...node,
-      children: node.hasChildren && cache[node.accountID]
-        ? attachChildren(cache[node.accountID], cache)
-        : [],
-    }));
+  const updateFilters = (nextFilters) => {
+    if (nextFilters.fromLevel && nextFilters.toLevel && nextFilters.fromLevel > nextFilters.toLevel) {
+      toast.error('مستوى البداية يجب ألا يتجاوز مستوى النهاية');
+      return;
+    }
+    filterVersionRef.current += 1;
+    pendingRef.current = {};
+    setExpandedNodes({});
+    setLoadingNodes({});
+    setChildrenCache({});
+    setFilters(nextFilters);
+  };
 
   const treeData = useMemo(
-    () => attachChildren(roots, childrenCache),
-    [roots, childrenCache]
+    () => isLevelFiltered
+      ? roots.map((node) => ({ ...node, hasChildren: false, children: [] }))
+      : attachChildren(roots, childrenCache),
+    [roots, childrenCache, isLevelFiltered]
   );
 
   const handleToggle = useCallback(
@@ -135,14 +158,18 @@ const TrialBalancePage = () => {
       if (pendingRef.current[id]) return;
 
       pendingRef.current[id] = true;
+      const filterVersion = filterVersionRef.current;
       setLoadingNodes((prev) => ({ ...prev, [id]: true }));
       try {
         const data = await getTrialBalanceChildren(id, filters);
+        if (filterVersion !== filterVersionRef.current) return;
         setChildrenCache((prev) => ({ ...prev, [id]: data }));
         setExpandedNodes((prev) => ({ ...prev, [id]: true }));
       } finally {
-        setLoadingNodes((prev) => ({ ...prev, [id]: false }));
-        delete pendingRef.current[id];
+        if (filterVersion === filterVersionRef.current) {
+          setLoadingNodes((prev) => ({ ...prev, [id]: false }));
+          delete pendingRef.current[id];
+        }
       }
     },
     [expandedNodes, filters]
@@ -181,20 +208,20 @@ const TrialBalancePage = () => {
       <div className="relative grid grid-cols-1 gap-4 rounded-xl border border-gray-200 bg-white p-4 md:grid-cols-3">
         <ResetFiltersButton
           filters={filters}
-          onReset={() => setFilters({ fromDate: '', toDate: '', financialPeriodId: '' })}
+          onReset={() => updateFilters(initialFilters)}
         />
         <DateInput
           label="من تاريخ"
           value={filters.fromDate}
           onChange={({ target: { value } }) =>
-            setFilters((prev) => ({ ...prev, fromDate: value }))
+            updateFilters({ ...filters, fromDate: value })
           }
         />
         <DateInput
           label="إلى تاريخ"
           value={filters.toDate}
           onChange={({ target: { value } }) =>
-            setFilters((prev) => ({ ...prev, toDate: value }))
+            updateFilters({ ...filters, toDate: value })
           }
         />
         <FormInput
@@ -202,10 +229,10 @@ const TrialBalancePage = () => {
           label="الفترة المالية"
           value={filters.financialPeriodId}
           onChange={(e) =>
-            setFilters((prev) => ({
-              ...prev,
+            updateFilters({
+              ...filters,
               financialPeriodId: e.target.value,
-            }))
+            })
           }
         >
           <option value="">كل الفترات</option>
@@ -218,7 +245,31 @@ const TrialBalancePage = () => {
             </option>
           ))}
         </FormInput>
-
+        {[
+          { key: 'fromLevel', label: 'من المستوى' },
+          { key: 'toLevel', label: 'إلى المستوى' },
+        ].map(({ key, label }) => (
+          <FormInput
+            key={key}
+            id={`trial-balance-${key}`}
+            as="select"
+            label={label}
+            placeholder="جميع المستويات"
+            value={filters[key]}
+            onChange={(event) => updateFilters({
+              ...filters,
+              [key]: event.target.value ? Number(event.target.value) : '',
+            })}
+          >
+            <option value="">جميع المستويات</option>
+            {[1, 2, 3, 4, 5, 6].map((level) => (
+              <option key={level} value={level}>المستوى {level}</option>
+            ))}
+          </FormInput>
+        ))}
+        <p className="text-sm text-gray-500 md:col-span-3">
+          تحديد «من المستوى» فقط يعرض هذا المستوى وحده. تحديد «إلى المستوى» فقط يعرض من المستوى 1 حتى المستوى المحدد. تحديد الاثنين يعرض النطاق شاملًا الطرفين.
+        </p>
       </div>
 
       {/* Tree Table */}

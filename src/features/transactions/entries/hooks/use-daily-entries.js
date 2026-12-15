@@ -1,6 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useJournalEntries } from './entries.queries';
+import { isJournalEntryPosted, isJournalEntryReversed } from '../utils/journal-entry.utils';
+import { usePostBulkJournalEntries } from './entries.mutations';
 import {
   buildJournalEntryQueryParams,
   DEFAULT_JOURNAL_ENTRY_FILTERS,
@@ -8,7 +10,14 @@ import {
 
 const useDailyEntries = () => {
   // Local filter state for the entries list
-  const [filters, setFilters] = useState(DEFAULT_JOURNAL_ENTRY_FILTERS);
+  const [filters, setFilterState] = useState(DEFAULT_JOURNAL_ENTRY_FILTERS);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [isBulkPostOpen, setBulkPostOpen] = useState(false);
+  const bulkPostMutation = usePostBulkJournalEntries();
+  const setFilters = useCallback((value) => {
+    setSelectedIds([]);
+    setFilterState(value);
+  }, []);
   const navigate = useNavigate();
 
   // Build API query params from the current filters
@@ -22,6 +31,20 @@ const useDailyEntries = () => {
 
   const entries = data?.items ?? [];
   const totalPages = data?.totalPages ?? 1;
+  const canSelectEntry = (entry) => !isJournalEntryPosted(entry) && !isJournalEntryReversed(entry);
+  const eligibleEntries = entries.filter(canSelectEntry);
+  const selectedEntries = eligibleEntries.filter((entry) => selectedIds.includes(entry.journalEntryID));
+  const allEligibleSelected = eligibleEntries.length > 0 && selectedEntries.length === eligibleEntries.length;
+  const toggleEntry = (entry) => {
+    if (!canSelectEntry(entry) || bulkPostMutation.isPending) return;
+    setSelectedIds((prev) => prev.includes(entry.journalEntryID)
+      ? prev.filter((id) => id !== entry.journalEntryID)
+      : [...prev, entry.journalEntryID]);
+  };
+  const toggleAllEntries = () => {
+    if (bulkPostMutation.isPending) return;
+    setSelectedIds(allEligibleSelected ? [] : eligibleEntries.map((entry) => entry.journalEntryID));
+  };
 
   // Update the current page
   const handlePageChange = (pageNumber) =>
@@ -45,6 +68,18 @@ const useDailyEntries = () => {
     handlePageSizeChange,
     handleRowClick,
     handleAddEntry: () => navigate('/entries/new'),
+    selectedEntries,
+    canSelectEntry,
+    allEligibleSelected,
+    toggleEntry,
+    toggleAllEntries,
+    isBulkPostOpen,
+    setBulkPostOpen,
+    bulkPostMutation,
+    handleBulkPostSuccess: () => {
+      setSelectedIds([]);
+      setBulkPostOpen(false);
+    },
   };
 };
 

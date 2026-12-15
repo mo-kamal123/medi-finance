@@ -3,6 +3,7 @@ import {
   createJournalEntry,
   permanentlyDeleteJournalEntry,
   postJournalEntry,
+  postBulkJournalEntries,
   reverseJournalEntry,
   updateJournalEntry,
 } from '../api/entries.api';
@@ -66,6 +67,22 @@ export const usePostJournalEntry = () => {
     },
     onError: (error) => {
       toast.error(getErrorMessage(error, 'تعذر ترحيل القيد'));
+    },
+  });
+};
+
+export const usePostBulkJournalEntries = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: postBulkJournalEntries,
+    onSuccess: (data) => {
+      invalidateEntryQueries(queryClient);
+      queryClient.invalidateQueries({ queryKey: ['journalEntry'], refetchType: 'all' });
+      queryClient.invalidateQueries({ queryKey: ['trial-balance'] });
+      toast.success(data?.message || 'تم تنفيذ الترحيل الجماعي بنجاح');
+    },
+    onError: (error) => {
+      toast.error(getErrorMessage(error, 'تعذر ترحيل القيود'));
     },
   });
 };

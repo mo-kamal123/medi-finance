@@ -51,6 +51,17 @@ export const postJournalEntry = async ({ id, postedBy }) => {
   return data;
 };
 
+export const postBulkJournalEntries = async (payload) => {
+  const { data } = await axiosInstance.post(
+    '/journal-entries/post-bulk',
+    payload
+  );
+  if (data?.success === false) {
+    throw new Error(data.message || 'تعذر ترحيل القيود');
+  }
+  return data;
+};
+
 export const reverseJournalEntry = async ({ id, reversedBy }) => {
   const { data } = await axiosInstance.post(`/journal-entries/${id}/reverse`, {
     reversedBy,
