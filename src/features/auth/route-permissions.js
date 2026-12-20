@@ -1,3 +1,8 @@
+import {
+  generalAccountReports,
+  reportRouteAliases,
+} from '../reports/general-accounts/report-catalog.js';
+
 const routeResources = new Map([
   ['accounts-tree', 'ChartOfAccounts'],
   ['cost-tree', 'CostCenters'],
@@ -34,6 +39,12 @@ const routeResources = new Map([
   ['general-ledger', 'GeneralLedger'],
   ['aging-report', 'ARAging'],
   ['mediconsult-payables', 'MediconsultPayables'],
+  ...generalAccountReports.map((report) => [report.id, report.resource]),
+  ...reportRouteAliases.map((alias) => [
+    alias.id,
+    generalAccountReports.find((report) => report.id === alias.reportId)
+      .resource,
+  ]),
 ]);
 
 export const canViewRoute = (permissions, pathname) => {

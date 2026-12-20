@@ -2,10 +2,18 @@ export const hasLevelFilters = (params = {}) =>
   !!(params.fromLevel || params.toLevel);
 
 export const buildTrialBalanceParams = (params = {}) => {
-  const result = { ...params, includeOpeningBalance: true };
+  const result = {
+    ...params,
+    includeOpeningBalance: params.includeOpeningBalance ?? true,
+  };
   for (const key of [
-    'financialPeriodId', 'fromDate', 'toDate', 'costCenterId',
-    'filterByCostCenter', 'fromLevel', 'toLevel',
+    'financialPeriodId',
+    'fromDate',
+    'toDate',
+    'costCenterId',
+    'filterByCostCenter',
+    'fromLevel',
+    'toLevel',
   ]) {
     if (!result[key]) delete result[key];
   }

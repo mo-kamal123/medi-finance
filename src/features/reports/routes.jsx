@@ -2,8 +2,10 @@ import { accountingReportsRoutes } from "./accounting/routes";
 import { bankingReportsRoutes } from "./banking/routes";
 import { financialStatementsRoutes } from "./financial-statements/routes";
 import { lazyPage } from '../../shared/lib/lazy-page';
+import { generalAccountsRoutes } from './general-accounts/routes';
 
 export const reportsRoutes = [
+    ...generalAccountsRoutes,
     ...accountingReportsRoutes,
     ...financialStatementsRoutes,
     ...bankingReportsRoutes,

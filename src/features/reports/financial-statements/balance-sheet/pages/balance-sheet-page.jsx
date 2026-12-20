@@ -184,8 +184,8 @@ const BalanceSheetPage = () => {
       <Breadcrumb
         items={[
           { label: 'التقارير' },
-          { label: 'القوائم المالية' },
-          { label: 'الميزانية العمومية' },
+          { label: 'الحسابات العامة' },
+          { label: 'قائمة المركز المالي' },
         ]}
       />
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-gray-200 bg-white p-6">
@@ -195,7 +195,7 @@ const BalanceSheetPage = () => {
           </span>
           <div>
             <h1 className="text-xl font-bold text-gray-900 sm:text-2xl">
-              الميزانية العمومية
+              قائمة المركز المالي
             </h1>
             <p className="mt-1 text-sm text-gray-500">
               الأصول والخصوم وحقوق الملكية

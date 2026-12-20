@@ -142,7 +142,7 @@ const IncomeStatementPage = () => {
       <Breadcrumb
         items={[
           { label: 'التقارير' },
-          { label: 'القوائم المالية' },
+          { label: 'الحسابات العامة' },
           { label: 'قائمة الدخل' },
         ]}
       />

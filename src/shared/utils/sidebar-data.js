@@ -13,10 +13,10 @@ import {
     FileClock,
     CreditCard,
     Wallet,
-    Banknote,
     Link2,
     ShieldCheck,
   } from 'lucide-react';
+import { generalAccountReports } from '../../features/reports/general-accounts/report-catalog';
 
 export const links = [
     { name: 'الرئيسية', link: '/', icon: House },
@@ -114,14 +114,14 @@ export const links = [
           ],
         },
         {
-          // financial-statements
-          name: 'القوائم المالية',
+          // General accounts reports
+          name: 'الحسابات العامة',
           icon: Scale,
-          sub: [
-            { name: 'الميزانية العمومية', link: '/balance-sheet', icon: Wallet },
-            { name: 'قائمة الدخل', link: '/income-statement', icon: Banknote },
-            { name: 'ميزان المراجعة', link: '/trial-balance', icon: Scale },
-          ],
+          sub: generalAccountReports.map((report) => ({
+            name: report.title,
+            link: `/${report.id}`,
+            icon: FileText,
+          })),
         },
         {
           // accounting reports
@@ -129,7 +129,6 @@ export const links = [
           icon: BookOpen,
           sub: [
             { name: 'الاستهلاكات', link: '/consumption-report', icon: FileText },
-            { name: 'دفتر الأستاذ', link: '/general-ledger', icon: BookOpen },
             // { name: 'أعمار الذمم', link: '/aging-report', icon: BookOpen },
             { name: 'ذمم MEDICONSULT', link: '/mediconsult-payables', icon: FileText },
           ],
