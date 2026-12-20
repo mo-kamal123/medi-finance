@@ -1,5 +1,6 @@
 import KpiCard from '../../../../../shared/ui/kpi-card';
 import ResetFiltersButton from '../../../../../shared/ui/reset-filters-button';
+import AdditionalFilters from '../../../../../shared/ui/additional-filters';
 import Breadcrumb from '../../../../../shared/ui/breadcrumb';
 import { useMemo, useState } from 'react';
 import { Download, FileClock } from 'lucide-react';
@@ -7,7 +8,11 @@ import SearchableSelect from '../../../../../shared/ui/searchable-select';
 import Pagination from '../../../../../shared/ui/pagination';
 import Table from '../../../../../shared/ui/table';
 import PageLoader from '../../../../../shared/ui/page-loader';
-import { formatCurrency, formatDate, formatNumber } from '../../../../../shared/utils/formatters';
+import {
+  formatCurrency,
+  formatDate,
+  formatNumber,
+} from '../../../../../shared/utils/formatters';
 import {
   useAllBankAccounts,
   useBanks,
@@ -46,7 +51,8 @@ const OutstandingChequesPage = () => {
     () =>
       (Array.isArray(banks) ? banks : []).map((bank) => ({
         value: String(bank.bankID || bank.id),
-        label: bank.bankNameAr || bank.bankNameEn || String(bank.bankID || bank.id),
+        label:
+          bank.bankNameAr || bank.bankNameEn || String(bank.bankID || bank.id),
       })),
     [banks]
   );
@@ -81,9 +87,11 @@ const OutstandingChequesPage = () => {
     [filters]
   );
 
-  const { data: response, isLoading, isFetching } = useOutstandingCheques(
-    queryParams
-  );
+  const {
+    data: response,
+    isLoading,
+    isFetching,
+  } = useOutstandingCheques(queryParams);
 
   const cheques = useMemo(() => response?.data ?? [], [response?.data]);
   const incomingCount = Number(response?.incomingCount) || 0;
@@ -124,7 +132,8 @@ const OutstandingChequesPage = () => {
         header: 'نوع المعاملة',
         key: 'transactionTypeNameAr',
         type: 'custom',
-        render: (row) => row.transactionTypeNameAr || row.transactionType || '-',
+        render: (row) =>
+          row.transactionTypeNameAr || row.transactionType || '-',
       },
       { header: 'العميل/المورد', key: 'partyName' },
       { header: 'البنك', key: 'bankNameAr' },
@@ -133,7 +142,10 @@ const OutstandingChequesPage = () => {
         key: 'amount',
         type: 'custom',
         render: (row) => (
-          <span className="inline-flex items-center gap-1 font-semibold text-gray-900" dir="ltr">
+          <span
+            className="inline-flex items-center gap-1 font-semibold text-gray-900"
+            dir="ltr"
+          >
             {formatCurrency(row.amount)}
             <span className="text-xs font-normal text-gray-400">
               {row.currencyCode}
@@ -191,14 +203,22 @@ const OutstandingChequesPage = () => {
 
   return (
     <div className="space-y-6 p-6">
-      <Breadcrumb items={[{ label: 'التقارير' }, { label: 'التقارير البنكية' }, { label: "الشيكات المعلقة" }]} />
+      <Breadcrumb
+        items={[
+          { label: 'التقارير' },
+          { label: 'التقارير البنكية' },
+          { label: 'الشيكات المعلقة' },
+        ]}
+      />
       <div className="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-6">
         <div className="flex items-center gap-3">
           <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
             <FileClock size={24} />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">الشيكات المعلقة</h1>
+            <h1 className="text-2xl font-bold text-gray-900">
+              الشيكات المعلقة
+            </h1>
             <p className="mt-1 text-sm text-gray-500">
               عرض الشيكات غير المسددة بالحسابات البنكية وعدد أيام التعليق
             </p>
@@ -217,14 +237,22 @@ const OutstandingChequesPage = () => {
 
       {filters.bankAccountID && (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <KpiCard label={`شيكات قبض معلقة (${formatNumber(incomingCount)})`} value={formatCurrency(incomingAmount)} tone="text-emerald-700" />
-          <KpiCard label={`شيكات صرف معلقة (${formatNumber(outgoingCount)})`} value={formatCurrency(outgoingAmount)} tone="text-red-600" />
+          <KpiCard
+            label={`شيكات قبض معلقة (${formatNumber(incomingCount)})`}
+            value={formatCurrency(incomingAmount)}
+            tone="text-emerald-700"
+          />
+          <KpiCard
+            label={`شيكات صرف معلقة (${formatNumber(outgoingCount)})`}
+            value={formatCurrency(outgoingAmount)}
+            tone="text-red-600"
+          />
         </div>
       )}
 
       <div className="relative space-y-4 rounded-xl border border-gray-200 bg-white p-4">
         <ResetFiltersButton filters={filters} onReset={handleReset} />
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <SearchableSelect
             label="البنك"
             value={filters.bankId || ''}
@@ -236,22 +264,25 @@ const OutstandingChequesPage = () => {
           <SearchableSelect
             label="الحساب البنكي"
             value={filters.bankAccountID || ''}
-            onChange={(event) => handleChange('bankAccountID', event.target.value)}
+            onChange={(event) =>
+              handleChange('bankAccountID', event.target.value)
+            }
             placeholder="اختر الحساب البنكي..."
             options={bankAccountOptions}
             disabled={!filters.bankId}
           />
-
+        </div>
+        <AdditionalFilters>
           <SearchableSelect
             label="نوع المعاملة"
             value={filters.transactionType || ''}
-            onChange={(event) => handleChange('transactionType', event.target.value)}
+            onChange={(event) =>
+              handleChange('transactionType', event.target.value)
+            }
             placeholder="كل المعاملات"
             options={TRANSACTION_TYPE_OPTIONS}
           />
-        </div>
-
-        
+        </AdditionalFilters>
       </div>
 
       {isLoading ? (

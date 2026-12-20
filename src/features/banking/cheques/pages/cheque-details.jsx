@@ -19,10 +19,13 @@ import {
 import Breadcrumb from '../../../../shared/ui/breadcrumb';
 import ChequeForm from '../components/cheque-form';
 import ChequeAttachmentModal from '../components/cheque-attachment-modal';
+import VoidChequeModal from '../components/void-cheque-modal';
+import { isChequeVoided } from '../utils/void-cheque';
 import { useCheque, useChequeStatuses } from '../hooks/cheques.queries';
 import {
   useUpdateChequeStatus,
   useUpdateCheque,
+  useVoidCheque,
 } from '../hooks/cheques.mutations';
 
 const TABS = [
@@ -157,6 +160,8 @@ const ChequeDetails = () => {
   const [attachmentOpen, setAttachmentOpen] = useState(false);
   const [returnOpen, setReturnOpen] = useState(false);
   const [returnReason, setReturnReason] = useState('');
+  const [voidOpen, setVoidOpen] = useState(false);
+  const voidMutation = useVoidCheque();
   const returnButtonRef = useRef(null);
 
   const statusOptions = useMemo(
@@ -178,6 +183,10 @@ const ChequeDetails = () => {
     data?.status ||
     'حالة غير معروفة';
   const nextStatus = getNextChequeStatus(statusOptions, data, chequeType);
+  const isVoided = isChequeVoided({
+    ...data,
+    statusNameAr: currentStatusLabel,
+  });
   const requiresReason =
     nextStatus &&
     ['إرجاع', 'رفض'].includes(getChequeStatusAction(nextStatus.label));
@@ -188,7 +197,14 @@ const ChequeDetails = () => {
 
   const handleStatusChange = useCallback(
     (statusID, reason) => {
-      if (!statusID || isStatusUpdating) return;
+      if (
+        !statusID ||
+        isStatusUpdating ||
+        isPending ||
+        voidMutation.isPending ||
+        isVoided
+      )
+        return;
       if (requiresReason && !reason?.trim()) return;
       updateStatus(
         {
@@ -205,7 +221,16 @@ const ChequeDetails = () => {
         }
       );
     },
-    [id, updateStatus, refetch, isStatusUpdating, requiresReason]
+    [
+      id,
+      updateStatus,
+      refetch,
+      isStatusUpdating,
+      isPending,
+      voidMutation.isPending,
+      isVoided,
+      requiresReason,
+    ]
   );
 
   if (isLoading) {
@@ -217,6 +242,7 @@ const ChequeDetails = () => {
   }
 
   const handleEditSubmit = (formData) => {
+    if (voidMutation.isPending) return;
     updateCheque(
       { id: Number(id), ...formData },
       { onSuccess: () => refetch() }
@@ -274,7 +300,7 @@ const ChequeDetails = () => {
 
             <div className="flex max-w-full items-center gap-3 overflow-x-auto whitespace-nowrap py-1">
               <div className="flex shrink-0 items-center gap-3">
-                {nextStatus && (
+                {nextStatus && !isVoided && (
                   <button
                     type="button"
                     ref={returnButtonRef}
@@ -284,7 +310,9 @@ const ChequeDetails = () => {
                         : handleStatusChange(nextStatus.value)
                     }
                     aria-expanded={requiresReason ? returnOpen : undefined}
-                    disabled={isStatusUpdating}
+                    disabled={
+                      isStatusUpdating || isPending || voidMutation.isPending
+                    }
                     aria-label={'تغيير الحالة إلى ' + nextStatus.label}
                     className={
                       'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition-colors hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-60 ' +
@@ -294,12 +322,28 @@ const ChequeDetails = () => {
                     {isStatusUpdating
                       ? 'جاري تغيير الحالة...'
                       : getChequeStatusAction(nextStatus.label)}
-                      {isStatusUpdating && (
-                        <RefreshCw size={16} className="animate-spin" />
-                      )}
+                    {isStatusUpdating && (
+                      <RefreshCw size={16} className="animate-spin" />
+                    )}
                   </button>
                 )}
               </div>
+              {!isVoided && (
+                <button
+                  type="button"
+                  disabled={
+                    isStatusUpdating || isPending || voidMutation.isPending
+                  }
+                  onClick={() => {
+                    setReturnOpen(false);
+                    voidMutation.reset();
+                    setVoidOpen(true);
+                  }}
+                  className="shrink-0 rounded-xl border border-red-200 bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-700 disabled:opacity-50"
+                >
+                  إلغاء الشيك
+                </button>
+              )}
               <div className="flex shrink-0 items-center gap-2 border-s border-white/20 ps-3">
                 <button
                   type="button"
@@ -424,7 +468,7 @@ const ChequeDetails = () => {
           <ChequeForm
             defaultValues={data}
             mode="edit"
-            isPending={isPending}
+            isPending={isPending || voidMutation.isPending}
             onSubmit={handleEditSubmit}
             activeTab={activeTab}
           />
@@ -435,6 +479,13 @@ const ChequeDetails = () => {
         open={entriesOpen}
         onClose={() => setEntriesOpen(false)}
         entries={entries}
+      />
+      <VoidChequeModal
+        key={id}
+        open={voidOpen}
+        cheque={{ ...data, chequeID: data.chequeID ?? Number(id) }}
+        mutation={voidMutation}
+        onClose={() => setVoidOpen(false)}
       />
       {attachmentOpen && (
         <ChequeAttachmentModal

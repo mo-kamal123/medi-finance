@@ -1,4 +1,5 @@
 import ResetFiltersButton from '../../../../../shared/ui/reset-filters-button';
+import AdditionalFilters from '../../../../../shared/ui/additional-filters';
 import Breadcrumb from '../../../../../shared/ui/breadcrumb';
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -7,7 +8,10 @@ import SearchableSelect from '../../../../../shared/ui/searchable-select';
 import Pagination from '../../../../../shared/ui/pagination';
 import Table from '../../../../../shared/ui/table';
 import PageLoader from '../../../../../shared/ui/page-loader';
-import { formatCurrency, formatDate } from '../../../../../shared/utils/formatters';
+import {
+  formatCurrency,
+  formatDate,
+} from '../../../../../shared/utils/formatters';
 import { useBanks } from '../../../../banking/banks/hooks/banks.queries';
 import { useBankTransfersReport } from '../hooks/bank-transfers.queries';
 import { useBankTransfersReportExport } from '../hooks/use-bank-transfers-report-export';
@@ -116,16 +120,20 @@ const BankTransfersReportPage = () => {
     [filters]
   );
 
-  const { data: response, isLoading, isFetching } = useBankTransfersReport(
-    queryParams
-  );
+  const {
+    data: response,
+    isLoading,
+    isFetching,
+  } = useBankTransfersReport(queryParams);
 
   const transfers = useMemo(() => response?.data ?? [], [response?.data]);
   const totalCount = Number(response?.totalCount) || transfers.length;
-  const totalPages = Number(response?.totalPages) || Math.max(
-    Math.ceil(totalCount / Math.max(Number(filters.pageSize) || 20, 1)),
-    1
-  );
+  const totalPages =
+    Number(response?.totalPages) ||
+    Math.max(
+      Math.ceil(totalCount / Math.max(Number(filters.pageSize) || 20, 1)),
+      1
+    );
 
   const handleChange = (key, value) => {
     setFilters((prev) => ({ ...prev, [key]: value, pageNumber: 1 }));
@@ -164,15 +172,13 @@ const BankTransfersReportPage = () => {
         header: 'حساب المصدر',
         key: 'bankAccountName',
         type: 'custom',
-        render: (row) =>
-          row.fromBankNameAr || row.bankAccountName || '-',
+        render: (row) => row.fromBankNameAr || row.bankAccountName || '-',
       },
       {
         header: 'حساب الوجهة',
         key: 'toBankAccountName',
         type: 'custom',
-        render: (row) =>
-          row.toBankNameAr || row.toBankAccountName || '-',
+        render: (row) => row.toBankNameAr || row.toBankAccountName || '-',
       },
       {
         header: 'التاريخ',
@@ -229,7 +235,13 @@ const BankTransfersReportPage = () => {
 
   return (
     <div className="space-y-6 p-6">
-      <Breadcrumb items={[{ label: 'التقارير' }, { label: 'التقارير البنكية' }, { label: "التحويلات البنكية" }]} />
+      <Breadcrumb
+        items={[
+          { label: 'التقارير' },
+          { label: 'التقارير البنكية' },
+          { label: 'التحويلات البنكية' },
+        ]}
+      />
       <div className="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-6">
         <div className="flex items-center gap-3">
           <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -265,7 +277,8 @@ const BankTransfersReportPage = () => {
             placeholder="كل البنوك"
             options={bankOptions}
           />
-
+        </div>
+        <AdditionalFilters>
           <SearchableSelect
             label="نوع التحويل"
             value={filters.transferType || ''}
@@ -275,9 +288,7 @@ const BankTransfersReportPage = () => {
             placeholder="كل الأنواع"
             options={TRANSFER_TYPE_OPTIONS}
           />
-        </div>
-
-        
+        </AdditionalFilters>
       </div>
 
       {isLoading ? (

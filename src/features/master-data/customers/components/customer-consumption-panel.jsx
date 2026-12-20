@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 import DateInput from '../../../../shared/ui/date-input';
+import AdditionalFilters from '../../../../shared/ui/additional-filters';
 import FormInput from '../../../../shared/ui/input';
 import { exportCustomerConsumption } from '../api/customers.api';
 import { useCustomerPolicies } from '../hooks/customers.queries';
@@ -16,8 +17,13 @@ const CustomerConsumptionPanel = ({ customerId, isWithWataniya = true }) => {
   const [policyId, setPolicyId] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
-  const [includeCanceledWithoutClaim, setIncludeCanceledWithoutClaim] = useState(false);
-  const { mutate, isPending: isExporting, isError: hasExportError } = useMutation({
+  const [includeCanceledWithoutClaim, setIncludeCanceledWithoutClaim] =
+    useState(false);
+  const {
+    mutate,
+    isPending: isExporting,
+    isError: hasExportError,
+  } = useMutation({
     mutationFn: async (params) => {
       const blob = await exportCustomerConsumption(params);
       const url = URL.createObjectURL(blob);
@@ -31,7 +37,9 @@ const CustomerConsumptionPanel = ({ customerId, isWithWataniya = true }) => {
     },
   });
 
-  const selectedPolicy = policies.find((policy) => String(policy.policyId) === policyId);
+  const selectedPolicy = policies.find(
+    (policy) => String(policy.policyId) === policyId
+  );
   const hasInvalidDateRange = Boolean(from && to && from > to);
   const canExport = selectedPolicy && from && to && !hasInvalidDateRange;
 
@@ -66,14 +74,21 @@ const CustomerConsumptionPanel = ({ customerId, isWithWataniya = true }) => {
   if (hasPolicyError) {
     return (
       <div className="flex flex-wrap items-center gap-3">
-        <p role="alert" className="text-red-600">تعذر تحميل الوثائق</p>
-        <button type="button" onClick={() => refetch()} className="font-medium text-primary">
+        <p role="alert" className="text-red-600">
+          تعذر تحميل الوثائق
+        </p>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          className="font-medium text-primary"
+        >
           إعادة المحاولة
         </button>
       </div>
     );
   }
-  if (policies.length === 0) return <p className="text-gray-500">لا توجد وثائق متاحة</p>;
+  if (policies.length === 0)
+    return <p className="text-gray-500">لا توجد وثائق متاحة</p>;
 
   return (
     <form onSubmit={handleExport} className="space-y-4">
@@ -90,7 +105,9 @@ const CustomerConsumptionPanel = ({ customerId, isWithWataniya = true }) => {
           required
         >
           {policies.map((policy) => (
-            <option key={policy.policyId} value={policy.policyId}>{policy.displayName}</option>
+            <option key={policy.policyId} value={policy.policyId}>
+              {policy.displayName}
+            </option>
           ))}
         </FormInput>
         <DateInput
@@ -105,18 +122,26 @@ const CustomerConsumptionPanel = ({ customerId, isWithWataniya = true }) => {
           label="إلى تاريخ"
           value={to}
           onChange={(event) => setTo(event.target.value)}
-          error={hasInvalidDateRange ? 'تاريخ النهاية يجب ألا يسبق تاريخ البداية' : undefined}
+          error={
+            hasInvalidDateRange
+              ? 'تاريخ النهاية يجب ألا يسبق تاريخ البداية'
+              : undefined
+          }
           required
         />
       </div>
-      <label className="flex items-center gap-2 text-sm text-gray-700">
-        <input
-          type="checkbox"
-          checked={includeCanceledWithoutClaim}
-          onChange={(event) => setIncludeCanceledWithoutClaim(event.target.checked)}
-        />
-        تضمين الحالات الملغاة بدون مطالبة
-      </label>
+      <AdditionalFilters>
+        <label className="flex items-center gap-2 text-sm text-gray-700">
+          <input
+            type="checkbox"
+            checked={includeCanceledWithoutClaim}
+            onChange={(event) =>
+              setIncludeCanceledWithoutClaim(event.target.checked)
+            }
+          />
+          تضمين الحالات الملغاة بدون مطالبة
+        </label>
+      </AdditionalFilters>
       <button
         type="submit"
         disabled={!canExport || isExporting}
@@ -125,7 +150,11 @@ const CustomerConsumptionPanel = ({ customerId, isWithWataniya = true }) => {
         <Download size={16} />
         {isExporting ? 'جاري تحميل الملف...' : 'تحميل ملف Excel'}
       </button>
-      {hasExportError && <p role="alert" className="text-red-600">تعذر تحميل ملف الاستهلاكات</p>}
+      {hasExportError && (
+        <p role="alert" className="text-red-600">
+          تعذر تحميل ملف الاستهلاكات
+        </p>
+      )}
     </form>
   );
 };

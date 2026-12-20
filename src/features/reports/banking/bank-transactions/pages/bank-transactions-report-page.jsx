@@ -150,16 +150,20 @@ const BankTransactionsReportPage = () => {
     [filters]
   );
 
-  const { data: response, isLoading, isFetching } = useBankTransactionsReport(
-    queryParams
-  );
+  const {
+    data: response,
+    isLoading,
+    isFetching,
+  } = useBankTransactionsReport(queryParams);
 
   const transactions = useMemo(() => response?.data ?? [], [response?.data]);
   const totalCount = Number(response?.totalCount) || transactions.length;
-  const totalPages = Number(response?.totalPages) || Math.max(
-    Math.ceil(totalCount / Math.max(Number(filters.pageSize) || 20, 1)),
-    1
-  );
+  const totalPages =
+    Number(response?.totalPages) ||
+    Math.max(
+      Math.ceil(totalCount / Math.max(Number(filters.pageSize) || 20, 1)),
+      1
+    );
 
   const handleChange = (key, value) => {
     setFilters((prev) => ({
@@ -293,7 +297,13 @@ const BankTransactionsReportPage = () => {
 
   return (
     <div className="min-w-0 space-y-6 p-6">
-      <Breadcrumb items={[{ label: 'التقارير' }, { label: 'التقارير البنكية' }, { label: "حركات البنوك" }]} />
+      <Breadcrumb
+        items={[
+          { label: 'التقارير' },
+          { label: 'التقارير البنكية' },
+          { label: 'حركات البنوك' },
+        ]}
+      />
       <div className="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-6 ">
         <div className="flex items-center gap-3">
           <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -318,6 +328,7 @@ const BankTransactionsReportPage = () => {
       </div>
 
       <FilterBar
+        extraLayout="inline"
         primaryFilters={[
           <SearchableSelect
             key="bankId"
@@ -340,25 +351,6 @@ const BankTransactionsReportPage = () => {
             disabled={!filters.bankId}
           />,
 
-          <SearchableSelect
-            key="status"
-            label="الحالة"
-            value={filters.status || ''}
-            onChange={(event) => handleChange('status', event.target.value)}
-            placeholder="كل الحالات"
-            options={STATUS_OPTIONS}
-          />,
-
-          <SearchableSelect
-            key="direction"
-            label="الاتجاه"
-            value={filters.direction || ''}
-            onChange={(event) => handleChange('direction', event.target.value)}
-            placeholder="الكل"
-            options={DIRECTION_OPTIONS}
-          />,
-        ]}
-        extraFilters={[
           <DateInput
             key="fromDate"
             label="من تاريخ"
@@ -373,9 +365,36 @@ const BankTransactionsReportPage = () => {
             onChange={(event) => handleChange('toDate', event.target.value)}
           />,
         ]}
+        extraFilters={[
+          <SearchableSelect
+            key="status"
+            label="الحالة"
+            value={filters.status || ''}
+            onChange={(event) => handleChange('status', event.target.value)}
+            placeholder="كل الحالات"
+            options={STATUS_OPTIONS}
+          />,
+          <SearchableSelect
+            key="direction"
+            label="الاتجاه"
+            value={filters.direction || ''}
+            onChange={(event) => handleChange('direction', event.target.value)}
+            placeholder="الكل"
+            options={DIRECTION_OPTIONS}
+          />,
+        ]}
         onReset={handleReset}
-        activeCount={[filters.bankId, filters.bankAccountId, filters.status, filters.direction, filters.fromDate, filters.toDate].filter(Boolean).length}
-        extraCount={[filters.fromDate, filters.toDate].filter(Boolean).length}
+        activeCount={
+          [
+            filters.bankId,
+            filters.bankAccountId,
+            filters.status,
+            filters.direction,
+            filters.fromDate,
+            filters.toDate,
+          ].filter(Boolean).length
+        }
+        extraCount={[filters.status, filters.direction].filter(Boolean).length}
       />
 
       {isLoading ? (

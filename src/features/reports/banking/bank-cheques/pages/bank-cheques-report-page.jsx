@@ -1,13 +1,18 @@
 import ResetFiltersButton from '../../../../../shared/ui/reset-filters-button';
+import AdditionalFilters from '../../../../../shared/ui/additional-filters';
 import Breadcrumb from '../../../../../shared/ui/breadcrumb';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Download, CreditCard } from 'lucide-react';
 import SearchableSelect from '../../../../../shared/ui/searchable-select';
+import DateInput from '../../../../../shared/ui/date-input';
 import Pagination from '../../../../../shared/ui/pagination';
 import Table from '../../../../../shared/ui/table';
 import PageLoader from '../../../../../shared/ui/page-loader';
-import { formatCurrency, formatDate } from '../../../../../shared/utils/formatters';
+import {
+  formatCurrency,
+  formatDate,
+} from '../../../../../shared/utils/formatters';
 import {
   useAllBankAccounts,
   useBanks,
@@ -18,6 +23,9 @@ import { useBankChequesReportExport } from '../hooks/use-bank-cheques-report-exp
 import ChequesSummarySection from '../components/cheques-summary-section';
 
 const DEFAULT_FILTERS = {
+  reportType: 'All',
+  fromDate: '',
+  toDate: '',
   bankId: '',
   bankAccountId: '',
   status: '',
@@ -39,7 +47,9 @@ const normalizeCollection = (value) => {
 };
 
 const statusClass = (statusName) => {
-  const normalized = String(statusName || '').trim().toLowerCase();
+  const normalized = String(statusName || '')
+    .trim()
+    .toLowerCase();
   if (
     normalized.includes('مرتجع') ||
     normalized.includes('return') ||
@@ -78,7 +88,12 @@ const BankChequesReportPage = () => {
   const [filters, setFilters] = useState(() => ({
     ...DEFAULT_FILTERS,
     bankId: urlBankId || '',
+    reportType: searchParams.get('reportType') === 'Voided' ? 'Voided' : 'All',
   }));
+  const isVoidedView = filters.reportType === 'Voided';
+  const invalidDates = Boolean(
+    filters.fromDate && filters.toDate && filters.fromDate > filters.toDate
+  );
   const { handleExport, isExporting } = useBankChequesReportExport();
 
   const { data: banks = [] } = useBanks({ pageSize: 100 });
@@ -135,22 +150,36 @@ const BankChequesReportPage = () => {
       bankAccountId: filters.bankAccountId,
       status: filters.status,
       transactionType: filters.transactionType,
+      fromDate: filters.fromDate,
+      toDate: filters.toDate,
       pageNumber: filters.pageNumber,
       pageSize: filters.pageSize,
     }),
     [filters]
   );
 
-  const { data: response, isLoading, isFetching } = useBankChequesReport(
-    queryParams
-  );
+  const {
+    data: response,
+    isLoading,
+    isFetching,
+    error,
+    refetch,
+  } = useBankChequesReport(queryParams, filters.reportType, !invalidDates);
 
-  const cheques = useMemo(() => response?.items ?? [], [response?.items]);
-  const totalCount = Number(response?.totalCount) || cheques.length;
-  const totalPages = Number(response?.totalPages) || Math.max(
-    Math.ceil(totalCount / Math.max(Number(filters.pageSize) || 10, 1)),
-    1
+  const cheques = useMemo(
+    () =>
+      Array.isArray(response)
+        ? response
+        : ([response?.items, response?.data].find(Array.isArray) ?? []),
+    [response]
   );
+  const totalCount = Number(response?.totalCount) || cheques.length;
+  const totalPages =
+    Number(response?.totalPages) ||
+    Math.max(
+      Math.ceil(totalCount / Math.max(Number(filters.pageSize) || 10, 1)),
+      1
+    );
 
   const handleChange = (key, value) => {
     setFilters((prev) => ({
@@ -192,7 +221,8 @@ const BankChequesReportPage = () => {
         header: 'نوع المعاملة',
         key: 'transactionTypeNameAr',
         type: 'custom',
-        render: (row) => row.transactionTypeNameAr || row.transactionType || '-',
+        render: (row) =>
+          row.transactionTypeNameAr || row.transactionType || '-',
       },
       {
         header: 'العميل/المورد',
@@ -206,7 +236,10 @@ const BankChequesReportPage = () => {
         key: 'localAmount',
         type: 'custom',
         render: (row) => (
-          <span className="inline-flex items-center gap-1 font-semibold text-gray-900" dir="ltr">
+          <span
+            className="inline-flex items-center gap-1 font-semibold text-gray-900"
+            dir="ltr"
+          >
             {formatCurrency(row.localAmount ?? row.amount)}
             <span className="text-xs font-normal text-gray-400">
               {row.currencyCode}
@@ -256,8 +289,14 @@ const BankChequesReportPage = () => {
 
   return (
     <div className="space-y-6 p-6">
-      <Breadcrumb items={[{ label: 'التقارير' }, { label: 'التقارير البنكية' }, { label: 'تقرير الشيكات' }]} />
-      <div className="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-6">
+      <Breadcrumb
+        items={[
+          { label: 'التقارير' },
+          { label: 'التقارير البنكية' },
+          { label: 'تقرير الشيكات' },
+        ]}
+      />
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-gray-200 bg-white p-6">
         <div className="flex items-center gap-3">
           <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
             <CreditCard size={24} />
@@ -269,20 +308,41 @@ const BankChequesReportPage = () => {
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => handleExport(queryParams)}
-          disabled={isExporting || (!filters.bankAccountId && !filters.bankId)}
-          className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary/90 disabled:opacity-50"
-        >
-          <Download size={16} />
-          {isExporting ? 'جاري التصدير...' : 'تصدير Excel'}
-        </button>
+        <div className="flex w-full flex-wrap items-end gap-3 sm:w-auto">
+          <div className="w-full sm:w-64">
+            <SearchableSelect
+              label="نوع العرض"
+              value={filters.reportType}
+              options={[
+                { value: 'All', label: 'تقرير الشيكات' },
+                { value: 'Voided', label: 'الشيكات الملغاة' },
+              ]}
+              onChange={(event) =>
+                handleChange('reportType', event.target.value)
+              }
+            />
+          </div>
+          {!isVoidedView && (
+            <button
+              type="button"
+              onClick={() => handleExport(queryParams)}
+              disabled={
+                isExporting ||
+                invalidDates ||
+                (!filters.bankAccountId && !filters.bankId)
+              }
+              className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary/90 disabled:opacity-50"
+            >
+              <Download size={16} />
+              {isExporting ? 'جاري التصدير...' : 'تصدير Excel'}
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="relative space-y-4 rounded-xl border border-gray-200 bg-white p-4">
         <ResetFiltersButton filters={filters} onReset={handleReset} />
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <SearchableSelect
             label="البنك"
             value={filters.bankId || ''}
@@ -291,55 +351,113 @@ const BankChequesReportPage = () => {
             options={bankOptions}
           />
 
-          <SearchableSelect
-            label="الحساب البنكي"
-            value={filters.bankAccountId || ''}
-            onChange={(event) => handleChange('bankAccountId', event.target.value)}
-            placeholder="اختر الحساب البنكي..."
-            options={bankAccountOptions}
-            disabled={!filters.bankId}
+          <DateInput
+            label="من تاريخ"
+            value={filters.fromDate}
+            onChange={(event) => handleChange('fromDate', event.target.value)}
           />
-
-          <SearchableSelect
-            label="الحالة"
-            value={filters.status || ''}
-            onChange={(event) => handleChange('status', event.target.value)}
-            placeholder="كل الحالات"
-            options={statusOptions}
-          />
-
-          <SearchableSelect
-            label="نوع المعاملة"
-            value={filters.transactionType || ''}
-            onChange={(event) => handleChange('transactionType', event.target.value)}
-            placeholder="كل المعاملات"
-            options={TRANSACTION_TYPE_OPTIONS}
+          <DateInput
+            label="إلى تاريخ"
+            value={filters.toDate}
+            onChange={(event) => handleChange('toDate', event.target.value)}
           />
         </div>
+        {invalidDates && (
+          <p role="alert" className="text-sm text-red-600">
+            يجب أن يكون تاريخ البداية قبل تاريخ النهاية.
+          </p>
+        )}
+        {!isVoidedView && (
+          <AdditionalFilters>
+            <SearchableSelect
+              label="الحساب البنكي"
+              value={filters.bankAccountId || ''}
+              onChange={(event) =>
+                handleChange('bankAccountId', event.target.value)
+              }
+              placeholder="اختر الحساب البنكي..."
+              options={bankAccountOptions}
+              disabled={!filters.bankId}
+            />
+            <SearchableSelect
+              label="الحالة"
+              value={filters.status || ''}
+              onChange={(event) => handleChange('status', event.target.value)}
+              placeholder="كل الحالات"
+              options={statusOptions}
+            />
 
-        
+            <SearchableSelect
+              label="نوع المعاملة"
+              value={filters.transactionType || ''}
+              onChange={(event) =>
+                handleChange('transactionType', event.target.value)
+              }
+              placeholder="كل المعاملات"
+              options={TRANSACTION_TYPE_OPTIONS}
+            />
+          </AdditionalFilters>
+        )}
       </div>
 
-      <ChequesSummarySection bankId={filters.bankId} />
+      {!isVoidedView && !invalidDates && (
+        <ChequesSummarySection
+          bankId={filters.bankId}
+          fromDate={filters.fromDate}
+          toDate={filters.toDate}
+        />
+      )}
 
-      {isLoading ? (
+      {error ? (
+        <div role="alert" className="rounded-xl bg-red-50 p-4 text-red-700">
+          {error.response?.data?.message ||
+            error.message ||
+            'تعذر تحميل الشيكات'}
+          <button
+            type="button"
+            className="mx-3 underline"
+            onClick={() => refetch()}
+          >
+            إعادة المحاولة
+          </button>
+        </div>
+      ) : isLoading ? (
         <PageLoader label="جاري تحميل الشيكات..." />
       ) : (
         <>
           <div className="overflow-hidden rounded-xl">
             <Table
-              columns={columns}
+              columns={
+                isVoidedView
+                  ? [
+                      ...columns,
+                      {
+                        header: 'تاريخ الإلغاء',
+                        key: 'voidDate',
+                        type: 'custom',
+                        render: (row) =>
+                          formatDate(row.voidDate || row.voidedAt),
+                      },
+                      {
+                        header: 'سبب الإلغاء',
+                        key: 'voidReason',
+                        type: 'custom',
+                        render: (row) => row.voidReason || row.reason || '-',
+                      },
+                    ]
+                  : columns
+              }
               data={cheques}
               loading={isFetching}
               emptyMessage={
-                filters.bankAccountId || filters.bankId
+                isVoidedView || filters.bankAccountId || filters.bankId
                   ? 'لا توجد شيكات لعرضها'
                   : 'اختر بنكاً أو حساباً بنكياً لعرض الشيكات'
               }
             />
           </div>
 
-          {(filters.bankAccountId || filters.bankId) && (
+          {(isVoidedView || filters.bankAccountId || filters.bankId) && (
             <Pagination
               currentPage={Number(filters.pageNumber) || 1}
               totalPages={totalPages}

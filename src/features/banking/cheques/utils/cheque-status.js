@@ -1,3 +1,5 @@
+import { isChequeVoided } from './void-cheque.js';
+
 const normalize = (value) =>
   String(value ?? '')
     .trim()
@@ -14,12 +16,13 @@ export const getChequeStatusAction = (label) => {
     'تم التحصيل': 'تحصيل',
     'تم الاصدار': 'إصدار',
     'تم الصرف': 'صرف',
-    'مرفوض': 'رفض',
-    'مرتد': 'إرجاع',
+    مرفوض: 'رفض',
+    مرتد: 'إرجاع',
   };
   return actions[normalize(label)] || label;
 };
 export const getNextChequeStatus = (options, cheque, type) => {
+  if (isChequeVoided(cheque)) return null;
   const current = options.find(
     (option) =>
       String(option.value) ===

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ChevronDown, SlidersHorizontal } from 'lucide-react';
 import ResetFiltersButton from './reset-filters-button';
+import AdditionalFilters from './additional-filters';
 import { cn } from '../lib/cn';
 
 const FilterBar = ({
@@ -11,6 +12,7 @@ const FilterBar = ({
   extraCount = 0,
   className,
   gridClassName,
+  extraLayout = 'dropdown',
 }) => {
   const [showExtra, setShowExtra] = useState(false);
 
@@ -22,10 +24,15 @@ const FilterBar = ({
       )}
     >
       {/* Primary filters row */}
-      <div className={cn('grid grid-cols-1 items-end gap-4 md:grid-cols-2 xl:grid-cols-5', gridClassName)}>
+      <div
+        className={cn(
+          'grid grid-cols-1 items-end gap-4 md:grid-cols-2 xl:grid-cols-5',
+          gridClassName
+        )}
+      >
         {primaryFilters}
 
-        {extraFilters.length > 0 ? (
+        {extraFilters.length > 0 && extraLayout === 'dropdown' ? (
           <div className="relative">
             <button
               type="button"
@@ -75,6 +82,13 @@ const FilterBar = ({
 
         <ResetFiltersButton onReset={onReset} active={activeCount > 0} />
       </div>
+      {extraFilters.length > 0 && extraLayout === 'inline' && (
+        <div className="mt-4">
+          <AdditionalFilters count={extraCount}>
+            {extraFilters}
+          </AdditionalFilters>
+        </div>
+      )}
     </div>
   );
 };

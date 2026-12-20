@@ -1,5 +1,6 @@
 import StatementAccountsTable from '../../components/statement-accounts-table';
 import Breadcrumb from '../../../../../shared/ui/breadcrumb';
+import AdditionalFilters from '../../../../../shared/ui/additional-filters';
 import { useState } from 'react';
 import {
   Download,
@@ -173,7 +174,11 @@ const BalanceSheetPage = () => {
   const sections = report?.sections ?? [];
   const handleLevelChange = (key, value) => {
     const nextFilters = { ...filters, [key]: value ? Number(value) : '' };
-    if (nextFilters.fromLevel && nextFilters.toLevel && nextFilters.fromLevel > nextFilters.toLevel) {
+    if (
+      nextFilters.fromLevel &&
+      nextFilters.toLevel &&
+      nextFilters.fromLevel > nextFilters.toLevel
+    ) {
       toast.error('مستوى البداية يجب ألا يتجاوز مستوى النهاية');
       return;
     }
@@ -212,56 +217,60 @@ const BalanceSheetPage = () => {
           {isExporting ? 'جاري التصدير...' : 'تصدير Excel'}
         </button>
       </div>
-      <div className="grid grid-cols-1 gap-4 rounded-xl border border-gray-200 bg-white p-4 md:grid-cols-2 xl:grid-cols-4">
-        <DateInput
-          label="حتى تاريخ"
-          value={filters.asOfDate}
-          onChange={({ target: { value } }) =>
-            setFilters((prev) => ({ ...prev, asOfDate: value }))
-          }
-        />
-        <FormInput
-          as="select"
-          label="الفترة المالية"
-          value={filters.financialPeriodId}
-          onChange={(event) =>
-            setFilters((prev) => ({
-              ...prev,
-              financialPeriodId: event.target.value,
-            }))
-          }
-        >
-          <option value="">كل الفترات</option>
-          {financialPeriods.map((period) => (
-            <option
-              key={period.financialPeriodID}
-              value={period.financialPeriodID}
-            >
-              {period.nameAr || period.financialPeriodNameAr || period.nameEn}
-            </option>
-          ))}
-        </FormInput>
-        {[
-          { key: 'fromLevel', label: 'من المستوى' },
-          { key: 'toLevel', label: 'إلى المستوى' },
-        ].map(({ key, label }) => (
+      <div className="space-y-4 rounded-xl border border-gray-200 bg-white p-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <DateInput
+            label="حتى تاريخ"
+            value={filters.asOfDate}
+            onChange={({ target: { value } }) =>
+              setFilters((prev) => ({ ...prev, asOfDate: value }))
+            }
+          />
           <FormInput
-            key={key}
-            id={`balance-sheet-${key}`}
             as="select"
-            label={label}
-            placeholder="جميع المستويات"
-            value={filters[key]}
-            onChange={(event) => handleLevelChange(key, event.target.value)}
+            label="الفترة المالية"
+            value={filters.financialPeriodId}
+            onChange={(event) =>
+              setFilters((prev) => ({
+                ...prev,
+                financialPeriodId: event.target.value,
+              }))
+            }
           >
-            <option value="">جميع المستويات</option>
-            {[1, 2, 3, 4, 5, 6].map((level) => (
-              <option key={level} value={level}>
-                المستوى {level}
+            <option value="">كل الفترات</option>
+            {financialPeriods.map((period) => (
+              <option
+                key={period.financialPeriodID}
+                value={period.financialPeriodID}
+              >
+                {period.nameAr || period.financialPeriodNameAr || period.nameEn}
               </option>
             ))}
           </FormInput>
-        ))}
+        </div>
+        <AdditionalFilters>
+          {[
+            { key: 'fromLevel', label: 'من المستوى' },
+            { key: 'toLevel', label: 'إلى المستوى' },
+          ].map(({ key, label }) => (
+            <FormInput
+              key={key}
+              id={`balance-sheet-${key}`}
+              as="select"
+              label={label}
+              placeholder="جميع المستويات"
+              value={filters[key]}
+              onChange={(event) => handleLevelChange(key, event.target.value)}
+            >
+              <option value="">جميع المستويات</option>
+              {[1, 2, 3, 4, 5, 6].map((level) => (
+                <option key={level} value={level}>
+                  المستوى {level}
+                </option>
+              ))}
+            </FormInput>
+          ))}
+        </AdditionalFilters>
       </div>
       {isLoading ? (
         <div

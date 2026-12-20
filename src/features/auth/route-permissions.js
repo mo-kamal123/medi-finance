@@ -2,6 +2,8 @@ import {
   generalAccountReports,
   reportRouteAliases,
 } from '../reports/general-accounts/report-catalog.js';
+import { supplierReports } from '../reports/suppliers/report-catalog.js';
+import { additionalBankReports } from '../reports/banking/report-catalog.js';
 
 const routeResources = new Map([
   ['accounts-tree', 'ChartOfAccounts'],
@@ -40,6 +42,8 @@ const routeResources = new Map([
   ['aging-report', 'ARAging'],
   ['mediconsult-payables', 'MediconsultPayables'],
   ...generalAccountReports.map((report) => [report.id, report.resource]),
+  ...supplierReports.map((report) => [report.id, report.resource]),
+  ...additionalBankReports.map((report) => [report.id, report.resource]),
   ...reportRouteAliases.map((alias) => [
     alias.id,
     generalAccountReports.find((report) => report.id === alias.reportId)
@@ -51,7 +55,10 @@ export const canViewRoute = (permissions, pathname) => {
   if (pathname === '/') return true;
   const section = pathname.replace(/^\/+/, '').split('/')[0].toLowerCase();
   const resource = routeResources.get(section);
-  return Boolean(resource && permissions?.[resource]?.View === true);
+  const resources = Array.isArray(resource) ? resource : [resource];
+  return resources.some((item) =>
+    Boolean(item && permissions?.[item]?.View === true)
+  );
 };
 
 export const filterNavigation = (items, permissions) =>

@@ -17,6 +17,8 @@ import {
     ShieldCheck,
   } from 'lucide-react';
 import { generalAccountReports } from '../../features/reports/general-accounts/report-catalog';
+import { supplierReports } from '../../features/reports/suppliers/report-catalog';
+import { additionalBankReports } from '../../features/reports/banking/report-catalog';
 
 export const links = [
     { name: 'الرئيسية', link: '/', icon: House },
@@ -100,6 +102,13 @@ export const links = [
       icon: BarChart3,
       sub: [
         {
+          name: 'تقارير الموردين',
+          icon: Users,
+          sub: supplierReports.map((report) => ({
+            name: report.title, link: `/${report.id}`, icon: FileText,
+          })),
+        },
+        {
           // banking reports
           name: 'التقارير البنكية',
           icon: Landmark,
@@ -111,6 +120,7 @@ export const links = [
             { name: 'تقرير الشيكات', link: '/cheques-report', icon: CreditCard },
             { name: 'الشيكات المعلقة', link: '/outstanding-cheques', icon: FileClock },
             { name: 'التدفقات النقدية', link: '/cash-flow', icon: Wallet },
+            ...additionalBankReports.map((report) => ({ name: report.title, link: `/${report.id}`, icon: FileText })),
           ],
         },
         {

@@ -1,5 +1,6 @@
 import KpiCard from '../../../../../shared/ui/kpi-card';
 import Breadcrumb from '../../../../../shared/ui/breadcrumb';
+import AdditionalFilters from '../../../../../shared/ui/additional-filters';
 import { useMemo, useState } from 'react';
 import { Download, FileText, RotateCcw } from 'lucide-react';
 import DateInput from '../../../../../shared/ui/date-input';
@@ -7,8 +8,14 @@ import SearchableSelect from '../../../../../shared/ui/searchable-select';
 import Pagination from '../../../../../shared/ui/pagination';
 import Table from '../../../../../shared/ui/table';
 import PageLoader from '../../../../../shared/ui/page-loader';
-import { formatCurrency, formatDate } from '../../../../../shared/utils/formatters';
-import { useCustomers, useSuppliers } from '../../../../transactions/invoices/shared/hooks/invoices.queries';
+import {
+  formatCurrency,
+  formatDate,
+} from '../../../../../shared/utils/formatters';
+import {
+  useCustomers,
+  useSuppliers,
+} from '../../../../transactions/invoices/shared/hooks/invoices.queries';
 import {
   useAgingReport,
   useProviderClasses,
@@ -173,7 +180,12 @@ const AgingReportPage = () => {
   const columns = useMemo(() => {
     const base = [
       { header: 'رقم الفاتورة', key: 'invoiceNumber' },
-      { header: isSupplier ? 'المورد' : 'العميل', key: 'partyNameAr', type: 'custom', render: (row) => row.partyNameAr || row.partyNameEn || '-' },
+      {
+        header: isSupplier ? 'المورد' : 'العميل',
+        key: 'partyNameAr',
+        type: 'custom',
+        render: (row) => row.partyNameAr || row.partyNameEn || '-',
+      },
       { header: isSupplier ? 'كود المورد' : 'كود العميل', key: 'partyCode' },
     ];
 
@@ -181,20 +193,70 @@ const AgingReportPage = () => {
       base.push(
         { header: 'التصنيف', key: 'categoryName' },
         { header: 'فئة المورد', key: 'providerClassName' },
-        { header: 'مستوى الأهمية', key: 'importanceLevelName' },
+        { header: 'مستوى الأهمية', key: 'importanceLevelName' }
       );
     } else {
       base.push({ header: 'تصنيف العميل', key: 'categoryName' });
     }
 
     base.push(
-      { header: 'تاريخ الفاتورة', key: 'invoiceDate', type: 'custom', render: (row) => formatDate(row.invoiceDate) },
-      { header: 'تاريخ الاستحقاق', key: 'dueDate', type: 'custom', render: (row) => formatDate(row.dueDate) },
-      { header: 'صافي الفاتورة', key: 'netAmount', type: 'custom', render: (row) => (<span className="font-medium text-gray-900">{formatCurrency(row.netAmount)}</span>) },
-      { header: 'المتبقي', key: 'remainingAmount', type: 'custom', render: (row) => (<span className="font-semibold text-amber-700">{formatCurrency(row.remainingAmount)}</span>) },
+      {
+        header: 'تاريخ الفاتورة',
+        key: 'invoiceDate',
+        type: 'custom',
+        render: (row) => formatDate(row.invoiceDate),
+      },
+      {
+        header: 'تاريخ الاستحقاق',
+        key: 'dueDate',
+        type: 'custom',
+        render: (row) => formatDate(row.dueDate),
+      },
+      {
+        header: 'صافي الفاتورة',
+        key: 'netAmount',
+        type: 'custom',
+        render: (row) => (
+          <span className="font-medium text-gray-900">
+            {formatCurrency(row.netAmount)}
+          </span>
+        ),
+      },
+      {
+        header: 'المتبقي',
+        key: 'remainingAmount',
+        type: 'custom',
+        render: (row) => (
+          <span className="font-semibold text-amber-700">
+            {formatCurrency(row.remainingAmount)}
+          </span>
+        ),
+      },
       { header: 'العمر (أيام)', key: 'ageDays' },
-      { header: 'متأخرة', key: 'isOverdue', type: 'custom', render: (row) => (<span className={`rounded-full px-2 py-1 text-xs ${row.isOverdue ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'}`}>{row.isOverdue ? 'نعم' : 'لا'}</span>) },
-      { header: 'الحالة', key: 'status', type: 'custom', render: (row) => (<span className={`rounded-full px-2 py-1 text-xs ${getStatusBadge(row.isOverdue)}`}>{row.status || '-'}</span>) },
+      {
+        header: 'متأخرة',
+        key: 'isOverdue',
+        type: 'custom',
+        render: (row) => (
+          <span
+            className={`rounded-full px-2 py-1 text-xs ${row.isOverdue ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'}`}
+          >
+            {row.isOverdue ? 'نعم' : 'لا'}
+          </span>
+        ),
+      },
+      {
+        header: 'الحالة',
+        key: 'status',
+        type: 'custom',
+        render: (row) => (
+          <span
+            className={`rounded-full px-2 py-1 text-xs ${getStatusBadge(row.isOverdue)}`}
+          >
+            {row.status || '-'}
+          </span>
+        ),
+      }
     );
 
     return base;
@@ -202,16 +264,25 @@ const AgingReportPage = () => {
 
   return (
     <div className="space-y-6 p-6">
-      <Breadcrumb items={[{ label: 'التقارير' }, { label: 'تقارير محاسبية' }, { label: 'تقرير أعمار الذمم' }]} />
+      <Breadcrumb
+        items={[
+          { label: 'التقارير' },
+          { label: 'تقارير محاسبية' },
+          { label: 'تقرير أعمار الذمم' },
+        ]}
+      />
       <div className="flex items-center justify-between rounded-xl border border-gray-100 bg-white p-6 shadow-sm">
         <div className="flex items-center gap-3">
           <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
             <FileText size={24} />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">تقرير أعمار الذمم</h1>
+            <h1 className="text-2xl font-bold text-gray-900">
+              تقرير أعمار الذمم
+            </h1>
             <p className="mt-1 text-sm text-gray-500">
-              عرض الفواتير المفتوحة والمتبقية حسب عمر الدين وتاريخ الفاتورة وحالة التأخير
+              عرض الفواتير المفتوحة والمتبقية حسب عمر الدين وتاريخ الفاتورة
+              وحالة التأخير
             </p>
           </div>
         </div>
@@ -229,7 +300,9 @@ const AgingReportPage = () => {
       <div className="space-y-4 rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
           <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700">نوع الطرف</label>
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              نوع الطرف
+            </label>
             <div className="flex overflow-hidden rounded-lg border border-gray-200">
               {PARTY_TABS.map((tab) => (
                 <button
@@ -259,9 +332,12 @@ const AgingReportPage = () => {
           <DateInput
             label="حتى تاريخ"
             value={filters.referenceDate || ''}
-            onChange={(event) => handleChange('referenceDate', event.target.value)}
+            onChange={(event) =>
+              handleChange('referenceDate', event.target.value)
+            }
           />
-
+        </div>
+        <AdditionalFilters>
           <SearchableSelect
             label="ترتيب حسب"
             value={filters.sortBy || ''}
@@ -269,29 +345,32 @@ const AgingReportPage = () => {
             placeholder="بدون ترتيب"
             options={SORT_BY_OPTIONS}
           />
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
           {isSupplier ? (
             <>
               <SearchableSelect
                 label="فئة المورد"
                 value={filters.providerClass || ''}
-                onChange={(event) => handleChange('providerClass', event.target.value)}
+                onChange={(event) =>
+                  handleChange('providerClass', event.target.value)
+                }
                 placeholder="كل الفئات"
                 options={providerClassOptions}
               />
               <SearchableSelect
                 label="مستوى الأهمية"
                 value={filters.importanceLevel || ''}
-                onChange={(event) => handleChange('importanceLevel', event.target.value)}
+                onChange={(event) =>
+                  handleChange('importanceLevel', event.target.value)
+                }
                 placeholder="كل المستويات"
                 options={importanceLevelOptions}
               />
               <SearchableSelect
                 label="حالة المورد"
                 value={filters.partyStatus || ''}
-                onChange={(event) => handleChange('partyStatus', event.target.value)}
+                onChange={(event) =>
+                  handleChange('partyStatus', event.target.value)
+                }
                 placeholder="كل الحالات"
                 options={supplierStatusOptions}
               />
@@ -301,14 +380,18 @@ const AgingReportPage = () => {
               <SearchableSelect
                 label="تصنيف العميل"
                 value={filters.category || ''}
-                onChange={(event) => handleChange('category', event.target.value)}
+                onChange={(event) =>
+                  handleChange('category', event.target.value)
+                }
                 placeholder="كل التصنيفات"
                 options={customerCategoryOptions}
               />
               <SearchableSelect
                 label="حالة العميل"
                 value={filters.partyStatus || ''}
-                onChange={(event) => handleChange('partyStatus', event.target.value)}
+                onChange={(event) =>
+                  handleChange('partyStatus', event.target.value)
+                }
                 placeholder="كل الحالات"
                 options={customerStatusOptions}
               />
@@ -322,7 +405,7 @@ const AgingReportPage = () => {
             placeholder="بدون ترتيب"
             options={SORT_ORDER_OPTIONS}
           />
-        </div>
+        </AdditionalFilters>
 
         <div className="flex items-center justify-end">
           <button
@@ -337,13 +420,29 @@ const AgingReportPage = () => {
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <KpiCard label="إجمالي الفواتير" value={formatCurrency(Number(reportData.totalAmount) || 0)} tone="text-gray-900" />
+        <KpiCard
+          label="إجمالي الفواتير"
+          value={formatCurrency(Number(reportData.totalAmount) || 0)}
+          tone="text-gray-900"
+        />
 
-        <KpiCard label="إجمالي المدفوع" value={formatCurrency(Number(reportData.paidAmount) || 0)} tone="text-emerald-700" />
+        <KpiCard
+          label="إجمالي المدفوع"
+          value={formatCurrency(Number(reportData.paidAmount) || 0)}
+          tone="text-emerald-700"
+        />
 
-        <KpiCard label="إجمالي المتأخر" value={formatCurrency(Number(reportData.overdueAmount) || 0)} tone="text-amber-700" />
+        <KpiCard
+          label="إجمالي المتأخر"
+          value={formatCurrency(Number(reportData.overdueAmount) || 0)}
+          tone="text-amber-700"
+        />
 
-        <KpiCard label="إجمالي المتبقي" value={formatCurrency(Number(reportData.totalRemainingAmount) || 0)} tone="text-red-600" />
+        <KpiCard
+          label="إجمالي المتبقي"
+          value={formatCurrency(Number(reportData.totalRemainingAmount) || 0)}
+          tone="text-red-600"
+        />
       </div>
 
       {isLoading ? (
@@ -361,7 +460,12 @@ const AgingReportPage = () => {
 
           <Pagination
             currentPage={Number(filters.pageNumber) || 1}
-            totalPages={Math.max(Math.ceil(totalRows / Math.max(Number(filters.pageSize) || 50, 1)), 1)}
+            totalPages={Math.max(
+              Math.ceil(
+                totalRows / Math.max(Number(filters.pageSize) || 50, 1)
+              ),
+              1
+            )}
             pageSize={Number(filters.pageSize) || 50}
             onPageChange={handlePageChange}
             onPageSizeChange={handlePageSizeChange}

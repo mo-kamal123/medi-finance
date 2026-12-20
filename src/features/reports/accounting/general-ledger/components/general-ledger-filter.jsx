@@ -39,7 +39,12 @@ const GeneralLedgerFilter = ({ filters, setFilters, hiddenFields = {} }) => {
     value: String(policy.customerPolicyID),
     label: String(policy.policyId),
   }));
-  if (filters.customerPolicyId && !policyOptions.some((option) => option.value === String(filters.customerPolicyId))) {
+  if (
+    filters.customerPolicyId &&
+    !policyOptions.some(
+      (option) => option.value === String(filters.customerPolicyId)
+    )
+  ) {
     policyOptions.unshift({
       value: String(filters.customerPolicyId),
       label: String(filters.customerPolicyId),
@@ -165,7 +170,9 @@ const GeneralLedgerFilter = ({ filters, setFilters, hiddenFields = {} }) => {
         key="customerPolicyId"
         label="وثيقة العميل"
         value={filters.customerPolicyId || ''}
-        onChange={(event) => handleChange('customerPolicyId', event.target.value)}
+        onChange={(event) =>
+          handleChange('customerPolicyId', event.target.value)
+        }
         placeholder={policiesLoading ? 'جاري تحميل الوثائق...' : 'كل الوثائق'}
         disabled={policiesLoading}
         options={policyOptions}
@@ -198,6 +205,7 @@ const GeneralLedgerFilter = ({ filters, setFilters, hiddenFields = {} }) => {
 
   return (
     <FilterBar
+      extraLayout="inline"
       primaryFilters={primaryFilters}
       extraFilters={extraFilters}
       onReset={handleReset}

@@ -1,5 +1,6 @@
 import KpiCard from '../../../../../shared/ui/kpi-card';
 import ResetFiltersButton from '../../../../../shared/ui/reset-filters-button';
+import AdditionalFilters from '../../../../../shared/ui/additional-filters';
 import Breadcrumb from '../../../../../shared/ui/breadcrumb';
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -131,8 +132,7 @@ const BankStatementPage = () => {
     const single =
       response.summary ?? (accounts.length === 1 ? accounts[0]?.summary : null);
     return {
-      openingBalance:
-        totals.openingBalance ?? single?.openingBalance ?? 0,
+      openingBalance: totals.openingBalance ?? single?.openingBalance ?? 0,
       totalIncoming: totals.totalIncoming ?? single?.totalIncoming ?? 0,
       totalOutgoing: totals.totalOutgoing ?? single?.totalOutgoing ?? 0,
       closingBalance: totals.closingBalance ?? single?.closingBalance ?? 0,
@@ -203,7 +203,10 @@ const BankStatementPage = () => {
         key: 'runningBalance',
         type: 'custom',
         render: (row) => (
-          <span className={`font-bold ${row.runningBalance > 0 ? 'text-emerald-700' : 'text-red-600'}`} dir="ltr">
+          <span
+            className={`font-bold ${row.runningBalance > 0 ? 'text-emerald-700' : 'text-red-600'}`}
+            dir="ltr"
+          >
             {formatCurrency(row.runningBalance)}
           </span>
         ),
@@ -275,7 +278,13 @@ const BankStatementPage = () => {
 
   return (
     <div className="space-y-6 p-6">
-      <Breadcrumb items={[{ label: 'التقارير' }, { label: 'التقارير البنكية' }, { label: 'كشف حساب بنك' }]} />
+      <Breadcrumb
+        items={[
+          { label: 'التقارير' },
+          { label: 'التقارير البنكية' },
+          { label: 'كشف حساب بنك' },
+        ]}
+      />
       <div className="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-6">
         <div className="flex items-center gap-3">
           <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -302,13 +311,29 @@ const BankStatementPage = () => {
       {summary && (
         <>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
-            <KpiCard label="رصيد افتتاحي" value={formatCurrency(Number(summary.openingBalance) || 0)} tone="text-gray-900" />
+            <KpiCard
+              label="رصيد افتتاحي"
+              value={formatCurrency(Number(summary.openingBalance) || 0)}
+              tone="text-gray-900"
+            />
 
-            <KpiCard label="إجمالي الوارد" value={formatCurrency(Number(summary.totalIncoming) || 0)} tone="text-emerald-700" />
+            <KpiCard
+              label="إجمالي الوارد"
+              value={formatCurrency(Number(summary.totalIncoming) || 0)}
+              tone="text-emerald-700"
+            />
 
-            <KpiCard label="إجمالي الصادر" value={formatCurrency(Number(summary.totalOutgoing) || 0)} tone="text-red-600" />
+            <KpiCard
+              label="إجمالي الصادر"
+              value={formatCurrency(Number(summary.totalOutgoing) || 0)}
+              tone="text-red-600"
+            />
 
-            <KpiCard label="الرصيد الختامي" value={formatCurrency(Number(summary.closingBalance) || 0)} tone="text-primary" />
+            <KpiCard
+              label="الرصيد الختامي"
+              value={formatCurrency(Number(summary.closingBalance) || 0)}
+              tone="text-primary"
+            />
           </div>
 
           {/* <div className="rounded-xl border border-gray-200 bg-white px-5 py-4">
@@ -338,24 +363,13 @@ const BankStatementPage = () => {
 
       <div className="relative space-y-4 rounded-xl border border-gray-200 bg-white p-4">
         <ResetFiltersButton filters={filters} onReset={handleReset} />
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <SearchableSelect
             label="البنك"
             value={filters.bankId || ''}
             onChange={(event) => handleChange('bankId', event.target.value)}
             placeholder="اختر البنك..."
             options={bankOptions}
-          />
-
-          <SearchableSelect
-            label="الحساب البنكي"
-            value={filters.bankAccountId || ''}
-            onChange={(event) =>
-              handleChange('bankAccountId', event.target.value)
-            }
-            placeholder="اختر الحساب البنكي (اختياري)..."
-            options={bankAccountOptions}
-            disabled={!filters.bankId}
           />
 
           <DateInput
@@ -370,8 +384,18 @@ const BankStatementPage = () => {
             onChange={(event) => handleChange('toDate', event.target.value)}
           />
         </div>
-
-        
+        <AdditionalFilters count={filters.bankAccountId ? 1 : 0}>
+          <SearchableSelect
+            label="الحساب البنكي"
+            value={filters.bankAccountId || ''}
+            onChange={(event) =>
+              handleChange('bankAccountId', event.target.value)
+            }
+            placeholder="اختر الحساب البنكي (اختياري)..."
+            options={bankAccountOptions}
+            disabled={!filters.bankId}
+          />
+        </AdditionalFilters>
       </div>
 
       {isLoading ? (

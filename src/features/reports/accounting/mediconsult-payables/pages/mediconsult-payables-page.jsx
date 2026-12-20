@@ -188,7 +188,8 @@ const MediconsultPayablesPage = () => {
         </PageHeading>
       </header>
       <FilterBar
-        gridClassName="xl:grid-cols-8"
+        extraLayout="inline"
+        gridClassName="xl:grid-cols-4"
         activeCount={
           Object.values(draft).filter((value) => value.trim()).length
         }
@@ -220,6 +221,15 @@ const MediconsultPayablesPage = () => {
               {...filterField('SupplierId')}
             />
           </div>,
+        ]}
+        extraCount={
+          Object.entries(draft).filter(
+            ([key, value]) =>
+              !['FromDate', 'ToDate', 'SupplierId'].includes(key) &&
+              value?.trim()
+          ).length
+        }
+        extraFilters={[
           <SearchableSelect
             key="status"
             label="حالة الدفع"

@@ -15,14 +15,21 @@ const SummaryCard = ({ label, count, amount, countTone, amountTone, icon }) => (
     value={formatNumber(count)}
     tone={countTone}
     icon={icon}
-    secondary={<span dir="ltr" className={amountTone}>{formatCurrency(amount)}</span>}
+    secondary={
+      <span dir="ltr" className={amountTone}>
+        {formatCurrency(amount)}
+      </span>
+    }
   />
 );
 
-const ChequesSummarySection = ({ bankId }) => {
+const ChequesSummarySection = ({ bankId, fromDate, toDate }) => {
   const { handleExport, isExporting } = useBankChequesSummaryExport();
 
-  const queryParams = useMemo(() => ({ bankId }), [bankId]);
+  const queryParams = useMemo(
+    () => ({ bankId, fromDate, toDate }),
+    [bankId, fromDate, toDate]
+  );
 
   const { data: summary, isLoading } = useBankChequesSummary(queryParams);
 

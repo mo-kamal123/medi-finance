@@ -47,6 +47,9 @@ const ReportPage = ({
       activeReport.fields.includes('filterByCostCenter')
         ? { filterByCostCenter: Boolean(value) }
         : {}),
+      ...Object.fromEntries(
+        (report.resetOnChange?.[field] ?? []).map((key) => [key, ''])
+      ),
     }));
     if (field === report.modeField) setApplied(null);
   };
@@ -60,6 +63,7 @@ const ReportPage = ({
     applied?.pageNumber ?? 1,
     applied?.pageSize ?? 25
   );
+  const appliedReport = applied ? resolveReport(report, applied) : null;
   const submit = (event) => {
     event.preventDefault();
     const message = validateReportFilters(report, filters);
@@ -76,43 +80,56 @@ const ReportPage = ({
       <Breadcrumb
         items={[
           { label: 'التقارير' },
-          { label: 'الحسابات العامة' },
+          { label: report.groupTitle ?? 'الحسابات العامة' },
           { label: report.title },
         ]}
       />
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-gray-200 bg-white p-6">
         <BookOpen className="text-primary" size={24} />
         <h1 className="text-2xl font-bold text-gray-900">{report.title}</h1>
-        {onExport && (
-          <button
-            type="button"
-            className={`${buttonClass} ms-auto flex items-center gap-2`}
-            disabled={!applied || isFetching || isExporting || Boolean(error)}
-            onClick={() => onExport(buildReportRequest(report, applied).params)}
-          >
-            <Download size={16} />
-            {isExporting ? 'جاري التصدير...' : 'تصدير Excel'}
-          </button>
+        {(report.modes || onExport) && (
+          <div className="ms-auto flex w-full flex-wrap items-end gap-3 sm:w-auto">
+            {report.modes && (
+              <div className="w-full sm:w-72">
+                <SearchableSelect
+                  label={report.modeLabel ?? 'نوع العرض'}
+                  value={filters[report.modeField] ?? report.defaultMode}
+                  options={report.modes}
+                  onChange={(event) =>
+                    changeFilter(report.modeField, event.target.value)
+                  }
+                />
+              </div>
+            )}
+            {onExport && (
+              <button
+                type="button"
+                className={`${buttonClass} flex items-center gap-2`}
+                disabled={
+                  !applied || isFetching || isExporting || Boolean(error)
+                }
+                onClick={() =>
+                  onExport(buildReportRequest(report, applied).params)
+                }
+              >
+                <Download size={16} />
+                {isExporting ? 'جاري التصدير...' : 'تصدير Excel'}
+              </button>
+            )}
+          </div>
         )}
       </div>
+      {report.description && (
+        <p className="text-sm text-gray-600">{report.description}</p>
+      )}
       <form
         onSubmit={submit}
         className="space-y-4 rounded-xl border border-gray-200 bg-white p-5"
       >
-        {report.modes && (
-          <div className="max-w-md">
-            <SearchableSelect
-              label="نوع العرض"
-              value={filters[report.modeField] ?? report.defaultMode}
-              options={report.modes}
-              onChange={(event) =>
-                changeFilter(report.modeField, event.target.value)
-              }
-            />
-          </div>
-        )}
         {FiltersComponent ? (
           <FiltersComponent
+            report={activeReport}
+            onChange={changeFilter}
             filters={filters}
             setFilters={(update) =>
               setFilters((previous) => ({
@@ -187,7 +204,7 @@ const ReportPage = ({
           حدد الفلاتر ثم اضغط عرض التقرير
         </p>
       )}
-      {report.paginated && applied && data && !error && (
+      {appliedReport?.paginated && applied && data && !error && (
         <div className="flex items-center justify-center gap-4">
           <button
             type="button"

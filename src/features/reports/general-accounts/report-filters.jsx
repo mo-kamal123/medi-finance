@@ -1,4 +1,5 @@
 import DateInput from '../../../shared/ui/date-input';
+import AdditionalFilters from '../../../shared/ui/additional-filters';
 import FormInput from '../../../shared/ui/input';
 import SearchableSelect from '../../../shared/ui/searchable-select';
 import AccountSearchSelect from '../../transactions/entries/components/account-search-select';
@@ -13,6 +14,7 @@ import {
   reportBooleanFields,
   reportFieldLabels,
   reportNumberFields,
+  reportDecimalFields,
 } from './report-catalog';
 
 const PeriodFilter = (props) => {
@@ -54,15 +56,40 @@ const StatusFilter = (props) => {
   );
 };
 
-const ReportFilters = ({ report, filters, onChange }) => (
-  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-    {report.fields.map((field) => {
+const ReportFilters = ({ report, filters, onChange, renderField }) => {
+  const mainFields = report.primaryFields ?? [
+    'accountId',
+    'cashAccountId',
+    'financialPeriodId',
+    'date',
+    'fromDate',
+    'toDate',
+  ];
+  const primaryFields = report.fields.filter(
+    (field) => mainFields.includes(field) || report.required?.includes(field)
+  );
+  const additionalFields = report.fields.filter(
+    (field) => !mainFields.includes(field) && !report.required?.includes(field)
+  );
+  const renderFields = (fields) =>
+    fields.map((field) => {
       const label = `${reportFieldLabels[field]}${report.required?.includes(field) ? ' *' : ''}`;
       const props = {
         label,
         value: filters[field] ?? '',
         onChange: (event) => onChange(field, event.target.value),
       };
+      const customField = renderField?.(field, props);
+      if (customField) return <div key={field}>{customField}</div>;
+      if (report.fieldOptions?.[field])
+        return (
+          <SearchableSelect
+            key={field}
+            {...props}
+            options={report.fieldOptions[field]}
+            placeholder="الكل"
+          />
+        );
       if (
         field === 'accountId' ||
         field === 'cashAccountId' ||
@@ -114,11 +141,23 @@ const ReportFilters = ({ report, filters, onChange }) => (
           {...props}
           {...(reportNumberFields.includes(field)
             ? { type: 'number', min: 1, step: 1 }
-            : {})}
+            : reportDecimalFields.includes(field)
+              ? { type: 'number', min: 0, step: 'any' }
+              : {})}
         />
       );
-    })}
-  </div>
-);
+    });
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {renderFields(primaryFields)}
+      </div>
+      {additionalFields.length > 0 && (
+        <AdditionalFilters>{renderFields(additionalFields)}</AdditionalFilters>
+      )}
+    </div>
+  );
+};
 
 export default ReportFilters;

@@ -5,15 +5,52 @@ import {
   deleteCheque,
   updateChequeStatus,
   uploadChequeAttachment,
+  voidCheque,
 } from '../api/cheques.api';
 import { chequesKeys } from './cheques.keys';
 import { getErrorMessage, toast } from '../../../../shared/lib/toast';
 import { getChequeErrorMessage } from '../utils/cheque-payload';
 
 const invalidateInvoiceBalances = (queryClient) => {
-  for (const queryKey of [['cheques', 'eligible-invoices'], ['invoices'], ['batches']]) {
+  for (const queryKey of [
+    ['cheques', 'eligible-invoices'],
+    ['invoices'],
+    ['batches'],
+  ]) {
     queryClient.invalidateQueries({ queryKey });
   }
+};
+
+export const useVoidCheque = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: voidCheque,
+    retry: false,
+    onSuccess: async () => {
+      const keys = [
+        chequesKeys.all,
+        ['invoices'],
+        ['batches'],
+        ['banks'],
+        ['general-account-report'],
+        ['bank-cheques-report'],
+        ['bank-cheques-summary'],
+        ['outstanding-cheques'],
+        ['bank-statement'],
+        ['bank-balances'],
+        ['bank-transactions-report'],
+        ['general-ledger'],
+        ['trial-balance'],
+        ['journalEntries'],
+        ['journalEntry'],
+      ];
+      await Promise.all(
+        keys.map((queryKey) => queryClient.invalidateQueries({ queryKey }))
+      );
+      toast.success('تم إلغاء الشيك بنجاح');
+    },
+    onError: (error) => toast.error(getErrorMessage(error, 'تعذر إلغاء الشيك')),
+  });
 };
 
 export const useUploadChequeAttachment = () => {

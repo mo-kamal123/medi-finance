@@ -38,6 +38,14 @@ export const reportBooleanFields = [
   'isPosted',
   'isReversed',
   'activeOnly',
+  'isActive',
+];
+export const reportDecimalFields = [
+  'minAmount',
+  'maxAmount',
+  'minRemainingAmount',
+  'maxRemainingAmount',
+  'availableAmount',
 ];
 export const reportNumberFields = [
   'accountId',
@@ -52,6 +60,11 @@ export const reportNumberFields = [
   'customerPolicyId',
   'supplierId',
   'currencyId',
+  'bankId',
+  'bankAccountId',
+  'invoiceId',
+  'taxId',
+  'governorateId',
 ];
 
 // One navigation entry per report. Related views are filters within that report.
@@ -63,6 +76,8 @@ export const generalAccountReports = [
     existing: true,
     endpoint: '/reports/trial-balance',
     fields: detailedBalance,
+    primaryFields: ['financialPeriodId', 'fromDate', 'toDate'],
+    modeLabel: 'نوع الميزان',
     modeField: 'viewMode',
     defaultMode: 'Summary',
     modes: [
@@ -111,6 +126,7 @@ export const generalAccountReports = [
     resource: 'Journal',
     endpoint: '/journal-entries',
     fields: journal,
+    primaryFields: ['fromDate', 'toDate', 'date', 'financialPeriodId'],
     paginated: true,
     modeField: 'viewMode',
     defaultMode: 'General',
@@ -147,6 +163,7 @@ export const generalAccountReports = [
     resource: 'GeneralLedger',
     endpoint: '/reports/cost-centers/{costCenterId}/ledger',
     fields: ['costCenterId', 'financialPeriodId', ...dates],
+    primaryFields: ['costCenterId', 'financialPeriodId'],
     required: ['costCenterId'],
     modeField: 'reportType',
     defaultMode: 'Ledger',
@@ -171,10 +188,12 @@ export const generalAccountReports = [
     resource: 'GeneralLedger',
     endpoint: '/opening-balances/report',
     fields: ['financialPeriodId', 'accountId', 'isPosted', 'isReversed'],
+    primaryFields: ['financialPeriodId', 'accountId'],
   },
   {
     id: 'closing-report',
     title: 'تقارير الإقفال',
+    primaryFields: ['financialPeriodId'],
     resource: 'TrialBalance',
     endpoint: '/reports/trial-balance/closing-report',
     fields: [
@@ -222,6 +241,7 @@ export const generalAccountReports = [
     endpoint: '/reports/cash-flow',
     resource: 'BankCashFlow',
     fields: ['cashAccountId', 'financialPeriodId', ...dates],
+    primaryFields: ['financialPeriodId', ...dates],
   },
   {
     id: 'equity-changes',
@@ -229,6 +249,7 @@ export const generalAccountReports = [
     endpoint: '/reports/equity-changes',
     resource: 'BalanceSheet',
     fields: ['financialPeriodId', ...dates],
+    primaryFields: ['financialPeriodId'],
     required: ['financialPeriodId'],
   },
   {
@@ -288,6 +309,32 @@ export const reportFieldLabels = {
   customerPolicyId: 'وثيقة العميل',
   supplierId: 'المورد',
   currencyId: 'العملة',
+  asOfDate: 'حتى تاريخ',
+  bankId: 'البنك',
+  bankAccountId: 'الحساب البنكي',
+  invoiceId: 'رقم الفاتورة الداخلي',
+  supplierName: 'اسم المورد',
+  referenceDate: 'حتى تاريخ',
+  dueThroughDate: 'الاستحقاق حتى تاريخ',
+  minRemainingAmount: 'أقل مبلغ متبقٍ',
+  maxRemainingAmount: 'أعلى مبلغ متبقٍ',
+  availableAmount: 'المبلغ المتاح للسداد',
+  minAmount: 'أقل مبلغ',
+  maxAmount: 'أعلى مبلغ',
+  taxId: 'الضريبة',
+  taxType: 'نوع الضريبة',
+  search: 'بحث باسم المورد',
+  searchTerm: 'بحث',
+  isActive: 'نشط',
+  category: 'التصنيف',
+  providerClass: 'فئة المورد',
+  importanceLevel: 'مستوى الأهمية',
+  partyStatus: 'حالة المورد',
+  governorateId: 'المحافظة',
+  governorate: 'المحافظة',
+  sortBy: 'ترتيب حسب',
+  sortOrder: 'اتجاه الترتيب',
+  transferType: 'نوع التحويل',
 };
 
 export const resolveReport = (report, filters = {}) => {
@@ -330,8 +377,6 @@ export const getInitialReportFilters = (
     ...(report.modes ?? []).flatMap((mode) => mode.fields ?? []),
   ];
   return {
-    pageNumber: 1,
-    pageSize: 25,
     ...report.defaults,
     ...(fields.includes('date')
       ? {
@@ -339,6 +384,8 @@ export const getInitialReportFilters = (
         }
       : {}),
     ...overrides,
+    pageNumber: Math.max(1, Math.trunc(Number(overrides.pageNumber)) || 1),
+    pageSize: Math.max(1, Math.trunc(Number(overrides.pageSize)) || 25),
   };
 };
 
@@ -364,6 +411,30 @@ export const validateReportFilters = (report, filters) => {
     ) {
       return `قيمة ${reportFieldLabels[field]} غير صحيحة`;
     }
+  }
+  for (const field of fields.filter((field) =>
+    reportDecimalFields.includes(field)
+  )) {
+    if (
+      filters[field] !== '' &&
+      filters[field] != null &&
+      (!Number.isFinite(Number(filters[field])) || Number(filters[field]) < 0)
+    )
+      return `قيمة ${reportFieldLabels[field]} غير صحيحة`;
+  }
+  for (const [minimum, maximum] of [
+    ['minAmount', 'maxAmount'],
+    ['minRemainingAmount', 'maxRemainingAmount'],
+  ]) {
+    if (
+      fields.includes(minimum) &&
+      filters[minimum] !== '' &&
+      filters[minimum] != null &&
+      filters[maximum] !== '' &&
+      filters[maximum] != null &&
+      Number(filters[minimum]) > Number(filters[maximum])
+    )
+      return 'يجب ألا يتجاوز الحد الأدنى للمبلغ الحد الأعلى';
   }
   for (const field of fields.filter((field) =>
     reportBooleanFields.includes(field)
@@ -412,19 +483,26 @@ export const buildReportRequest = (report, filters = {}) => {
     if (url.includes(`{${field}}`))
       url = url.replace(`{${field}}`, encodeURIComponent(value));
     else
-      params[active.paramNames?.[field] ?? field] = reportNumberFields.includes(
-        field
-      )
-        ? Number(value)
-        : reportBooleanFields.includes(field)
-          ? value === true || value === 'true'
-          : value;
+      params[active.paramNames?.[field] ?? field] =
+        reportNumberFields.includes(field) ||
+        reportDecimalFields.includes(field)
+          ? Number(value)
+          : reportBooleanFields.includes(field)
+            ? value === true || value === 'true'
+            : value;
   }
   if (active.modeField === 'viewMode' && active.modeValue !== '')
     params.viewMode = active.modeValue;
   if (active.paginated) {
-    params.pageNumber = Number(filters.pageNumber) || 1;
-    params.pageSize = Number(filters.pageSize) || 25;
+    params[active.paramNames?.pageNumber ?? 'pageNumber'] = Math.max(
+      1,
+      Math.trunc(Number(filters.pageNumber)) || 1
+    );
+    params[active.paramNames?.pageSize ?? 'pageSize'] = Math.max(
+      1,
+      Math.trunc(Number(filters.pageSize)) || 25
+    );
   }
+  Object.assign(params, active.fixedParams);
   return { url, params };
 };
