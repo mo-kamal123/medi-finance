@@ -216,6 +216,7 @@ export const generalAccountReports = [
       {
         value: 'History',
         label: 'الإقفالات المنفذة وسجل إعادة الفتح',
+        required: [],
         endpoint: '/financial-closings',
         fields: ['financialPeriodId', 'activeOnly'],
       },

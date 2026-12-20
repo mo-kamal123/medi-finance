@@ -5,9 +5,14 @@ import {
 import { supplierReports } from '../reports/suppliers/report-catalog.js';
 import { additionalBankReports } from '../reports/banking/report-catalog.js';
 
+// Reuse the existing closing report's view permission until the backend exposes
+// a dedicated resource. A dedicated permission, including a denial, takes priority.
+const resourceFallbacks = new Map([['FinancialClosings', 'TrialBalance']]);
+
 const routeResources = new Map([
   ['accounts-tree', 'ChartOfAccounts'],
   ['cost-tree', 'CostCenters'],
+  ['financial-closings', 'FinancialClosings'],
   ['link', 'AccountCostCenterLink'],
   ['invoices', 'Invoices'],
   ['customers-invoices', 'Invoices'],
@@ -56,9 +61,14 @@ export const canViewRoute = (permissions, pathname) => {
   const section = pathname.replace(/^\/+/, '').split('/')[0].toLowerCase();
   const resource = routeResources.get(section);
   const resources = Array.isArray(resource) ? resource : [resource];
-  return resources.some((item) =>
-    Boolean(item && permissions?.[item]?.View === true)
-  );
+  return resources.some((item) => {
+    if (!item) return false;
+    if (Object.hasOwn(permissions ?? {}, item)) {
+      return permissions[item]?.View === true;
+    }
+    const fallback = resourceFallbacks.get(item);
+    return Boolean(fallback && permissions?.[fallback]?.View === true);
+  });
 };
 
 export const filterNavigation = (items, permissions) =>

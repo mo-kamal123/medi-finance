@@ -29,6 +29,7 @@ export const links = [
       sub: [
         { name: 'شجرة الحسابات', link: '/accounts-tree', icon: FolderTree },
         { name: 'شجرة التكاليف', link: '/cost-tree', icon: FolderTree },
+        { name: 'الإقفالات المالية', link: '/financial-closings', icon: FileCheck },
         // { name: 'ربط حساب بمركز تكلفة', link: '/link', icon: Link2 },
       ],
     },

@@ -7,6 +7,7 @@ const displayValue = (value, field) => {
   if (typeof value === 'boolean') return value ? 'نعم' : 'لا';
   if (
     typeof value === 'number' &&
+    !/(id|number|count)$/i.test(field) &&
     /debit|credit|balance|amount|total|cash|income|profit|capital|equity|earnings|dividends|reserves/i.test(
       field
     )
