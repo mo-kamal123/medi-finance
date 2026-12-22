@@ -1,3 +1,8 @@
+import {
+  buildDetailedChildrenParams,
+  normalizeDetailedNodes,
+  unwrapDetailedNodes,
+} from '../utils/detailed-trial-balance.js';
 import { axiosInstance } from '../../../../../app/api/axiosInstance';
 import {
   buildTrialBalanceParams,
@@ -47,4 +52,17 @@ export const getTrialBalanceExportExcel = async (params = {}) => {
     }
   );
   return data;
+};
+
+export const getDetailedTrialBalanceChildren = async (node, params = {}) => {
+  const { data } = await axiosInstance.get(
+    '/reports/trial-balance/detailed/children',
+    {
+      params: buildDetailedChildrenParams(
+        node,
+        buildTrialBalanceParams(params)
+      ),
+    }
+  );
+  return normalizeDetailedNodes(unwrapDetailedNodes(data), node);
 };

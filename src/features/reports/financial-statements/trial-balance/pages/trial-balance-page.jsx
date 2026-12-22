@@ -20,17 +20,20 @@ import FormInput from '../../../../../shared/ui/input';
 import ResetFiltersButton from '../../../../../shared/ui/reset-filters-button';
 import { formatCurrency } from '../../../../../shared/utils/report-formatters';
 import { useTrialBalanceRoots } from '../hooks/trial-balance.queries';
-import { getTrialBalanceChildren } from '../api/trial-balance.api';
+import {
+  getTrialBalanceChildren,
+  getDetailedTrialBalanceChildren,
+} from '../api/trial-balance.api';
+import {
+  normalizeDetailedNodes,
+  trialBalanceNodeKey,
+} from '../utils/detailed-trial-balance.js';
 import { useTrialBalanceExport } from '../hooks/use-trial-balance-export';
 import {
   hasLevelFilters,
   buildLevelTree,
 } from '../utils/trial-balance-filters.js';
 import { toast } from '../../../../../shared/lib/toast';
-
-const report = generalAccountReports.find(
-  (item) => item.id === 'trial-balance'
-);
 
 const amountColumns = [
   {
@@ -91,7 +94,7 @@ const attachChildren = (nodes, cache) =>
   nodes.map((node) => ({
     ...node,
     children: attachChildren(
-      cache[node.accountID] ?? node.children ?? [],
+      cache[trialBalanceNodeKey(node)] ?? node.children ?? [],
       cache
     ),
   }));
@@ -103,7 +106,7 @@ const TrialBalanceRow = ({
   loadingNodes,
   onToggle,
 }) => {
-  const id = node.accountID;
+  const id = trialBalanceNodeKey(node);
   const isExpanded = expandedNodes[id];
   const isLoading = loadingNodes[id];
   const hasChildren = node.hasChildren || Boolean(node.children?.length);
@@ -169,11 +172,22 @@ const TrialBalanceRow = ({
           </td>
         ))}
       </tr>
+      {hasChildren && isExpanded && children.length === 0 && !isLoading && (
+        <tr className="border-b border-gray-100 bg-gray-50/30">
+          <td
+            colSpan={amountColumns.length + 1}
+            className="px-4 py-3 text-sm text-gray-500"
+            style={{ paddingRight: `${(level + 1) * 28 + 12}px` }}
+          >
+            لا توجد بيانات فرعية لعرضها
+          </td>
+        </tr>
+      )}
       {hasChildren && isExpanded && children.length > 0 && (
         <>
           {children.map((child) => (
             <TrialBalanceRow
-              key={child.accountID}
+              key={trialBalanceNodeKey(child)}
               node={child}
               level={level + 1}
               expandedNodes={expandedNodes}
@@ -187,7 +201,11 @@ const TrialBalanceRow = ({
   );
 };
 
-const TrialBalanceReport = ({ searchParams }) => {
+const TrialBalanceReport = ({ searchParams, detailed }) => {
+  const report = generalAccountReports.find(
+    (item) =>
+      item.id === (detailed ? 'detailed-trial-balance' : 'trial-balance')
+  );
   const [filters, setFilters] = useState(() => ({
     ...initialFilters,
     ...getInitialReportFilters(
@@ -235,22 +253,26 @@ const TrialBalanceReport = ({ searchParams }) => {
     setFilters(nextFilters);
   };
 
-  const treeData = useMemo(
-    () =>
-      isLevelFiltered
-        ? buildLevelTree(roots)
-        : attachChildren(roots, childrenCache),
-    [roots, childrenCache, isLevelFiltered]
-  );
+  const treeData = useMemo(() => {
+    const accounts = isLevelFiltered ? buildLevelTree(roots) : roots;
+    if (detailed) {
+      return attachChildren(normalizeDetailedNodes(accounts), childrenCache);
+    }
+    return isLevelFiltered ? accounts : attachChildren(accounts, childrenCache);
+  }, [roots, childrenCache, isLevelFiltered, detailed]);
 
   const handleToggle = useCallback(
     async (node) => {
-      const id = node.accountID;
+      const id = trialBalanceNodeKey(node);
       if (expandedNodes[id]) {
         setExpandedNodes((prev) => ({ ...prev, [id]: false }));
         return;
       }
-      if (isLevelFiltered || childrenCache[id] || node.children?.length) {
+      if (
+        (!detailed && isLevelFiltered) ||
+        childrenCache[id] ||
+        node.children?.length
+      ) {
         setExpandedNodes((prev) => ({ ...prev, [id]: true }));
         return;
       }
@@ -261,14 +283,19 @@ const TrialBalanceReport = ({ searchParams }) => {
       const filterVersion = filterVersionRef.current;
       setLoadingNodes((prev) => ({ ...prev, [id]: true }));
       try {
-        const data = await getTrialBalanceChildren(id, requestParams);
+        const data = detailed
+          ? await getDetailedTrialBalanceChildren(node, requestParams)
+          : await getTrialBalanceChildren(node.accountID, requestParams);
         if (filterVersion !== filterVersionRef.current) return;
         setChildrenCache((prev) => ({ ...prev, [id]: data }));
         setExpandedNodes((prev) => ({ ...prev, [id]: true }));
       } catch (error) {
         if (filterVersion === filterVersionRef.current)
           toast.error(
-            error.response?.data?.message || 'تعذر تحميل الحسابات الفرعية'
+            error.response?.data?.message ||
+              (detailed
+                ? 'تعذر تحميل تفاصيل الحساب أو العميل'
+                : 'تعذر تحميل الحسابات الفرعية')
           );
       } finally {
         if (filterVersion === filterVersionRef.current) {
@@ -277,7 +304,7 @@ const TrialBalanceReport = ({ searchParams }) => {
         }
       }
     },
-    [expandedNodes, requestParams, isLevelFiltered, childrenCache]
+    [expandedNodes, requestParams, isLevelFiltered, childrenCache, detailed]
   );
 
   return (
@@ -286,7 +313,7 @@ const TrialBalanceReport = ({ searchParams }) => {
         items={[
           { label: 'التقارير' },
           { label: 'الحسابات العامة' },
-          { label: 'ميزان المراجعة' },
+          { label: report.title },
         ]}
       />
       {/* Header */}
@@ -308,10 +335,11 @@ const TrialBalanceReport = ({ searchParams }) => {
             </svg>
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">ميزان المراجعة</h1>
+            <h1 className="text-2xl font-bold text-gray-900">{report.title}</h1>
             <p className="mt-1 text-sm text-gray-600">
-              عرض أرصدة الحسابات خلال الفترة مع إجمالي المدين والدائن والرصيد
-              الختامي
+              {detailed
+                ? 'عرض أرصدة الحسابات وتفاصيل العملاء خلال الفترة'
+                : 'عرض أرصدة الحسابات خلال الفترة مع إجمالي المدين والدائن والرصيد الختامي'}
             </p>
           </div>
         </div>
@@ -370,12 +398,12 @@ const TrialBalanceReport = ({ searchParams }) => {
         {isLoading ? (
           <div className="flex items-center justify-center py-16 text-gray-400">
             <RefreshCw size={24} className="animate-spin ml-2" />
-            جاري تحميل ميزان المراجعة...
+            جاري تحميل {report.title}...
           </div>
         ) : error ? (
           <div role="alert" className="space-y-3 p-8 text-center text-red-700">
             <p>
-              {error.response?.data?.message || 'تعذر تحميل ميزان المراجعة'}
+              {error.response?.data?.message || `تعذر تحميل ${report.title}`}
             </p>
             <button
               type="button"
@@ -410,7 +438,7 @@ const TrialBalanceReport = ({ searchParams }) => {
               <tbody>
                 {treeData.map((root) => (
                   <TrialBalanceRow
-                    key={root.accountID}
+                    key={trialBalanceNodeKey(root)}
                     node={root}
                     level={0}
                     expandedNodes={expandedNodes}
@@ -445,12 +473,13 @@ const TrialBalanceReport = ({ searchParams }) => {
   );
 };
 
-const TrialBalancePage = () => {
+const TrialBalancePage = ({ detailed = false }) => {
   const [searchParams] = useSearchParams();
   return (
     <TrialBalanceReport
       key={searchParams.toString()}
       searchParams={searchParams}
+      detailed={detailed}
     />
   );
 };

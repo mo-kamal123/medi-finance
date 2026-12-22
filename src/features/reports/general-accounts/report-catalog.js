@@ -93,6 +93,22 @@ export const generalAccountReports = [
     },
   },
   {
+    id: 'detailed-trial-balance',
+    title: 'ميزان المراجعة التفصيلي',
+    resource: 'TrialBalance',
+    existing: true,
+    endpoint: '/reports/trial-balance',
+    fields: detailedBalance,
+    primaryFields: ['financialPeriodId', 'fromDate', 'toDate'],
+    fixedParams: { viewMode: 'Detailed' },
+    defaults: {
+      postedOnly: true,
+      includeHeaderAccounts: true,
+      includeOpeningBalance: true,
+      showAccountsWithoutTransactions: true,
+    },
+  },
+  {
     id: 'general-ledger',
     title: 'الأستاذ العام',
     resource: 'GeneralLedger',
@@ -264,7 +280,6 @@ export const generalAccountReports = [
 
 // Old bookmarks open the corresponding view inside its parent report.
 export const reportRouteAliases = [
-  { id: 'detailed-trial-balance', reportId: 'trial-balance', mode: 'Detailed' },
   { id: 'account-balances', reportId: 'trial-balance', mode: 'Balances' },
   {
     id: 'ledger-account-statement',
