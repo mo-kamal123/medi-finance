@@ -3,7 +3,7 @@ import { axiosInstance } from '../../../../../app/api/axiosInstance';
 export const getGeneralLedger = async (filters) => {
   const cleanedParams = Object.fromEntries(
     Object.entries(filters || {}).filter(
-      ([_, value]) => value !== '' && value !== null && value !== undefined
+      ([, value]) => value !== '' && value !== null && value !== undefined
     )
   );
 
@@ -11,13 +11,16 @@ export const getGeneralLedger = async (filters) => {
     params: cleanedParams,
   });
 
+  if (data?.success === false)
+    throw new Error(data.message || 'تعذر تحميل دفتر الأستاذ العام');
+
   return data;
 };
 
 export const getGeneralLedgerExportExcel = async (filters) => {
   const cleanedParams = Object.fromEntries(
     Object.entries(filters || {}).filter(
-      ([_, value]) => value !== '' && value !== null && value !== undefined
+      ([, value]) => value !== '' && value !== null && value !== undefined
     )
   );
 

@@ -31,9 +31,10 @@ export const buildGeneralLedgerQueryParams = (filters = {}) => {
       ? Number(filters.costCenterId)
       : undefined,
     customerId: filters.customerId ? Number(filters.customerId) : undefined,
-    customerPolicyId: filters.customerId && filters.customerPolicyId
-      ? Number(filters.customerPolicyId)
-      : undefined,
+    customerPolicyId:
+      filters.customerId && filters.customerPolicyId
+        ? Number(filters.customerPolicyId)
+        : undefined,
     supplierId: filters.supplierId ? Number(filters.supplierId) : undefined,
     currencyId: filters.currencyId ? Number(filters.currencyId) : undefined,
     partyType: cleanValue(filters.partyType),
@@ -50,7 +51,38 @@ export const countActiveGeneralLedgerFilters = (
   { exclude = [] } = {}
 ) => {
   return Object.entries(filters).filter(([key, value]) => {
+    if (key === 'viewMode') return false;
     if (exclude.includes(key)) return false;
     return value !== '' && value !== null && value !== undefined;
   }).length;
+};
+
+// Keep the account information on each movement when responses group their
+// entries under account sections instead of returning the original flat list.
+export const getGeneralLedgerEntries = (response) => {
+  const collect = (value, account = {}) => {
+    if (!value || typeof value !== 'object') return [];
+    if (Array.isArray(value))
+      return value.flatMap((item) => collect(item, account));
+    if (value.data != null) return collect(value.data, account);
+    for (const key of [
+      'entries',
+      'transactions',
+      'items',
+      'results',
+      'accounts',
+    ]) {
+      if (Array.isArray(value[key])) {
+        const { [key]: children, ...metadata } = value;
+        return collect(children, { ...account, ...metadata });
+      }
+    }
+    const row = { ...account, ...value };
+    if (row.accountID == null && row.accountId == null && row.AccountID == null)
+      return [];
+    return [
+      { ...row, accountID: row.accountID ?? row.accountId ?? row.AccountID },
+    ];
+  };
+  return collect(response);
 };

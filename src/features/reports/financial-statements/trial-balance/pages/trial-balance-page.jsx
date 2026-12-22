@@ -8,7 +8,6 @@ import {
   Download,
 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
-import SearchableSelect from '../../../../../shared/ui/searchable-select';
 import ReportFilters from '../../../general-accounts/report-filters';
 import {
   generalAccountReports,
@@ -32,6 +31,53 @@ import { toast } from '../../../../../shared/lib/toast';
 const report = generalAccountReports.find(
   (item) => item.id === 'trial-balance'
 );
+
+const amountColumns = [
+  {
+    key: 'openingDebit',
+    label: 'رصيد مدين أول المدة',
+    tone: 'text-emerald-700',
+    totalKey: 'totalOpeningDebit',
+  },
+  {
+    key: 'openingCredit',
+    label: 'رصيد دائن أول المدة',
+    tone: 'text-red-700',
+    totalKey: 'totalOpeningCredit',
+  },
+  {
+    key: 'periodDebit',
+    label: 'مدين',
+    tone: 'text-emerald-700',
+    totalKey: 'totalPeriodDebit',
+  },
+  {
+    key: 'periodCredit',
+    label: 'دائن',
+    tone: 'text-red-700',
+    totalKey: 'totalPeriodCredit',
+  },
+  {
+    key: 'balance',
+    label: 'الرصيد',
+    tone: 'text-gray-900',
+    totalKey: 'totalBalance',
+  },
+  {
+    key: 'closingDebit',
+    label: 'رصيد نهائي مدين',
+    tone: 'text-emerald-700',
+    totalKey: 'totalClosingDebit',
+  },
+  {
+    key: 'closingCredit',
+    label: 'رصيد نهائي دائن',
+    tone: 'text-red-700',
+    totalKey: 'totalClosingCredit',
+  },
+];
+
+const displayAmount = (value) => (value == null ? '—' : formatCurrency(value));
 
 const initialFilters = {
   fromDate: '',
@@ -113,18 +159,15 @@ const TrialBalanceRow = ({
             </span>
           </div>
         </td>
-        <td
-          className="px-4 py-3.5 text-sm font-semibold text-emerald-700 text-left whitespace-nowrap"
-          dir="ltr"
-        >
-          {node.aggregatedDebit ? formatCurrency(node.aggregatedDebit) : '-'}
-        </td>
-        <td
-          className="px-4 py-3.5 text-sm font-semibold text-red-700 text-left whitespace-nowrap"
-          dir="ltr"
-        >
-          {node.aggregatedCredit ? formatCurrency(node.aggregatedCredit) : '-'}
-        </td>
+        {amountColumns.map((column) => (
+          <td
+            key={column.key}
+            className={`px-4 py-3.5 text-sm font-semibold text-left whitespace-nowrap ${column.tone}`}
+            dir="ltr"
+          >
+            {displayAmount(node[column.key])}
+          </td>
+        ))}
       </tr>
       {hasChildren && isExpanded && children.length > 0 && (
         <>
@@ -166,13 +209,10 @@ const TrialBalanceReport = ({ searchParams }) => {
   const { handleExport, isExporting } = useTrialBalanceExport();
 
   const roots = useMemo(() => rootsResponse?.accounts ?? [], [rootsResponse]);
-  const totalAggregatedDebit = useMemo(
-    () => Number(rootsResponse?.totalAggregatedDebit) || 0,
-    [rootsResponse]
-  );
-  const totalAggregatedCredit = useMemo(
-    () => Number(rootsResponse?.totalAggregatedCredit) || 0,
-    [rootsResponse]
+  // Only show totals supplied for these exact fields. Aggregated movement
+  // totals have different semantics and must not replace period amounts.
+  const hasTotals = amountColumns.some(
+    ({ totalKey }) => rootsResponse?.[totalKey] != null
   );
 
   const [expandedNodes, setExpandedNodes] = useState({});
@@ -276,16 +316,6 @@ const TrialBalanceReport = ({ searchParams }) => {
           </div>
         </div>
         <div className="flex flex-wrap items-end gap-3">
-          <div className="w-64">
-            <SearchableSelect
-              label="نوع الميزان"
-              value={filters.viewMode}
-              options={report.modes}
-              onChange={(event) =>
-                updateFilters({ ...filters, viewMode: event.target.value })
-              }
-            />
-          </div>
           <button
             type="button"
             onClick={() => handleExport(requestParams)}
@@ -361,14 +391,20 @@ const TrialBalanceReport = ({ searchParams }) => {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full text-sm">
+            <table className="min-w-full text-sm" dir="rtl">
               <thead>
                 <tr className="bg-gradient-to-r from-primary to-primary/90 text-white">
                   <th className="px-4 py-3.5 text-right font-semibold">
                     الحساب
                   </th>
-                  <th className="px-4 py-3.5 text-left font-semibold">مدين</th>
-                  <th className="px-4 py-3.5 text-left font-semibold">دائن</th>
+                  {amountColumns.map((column) => (
+                    <th
+                      key={column.key}
+                      className="px-4 py-3.5 text-left font-semibold whitespace-nowrap"
+                    >
+                      {column.label}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
@@ -383,25 +419,24 @@ const TrialBalanceReport = ({ searchParams }) => {
                   />
                 ))}
               </tbody>
-              <tfoot>
-                <tr className="bg-gradient-to-l from-primary/10 to-primary/5 border-t-2 border-primary/20">
-                  <td className="px-4 py-4 text-right font-bold text-gray-900 text-base">
-                    الإجمالي
-                  </td>
-                  <td
-                    className="px-4 py-4 text-left font-bold text-emerald-700 text-base"
-                    dir="ltr"
-                  >
-                    {formatCurrency(totalAggregatedDebit)}
-                  </td>
-                  <td
-                    className="px-4 py-4 text-left font-bold text-red-700 text-base"
-                    dir="ltr"
-                  >
-                    {formatCurrency(totalAggregatedCredit)}
-                  </td>
-                </tr>
-              </tfoot>
+              {hasTotals && (
+                <tfoot>
+                  <tr className="bg-gradient-to-l from-primary/10 to-primary/5 border-t-2 border-primary/20">
+                    <td className="px-4 py-4 text-right font-bold text-gray-900 text-base">
+                      الإجمالي
+                    </td>
+                    {amountColumns.map((column) => (
+                      <td
+                        key={column.key}
+                        className={`px-4 py-4 text-left font-bold text-base whitespace-nowrap ${column.tone}`}
+                        dir="ltr"
+                      >
+                        {displayAmount(rootsResponse[column.totalKey])}
+                      </td>
+                    ))}
+                  </tr>
+                </tfoot>
+              )}
             </table>
           </div>
         )}
@@ -412,7 +447,12 @@ const TrialBalanceReport = ({ searchParams }) => {
 
 const TrialBalancePage = () => {
   const [searchParams] = useSearchParams();
-  return <TrialBalanceReport key={searchParams.toString()} searchParams={searchParams} />;
+  return (
+    <TrialBalanceReport
+      key={searchParams.toString()}
+      searchParams={searchParams}
+    />
+  );
 };
 
 export default TrialBalancePage;
