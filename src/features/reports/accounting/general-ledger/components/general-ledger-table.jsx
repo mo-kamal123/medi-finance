@@ -105,6 +105,8 @@ const GeneralLedgerTable = ({ data, loading }) => {
         row.journalEntryID ? (
           <Link
             to={`/entries/${row.journalEntryID}`}
+            target="_blank"
+            rel="noopener noreferrer"
             title="عرض تفاصيل القيد"
             className="font-mono font-semibold text-primary hover:underline"
           >
