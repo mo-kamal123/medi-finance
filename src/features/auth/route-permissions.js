@@ -5,14 +5,18 @@ import {
 import { supplierReports } from '../reports/suppliers/report-catalog.js';
 import { additionalBankReports } from '../reports/banking/report-catalog.js';
 
-// Reuse the existing closing report's view permission until the backend exposes
-// a dedicated resource. A dedicated permission, including a denial, takes priority.
-const resourceFallbacks = new Map([['FinancialClosings', 'TrialBalance']]);
+// Compatibility for permission catalogs without dedicated resources.
+// An explicit dedicated permission, including a denial, always takes priority.
+const resourceFallbacks = new Map([
+  ['FinancialClosings', 'TrialBalance'],
+  ['OpeningBalanceBatches', 'GeneralLedger'],
+]);
 
 const routeResources = new Map([
   ['accounts-tree', 'ChartOfAccounts'],
   ['cost-tree', 'CostCenters'],
   ['financial-closings', 'FinancialClosings'],
+  ['opening-balance-batches', 'OpeningBalanceBatches'],
   ['link', 'AccountCostCenterLink'],
   ['invoices', 'Invoices'],
   ['customers-invoices', 'Invoices'],
@@ -73,7 +77,13 @@ export const canViewRoute = (permissions, pathname) => {
 
 export const filterNavigation = (items, permissions) =>
   items.flatMap((item) => {
-    if (!item.sub) return canViewRoute(permissions, item.link) ? [item] : [];
+    if (!item.sub) {
+      const allowed = canViewRoute(permissions, item.link);
+      // Sidebar discoverability does not grant access to the protected route.
+      if (item.alwaysShowInSidebar)
+        return [{ ...item, permissionRequired: !allowed }];
+      return allowed ? [item] : [];
+    }
 
     const sub = filterNavigation(item.sub, permissions);
     return sub.length ? [{ ...item, sub }] : [];

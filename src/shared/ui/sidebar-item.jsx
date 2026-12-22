@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, LockKeyhole } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 
 const SidebarItem = ({ item, openSidebar, depth = 0, isOpen: controlledOpen, onToggle }) => {
@@ -29,6 +29,7 @@ const SidebarItem = ({ item, openSidebar, depth = 0, isOpen: controlledOpen, onT
       <li>
         <NavLink
           to={item.link || '#'}
+          title={item.permissionRequired ? 'يتطلب صلاحية عرض دفعات الأرصدة الافتتاحية' : undefined}
           className={({ isActive }) =>
             `flex items-center gap-3 rounded-lg transition-colors
             ${depth === 0 ? 'py-2.5 pl-3 pr-3 text-[17px]' : ''}
@@ -48,6 +49,9 @@ const SidebarItem = ({ item, openSidebar, depth = 0, isOpen: controlledOpen, onT
             <Icon size={depth === 0 ? (openSidebar ? 20 : 26) : 16} className="shrink-0" />
           )}
           {openSidebar && <span className="truncate">{item.name}</span>}
+          {openSidebar && item.permissionRequired && (
+            <LockKeyhole size={13} className="ms-auto shrink-0 text-white/50" aria-label="تحتاج صلاحية العرض" />
+          )}
         </NavLink>
       </li>
     );

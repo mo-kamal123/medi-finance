@@ -1,0 +1,241 @@
+export const batchId = (batch) =>
+  batch?.openingBalanceBatchID ??
+  batch?.openingBalanceBatchId ??
+  batch?.batchID ??
+  batch?.batchId ??
+  batch?.id;
+export const accountId = (account) =>
+  account?.accountID ?? account?.accountId ?? account?.id;
+export const unwrap = (value) =>
+  value?.data != null ? unwrap(value.data) : value;
+export const rowsOf = (value) => {
+  const data = unwrap(value);
+  if (Array.isArray(data)) return data;
+  return (
+    data?.items ??
+    data?.batches ??
+    data?.accounts ??
+    data?.rows ??
+    data?.lines ??
+    []
+  );
+};
+export const batchStatus = (batch) => {
+  if (batch?.isPosted === true) return 'Posted';
+  const value = batch?.statusName ?? batch?.status;
+  return (
+    ['Draft', 'Validated', 'Approved', 'Posted'].find(
+      (status) => status.toLowerCase() === String(value).toLowerCase()
+    ) ?? ''
+  );
+};
+export const sectionLabels = {
+  general: 'الحسابات العامة',
+  customers: 'العملاء والبوالص',
+  suppliers: 'الموردون والباتشات',
+  banks: 'البنوك',
+  cash: 'الصناديق',
+  cheques: 'الشيكات القائمة',
+};
+export const lineSection = (line) => {
+  if (line.customerID != null) return 'customers';
+  if (line.supplierID != null) return 'suppliers';
+  if (line.bankAccountID != null) return 'banks';
+  if (line.cashAccountID != null) return 'cash';
+  return 'general';
+};
+export const lineKey = (line) =>
+  [
+    lineSection(line),
+    line.accountID,
+    line.customerID,
+    line.customerPolicyID,
+    line.supplierID,
+    line.bankAccountID,
+    line.cashAccountID,
+  ]
+    .map((value) => value ?? '')
+    .join(':');
+export const serverTotals = (batch) => {
+  const totals = batch?.totals ?? batch ?? {};
+  return {
+    debit: totals.totalDebit ?? totals.totalOpeningDebit,
+    credit: totals.totalCredit ?? totals.totalOpeningCredit,
+    difference: totals.difference ?? totals.balanceDifference,
+  };
+};
+export const validationErrors = (value) => {
+  const data = unwrap(value);
+  const errors =
+    data?.validationErrors ?? data?.errors ?? data?.validation?.errors ?? [];
+  if (Array.isArray(errors))
+    return errors.map((error) =>
+      typeof error === 'string' ? { message: error } : error
+    );
+  if (errors && typeof errors === 'object')
+    return Object.entries(errors).flatMap(([section, messages]) =>
+      (Array.isArray(messages) ? messages : [messages]).map((message) =>
+        typeof message === 'object'
+          ? { section, ...message }
+          : { section, message: String(message) }
+      )
+    );
+  return typeof errors === 'string' ? [{ message: errors }] : [];
+};
+export const canApproveBatch = (batch, dirty = false, validation) => {
+  const difference = serverTotals(batch).difference;
+  return (
+    !dirty &&
+    batchStatus(batch) === 'Validated' &&
+    batch?.canApprove !== false &&
+    ['string', 'number'].includes(typeof difference) &&
+    difference != null &&
+    String(difference).trim() !== '' &&
+    Number.isFinite(Number(difference)) &&
+    Number(difference) === 0 &&
+    !validationErrors(batch).length &&
+    !validationErrors(validation).length &&
+    batch?.isValid !== false &&
+    validation?.isValid !== false &&
+    validation?.success !== false &&
+    batch?.success !== false
+  );
+};
+export const amountIsValid = (value) =>
+  /^(?:0|[1-9]\d*)(?:\.\d{0,2})?$/.test(String(value)) &&
+  Number.isFinite(Number(value)) &&
+  Number(value) <= Number.MAX_SAFE_INTEGER / 100;
+export const editAmount = (line, field, value) => {
+  if (value !== '' && !amountIsValid(value)) return line;
+  const other = field === 'openingDebit' ? 'openingCredit' : 'openingDebit';
+  return {
+    ...line,
+    [field]: value,
+    ...(Number(value) > 0 ? { [other]: '' } : {}),
+  };
+};
+const specialFields = [
+  'customerID',
+  'customerId',
+  'supplierID',
+  'supplierId',
+  'bankAccountID',
+  'bankAccountId',
+  'cashAccountID',
+  'cashAccountId',
+];
+export const isCashAccount = (account) =>
+  account.isCashAccount === true ||
+  account.cashAccountID != null ||
+  account.cashAccountId != null ||
+  String(account.accountPurpose ?? '').toLowerCase() === 'cash';
+export const isGeneralAccount = (account) => {
+  const purpose = String(
+    account.accountPurpose ?? account.subledgerType ?? ''
+  ).toLowerCase();
+  return (
+    account.isActive !== false &&
+    account.isActivated !== false &&
+    account.hasChildren !== true &&
+    account.isHeader !== true &&
+    account.isHeaderAccount !== true &&
+    account.isFinal !== false &&
+    account.isLeaf !== false &&
+    account.lockedInJournal === false &&
+    !isCashAccount(account) &&
+    !specialFields.some((field) => account[field] != null) &&
+    ![
+      'customer',
+      'customers',
+      'supplier',
+      'suppliers',
+      'bank',
+      'cash',
+    ].includes(purpose) &&
+    account.isCustomerAccount !== true &&
+    account.isSupplierAccount !== true &&
+    account.isBankAccount !== true
+  );
+};
+export const createBatchPayload = (form, draftLines) => {
+  const period = Number(form.financialPeriodID);
+  if (!Number.isSafeInteger(period) || period <= 0)
+    throw new Error('اختر الفترة المالية');
+  const date = String(form.openingDate ?? '').split('T')[0];
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+    Number.isNaN(Date.parse(date)) ||
+    new Date(date).toISOString().slice(0, 10) !== date
+  )
+    throw new Error('أدخل تاريخ افتتاح صحيحًا');
+  const keys = new Set();
+  const generalAccounts = new Set();
+  const specialAccounts = new Set();
+  const lines = draftLines.flatMap((line, index) => {
+    for (const field of ['openingDebit', 'openingCredit']) {
+      if (
+        line[field] !== '' &&
+        line[field] != null &&
+        !amountIsValid(line[field])
+      )
+        throw new Error(
+          `السطر ${index + 1}: المبلغ يجب أن يكون موجبًا وبدقتين عشريتين`
+        );
+    }
+    const openingDebit = Number(line.openingDebit || 0);
+    const openingCredit = Number(line.openingCredit || 0);
+    if (!openingDebit && !openingCredit) return [];
+    if (openingDebit && openingCredit)
+      throw new Error(`السطر ${index + 1}: لا يمكن إدخال مدين ودائن معًا`);
+    if (
+      !Number.isSafeInteger(Number(line.accountID)) ||
+      Number(line.accountID) <= 0
+    )
+      throw new Error(`السطر ${index + 1}: حساب الشجرة غير محدد من الخادم`);
+    const key = lineKey(line);
+    if (keys.has(key)) throw new Error(`السطر ${index + 1}: رصيد مكرر`);
+    keys.add(key);
+    const section = lineSection(line);
+    if (section === 'suppliers' && line.hasBatches === true)
+      throw new Error(`السطر ${index + 1}: رصيد المورد مدرج ضمن الباتشات`);
+    (section === 'general' ? generalAccounts : specialAccounts).add(
+      String(line.accountID)
+    );
+    const result = {
+      accountID: Number(line.accountID),
+      openingDebit,
+      openingCredit,
+      descriptionAr: line.descriptionAr?.trim() || null,
+    };
+    for (const field of [
+      'customerID',
+      'customerPolicyID',
+      'supplierID',
+      'bankAccountID',
+      'cashAccountID',
+    ]) {
+      const value = line[field];
+      if (
+        value != null &&
+        (!Number.isSafeInteger(Number(value)) || Number(value) <= 0)
+      )
+        throw new Error(`السطر ${index + 1}: معرف غير صحيح`);
+      result[field] = value == null ? null : Number(value);
+    }
+    if (result.customerPolicyID != null && result.customerID == null)
+      throw new Error(`السطر ${index + 1}: البوليصة غير مرتبطة بعميل`);
+    if (
+      ['customerID', 'supplierID', 'bankAccountID', 'cashAccountID'].filter(
+        (field) => result[field] != null
+      ).length > 1
+    )
+      throw new Error(
+        `السطر ${index + 1}: لا يمكن تكرار الرصيد في أكثر من قسم`
+      );
+    return [result];
+  });
+  if (!lines.length) throw new Error('أدخل رصيدًا افتتاحيًا واحدًا على الأقل');
+  if ([...generalAccounts].some((id) => specialAccounts.has(id)))
+    throw new Error('لا تدخل رصيد الحساب الفرعي مرة أخرى في الحسابات العامة');
+  return { financialPeriodID: period, openingDate: `${date}T00:00:00`, lines };
+};
