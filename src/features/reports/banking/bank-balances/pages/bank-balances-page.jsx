@@ -5,9 +5,9 @@ import { useMemo, useState } from 'react';
 import { Download, FileText, Scale } from 'lucide-react';
 import DateInput from '../../../../../shared/ui/date-input';
 import Pagination from '../../../../../shared/ui/pagination';
-import Table from '../../../../../shared/ui/table';
+import Table from '../../../../../shared/ui/report-table';
 import PageLoader from '../../../../../shared/ui/page-loader';
-import { formatCurrency } from '../../../../../shared/utils/formatters';
+import { formatCurrency } from '../../../../../shared/utils/report-formatters';
 import { useBankBalances } from '../hooks/bank-balances.queries';
 import { useBankBalancesExport } from '../hooks/use-bank-balances-export';
 
@@ -32,7 +32,11 @@ const BankBalancesPage = () => {
     [filters]
   );
 
-  const { data: response, isLoading, isFetching } = useBankBalances(queryParams);
+  const {
+    data: response,
+    isLoading,
+    isFetching,
+  } = useBankBalances(queryParams);
 
   const balances = useMemo(() => response?.data ?? [], [response?.data]);
   const totalOpening = Number(response?.totalOpening) || 0;
@@ -131,29 +135,39 @@ const BankBalancesPage = () => {
     []
   );
 
-  const tableFooter = (
+  const totals = {
+    openingBalance: totalOpening,
+    totalIncoming,
+    totalOutgoing,
+    closingBalance: totalClosing,
+  };
+  const tableFooter = (visibleColumns) => (
     <tr>
-      <td className="p-3 text-base font-bold text-gray-900">الإجمالي</td>
-      <td />
-      <td />
-      <td className="p-3 text-base font-bold text-gray-900" dir="ltr">
-        {formatCurrency(totalOpening)}
-      </td>
-      <td className="p-3 text-base font-bold text-emerald-700" dir="ltr">
-        {formatCurrency(totalIncoming)}
-      </td>
-      <td className="p-3 text-base font-bold text-red-600" dir="ltr">
-        {formatCurrency(totalOutgoing)}
-      </td>
-      <td className="p-3 text-base font-bold text-primary" dir="ltr">
-        {formatCurrency(totalClosing)}
-      </td>
+      {visibleColumns.map((column, index) => (
+        <td
+          key={column.key}
+          className="p-3 text-base font-bold text-gray-900"
+          dir="ltr"
+        >
+          {Object.hasOwn(totals, column.key)
+            ? formatCurrency(totals[column.key])
+            : index === 0
+              ? 'الإجمالي'
+              : null}
+        </td>
+      ))}
     </tr>
   );
 
   return (
     <div className="space-y-6 p-6">
-      <Breadcrumb items={[{ label: 'التقارير' }, { label: 'التقارير البنكية' }, { label: 'أرصدة البنوك' }]} />
+      <Breadcrumb
+        items={[
+          { label: 'التقارير' },
+          { label: 'التقارير البنكية' },
+          { label: 'أرصدة البنوك' },
+        ]}
+      />
       <div className="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-6">
         <div className="flex items-center gap-3">
           <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -174,18 +188,34 @@ const BankBalancesPage = () => {
           className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary/90 disabled:opacity-50"
         >
           <Download size={16} />
-          {isExporting ? 'جاري التصدير...' : 'تصدير Excel'}
+          {isExporting ? 'جاري التصدير...' : 'تصدير إكسل'}
         </button>
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <KpiCard label="إجمالي الرصيد الافتتاحي" value={formatCurrency(totalOpening)} tone="text-gray-900" />
+        <KpiCard
+          label="إجمالي الرصيد الافتتاحي"
+          value={formatCurrency(totalOpening)}
+          tone="text-gray-900"
+        />
 
-        <KpiCard label="إجمالي الوارد" value={formatCurrency(totalIncoming)} tone="text-emerald-700" />
+        <KpiCard
+          label="إجمالي الوارد"
+          value={formatCurrency(totalIncoming)}
+          tone="text-emerald-700"
+        />
 
-        <KpiCard label="إجمالي الصادر" value={formatCurrency(totalOutgoing)} tone="text-red-600" />
+        <KpiCard
+          label="إجمالي الصادر"
+          value={formatCurrency(totalOutgoing)}
+          tone="text-red-600"
+        />
 
-        <KpiCard label="الرصيد الختامي" value={formatCurrency(totalClosing)} tone="text-primary" />
+        <KpiCard
+          label="الرصيد الختامي"
+          value={formatCurrency(totalClosing)}
+          tone="text-primary"
+        />
       </div>
 
       <div className="relative space-y-4 rounded-xl border border-gray-200 bg-white p-4">
@@ -203,8 +233,6 @@ const BankBalancesPage = () => {
             onChange={(event) => handleChange('toDate', event.target.value)}
           />
         </div>
-
-        
       </div>
 
       {isLoading ? (

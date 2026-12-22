@@ -15,7 +15,7 @@ import { toast } from '../../../../../shared/lib/toast';
 import {
   formatCurrency,
   formatDate,
-} from '../../../../../shared/utils/formatters';
+} from '../../../../../shared/utils/report-formatters';
 import { useFinancialPeriods } from '../../../../transactions/invoices/shared/hooks/invoices.queries';
 import { useBalanceSheet } from '../hooks/balance-sheet.queries';
 import { useBalanceSheetExport } from '../hooks/use-balance-sheet-export';
@@ -214,7 +214,7 @@ const BalanceSheetPage = () => {
           className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Download size={16} />
-          {isExporting ? 'جاري التصدير...' : 'تصدير Excel'}
+          {isExporting ? 'جاري التصدير...' : 'تصدير إكسل'}
         </button>
       </div>
       <div className="space-y-4 rounded-xl border border-gray-200 bg-white p-4">

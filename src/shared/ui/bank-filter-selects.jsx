@@ -1,4 +1,5 @@
 import SearchableSelect from './searchable-select';
+import { arabicReportValue } from '../utils/report-presentation';
 import {
   useBanks,
   useAllBankAccounts,
@@ -70,8 +71,10 @@ export const CurrencyFilter = (props) => {
         value: String(currency.currencyID),
         label:
           currency.currencyNameAr ||
-          currency.currencyNameEn ||
-          currency.currencyCode,
+          arabicReportValue(
+            currency.currencyCode || currency.currencyNameEn,
+            'currency'
+          ),
       }))}
     />
   );

@@ -113,7 +113,7 @@ const ReportPage = ({
                 }
               >
                 <Download size={16} />
-                {isExporting ? 'جاري التصدير...' : 'تصدير Excel'}
+                {isExporting ? 'جاري التصدير...' : 'تصدير إكسل'}
               </button>
             )}
           </div>

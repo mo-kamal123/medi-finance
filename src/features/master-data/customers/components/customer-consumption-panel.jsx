@@ -96,8 +96,8 @@ const CustomerConsumptionPanel = ({ customerId, isWithWataniya = true }) => {
         <FormInput
           id="consumption-policy"
           as="select"
-          label="Policy"
-          placeholder="Select a policy"
+          label="الوثيقة"
+          placeholder="اختر الوثيقة"
           value={policyId}
           onChange={selectPolicy}
           disabled={isExporting}

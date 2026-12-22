@@ -1,11 +1,11 @@
 import { useId, useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import Table from '../../../../../shared/ui/table';
+import Table from '../../../../../shared/ui/report-table';
 import {
   formatCurrency,
   formatDate,
-} from '../../../../../shared/utils/formatters';
+} from '../../../../../shared/utils/report-formatters';
 import { groupByAccount } from '../utils/group-by-account';
 
 const GeneralLedgerTable = ({ data, loading }) => {

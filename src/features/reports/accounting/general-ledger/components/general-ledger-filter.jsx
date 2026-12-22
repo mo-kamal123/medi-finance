@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { arabicReportValue } from '../../../../../shared/utils/report-presentation';
 import FilterBar from '../../../../../shared/ui/filter-bar';
 import DateInput from '../../../../../shared/ui/date-input';
 import SearchableSelect from '../../../../../shared/ui/searchable-select';
@@ -69,7 +70,7 @@ const GeneralLedgerFilter = ({ filters, setFilters, hiddenFields = {} }) => {
     () =>
       currencies.map((c) => ({
         value: String(c.currencyID),
-        label: c.currencyNameAr || c.currencyNameEn || c.currencyCode,
+        label: c.currencyNameAr || arabicReportValue(c.currencyCode || c.currencyNameEn, 'currency'),
       })),
     [currencies]
   );

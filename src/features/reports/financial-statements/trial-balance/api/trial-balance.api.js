@@ -1,10 +1,25 @@
 import { axiosInstance } from '../../../../../app/api/axiosInstance';
-import { buildTrialBalanceParams, getTrialBalancePath } from '../utils/trial-balance-filters.js';
+import {
+  buildTrialBalanceParams,
+  getTrialBalancePath,
+} from '../utils/trial-balance-filters.js';
 
 const unwrapAccounts = (data) => {
+  if (data?.data != null) return unwrapAccounts(data.data);
   if (data && Array.isArray(data.accounts)) return data;
-  if (Array.isArray(data)) return { accounts: data, totalAggregatedDebit: 0, totalAggregatedCredit: 0, totalCount: data.length };
-  return { accounts: [], totalAggregatedDebit: 0, totalAggregatedCredit: 0, totalCount: 0 };
+  if (Array.isArray(data))
+    return {
+      accounts: data,
+      totalAggregatedDebit: 0,
+      totalAggregatedCredit: 0,
+      totalCount: data.length,
+    };
+  return {
+    accounts: [],
+    totalAggregatedDebit: 0,
+    totalAggregatedCredit: 0,
+    totalCount: 0,
+  };
 };
 
 export const getTrialBalanceRoots = async (params = {}) => {
@@ -24,9 +39,12 @@ export const getTrialBalanceChildren = async (accountId, params = {}) => {
 };
 
 export const getTrialBalanceExportExcel = async (params = {}) => {
-  const { data } = await axiosInstance.get('/reports/trial-balance/export-excel', {
-    params: buildTrialBalanceParams(params),
-    responseType: 'blob',
-  });
+  const { data } = await axiosInstance.get(
+    '/reports/trial-balance/export-excel',
+    {
+      params: buildTrialBalanceParams(params),
+      responseType: 'blob',
+    }
+  );
   return data;
 };

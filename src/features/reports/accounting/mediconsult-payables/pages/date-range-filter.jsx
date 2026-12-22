@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Calendar } from 'lucide-react';
-import { formatDate } from '../../../../../shared/utils/formatters';
+import { formatDate } from '../../../../../shared/utils/report-formatters';
 
 const DateRangeFilter = ({ from = '', to = '', onChange }) => {
   const id = useId();

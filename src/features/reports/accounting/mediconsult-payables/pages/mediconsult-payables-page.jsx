@@ -8,12 +8,12 @@ import FilterBar from '../../../../../shared/ui/filter-bar';
 import Pagination from '../../../../../shared/ui/pagination';
 import PartySearchSelect from '../../../../../shared/ui/party-search-select';
 import SearchableSelect from '../../../../../shared/ui/searchable-select';
-import Table from '../../../../../shared/ui/table';
+import Table from '../../../../../shared/ui/report-table';
 import {
   formatCurrency,
   formatDate,
   formatNumber,
-} from '../../../../../shared/utils/formatters';
+} from '../../../../../shared/utils/report-formatters';
 import {
   getMediconsultPayables,
   getMediconsultPayablesLookup,

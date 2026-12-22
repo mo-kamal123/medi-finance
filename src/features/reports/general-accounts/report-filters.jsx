@@ -1,5 +1,6 @@
 import DateInput from '../../../shared/ui/date-input';
 import AdditionalFilters from '../../../shared/ui/additional-filters';
+import { arabicReportValue } from '../../../shared/utils/report-presentation';
 import FormInput from '../../../shared/ui/input';
 import SearchableSelect from '../../../shared/ui/searchable-select';
 import AccountSearchSelect from '../../transactions/entries/components/account-search-select';
@@ -49,7 +50,7 @@ const StatusFilter = (props) => {
       {...props}
       options={statuses.map((status) => ({
         value: status.name || String(status.id),
-        label: status.name,
+        label: arabicReportValue(status.nameAr || status.name, 'status'),
       }))}
       placeholder="كل الحالات"
     />

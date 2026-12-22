@@ -1,13 +1,5 @@
-import Table from '../../../../shared/ui/table';
-import { formatCurrency } from '../../../../shared/utils/formatters';
-
-const accountTypes = {
-  Asset: 'أصول',
-  Liability: 'خصوم',
-  Equity: 'حقوق الملكية',
-  Revenue: 'إيرادات',
-  Expense: 'مصروفات',
-};
+import Table from '../../../../shared/ui/report-table';
+import { formatCurrency } from '../../../../shared/utils/report-formatters';
 
 const Balance = ({ value }) => (
   <span
@@ -21,12 +13,7 @@ const Balance = ({ value }) => (
   </span>
 );
 
-const StatementAccountsTable = ({
-  accounts = [],
-  total,
-  totalLabel,
-  showMetadata = false,
-}) => {
+const StatementAccountsTable = ({ accounts = [], total, totalLabel }) => {
   const columns = [
     {
       header: 'كود الحساب',
@@ -40,11 +27,6 @@ const StatementAccountsTable = ({
           >
             {account.accountCode || '-'}
           </span>
-          {showMetadata && (
-            <span className="mt-1 block text-xs text-gray-400">
-              المعرف: {account.accountID ?? '-'}
-            </span>
-          )}
         </div>
       ),
     },
@@ -57,34 +39,9 @@ const StatementAccountsTable = ({
           <span className="block font-medium text-gray-900">
             {account.accountNameAr || account.accountNameEn || '-'}
           </span>
-          {account.accountNameEn && (
-            <span
-              dir="ltr"
-              className="mt-1 block text-start text-xs text-gray-500"
-            >
-              {account.accountNameEn}
-            </span>
-          )}
         </div>
       ),
     },
-    ...(showMetadata
-      ? [
-          {
-            header: 'نوع الحساب',
-            key: 'accountType',
-            type: 'custom',
-            render: (account) => (
-              <span className="whitespace-nowrap rounded-md bg-gray-100 px-2 py-1 text-xs text-gray-600">
-                {accountTypes[account.accountType] ||
-                  account.accountType ||
-                  '-'}
-              </span>
-            ),
-          },
-          { header: 'الحساب الرئيسي', key: 'parentAccountID' },
-        ]
-      : []),
     {
       header: 'الرصيد',
       key: 'balance',

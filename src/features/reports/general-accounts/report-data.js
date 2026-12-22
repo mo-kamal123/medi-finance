@@ -1,4 +1,9 @@
 import { reportFieldLabels } from './report-catalog.js';
+import {
+  arabicReportHeader,
+  isTechnicalReportField,
+  reportKey,
+} from '../../../shared/utils/report-presentation.js';
 
 const labels = {
   ...reportFieldLabels,
@@ -180,8 +185,43 @@ const labels = {
   transactionNumber: 'رقم الحركة',
 };
 
+const normalizedLabels = Object.fromEntries(
+  Object.entries(labels)
+    .filter(([key]) => !/En$/.test(key))
+    .map(([key, label]) => [reportKey(key.replace(/Ar$/, '')), label])
+);
 export const reportLabel = (key) =>
-  labels[key] || key.replace(/([a-z])([A-Z])/g, '$1 $2').replaceAll('_', ' ');
+  labels[key] || normalizedLabels[reportKey(key)] || arabicReportHeader(key);
+
+export const normalizeReportRecord = (record) => {
+  const result = {};
+  const rank = {};
+  for (const [field, value] of Object.entries(record)) {
+    let key = field.replace(/(?:Ar|En)$/, '');
+    if (/^status(?:Name)?$/i.test(key)) key = 'status';
+    if (/^currency(?:Code|Name)?$/i.test(key)) key = 'currency';
+    let priority =
+      value == null || value === ''
+        ? -1
+        : /Ar$/.test(field)
+          ? 3
+          : /En$/.test(field)
+            ? 0
+            : 1;
+    if (
+      key === 'status' &&
+      /Name(?:Ar|En)?$/i.test(field) &&
+      value != null &&
+      value !== ''
+    )
+      priority += 2;
+    if (!(key in result) || priority > rank[key]) {
+      result[key] = value;
+      rank[key] = priority;
+    }
+  }
+  return result;
+};
 
 export const isReportObject = (value) =>
   value !== null && typeof value === 'object';
@@ -197,7 +237,13 @@ const metadata = new Set([
   'hasPreviousPage',
 ]);
 export const reportEntries = (value) =>
-  Object.entries(value).filter(([key]) => !metadata.has(key));
+  Object.entries(normalizeReportRecord(value)).filter(
+    ([key, item]) =>
+      item != null &&
+      item !== '' &&
+      !metadata.has(key) &&
+      !isTechnicalReportField(key, value)
+  );
 
 export const getReportPagination = (response, pageNumber, pageSize) => {
   const payload = response?.data ?? response;

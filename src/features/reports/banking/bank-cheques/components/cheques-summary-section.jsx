@@ -5,7 +5,7 @@ import PageLoader from '../../../../../shared/ui/page-loader';
 import {
   formatCurrency,
   formatNumber,
-} from '../../../../../shared/utils/formatters';
+} from '../../../../../shared/utils/report-formatters';
 import { useBankChequesSummary } from '../hooks/bank-cheques-summary.queries';
 import { useBankChequesSummaryExport } from '../hooks/use-bank-cheques-summary-export';
 

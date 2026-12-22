@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import ReportFilters from '../general-accounts/report-filters';
+import { arabicReportValue } from '../../../shared/utils/report-presentation';
 import PartySearchSelect from '../../../shared/ui/party-search-select';
 import SearchableSelect from '../../../shared/ui/searchable-select';
 import {
@@ -45,7 +46,10 @@ const SupplierLookup = ({ field, valueMode, ...props }) => {
         value: String(
           valueMode === 'id' ? item.id : (item.name ?? item.nameAr ?? item.id)
         ),
-        label: item.nameAr || item.name || item.nameEn || String(item.id),
+        label: arabicReportValue(
+          item.nameAr || item.name || item.nameEn || String(item.id),
+          field
+        ),
       }))}
     />
   );

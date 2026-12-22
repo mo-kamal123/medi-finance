@@ -5,7 +5,7 @@ import { Banknote, Download, ChevronDown } from 'lucide-react';
 import DateInput from '../../../../../shared/ui/date-input';
 import FormInput from '../../../../../shared/ui/input';
 import PageLoader from '../../../../../shared/ui/page-loader';
-import { formatCurrency } from '../../../../../shared/utils/formatters';
+import { formatCurrency } from '../../../../../shared/utils/report-formatters';
 import { useFinancialPeriods } from '../../../../transactions/invoices/shared/hooks/invoices.queries';
 import { useIncomeStatement } from '../hooks/income-statement.queries';
 import { useIncomeStatementExport } from '../hooks/use-income-statement-export';
@@ -166,7 +166,7 @@ const IncomeStatementPage = () => {
             className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary/90 disabled:opacity-50"
           >
             <Download size={16} />
-            {isExporting ? 'جاري التصدير...' : 'تصدير Excel'}
+            {isExporting ? 'جاري التصدير...' : 'تصدير إكسل'}
           </button>
         ) : null}
       </div>

@@ -6,13 +6,13 @@ import { useMemo, useState } from 'react';
 import { Download, FileClock } from 'lucide-react';
 import SearchableSelect from '../../../../../shared/ui/searchable-select';
 import Pagination from '../../../../../shared/ui/pagination';
-import Table from '../../../../../shared/ui/table';
+import Table from '../../../../../shared/ui/report-table';
 import PageLoader from '../../../../../shared/ui/page-loader';
 import {
   formatCurrency,
   formatDate,
   formatNumber,
-} from '../../../../../shared/utils/formatters';
+} from '../../../../../shared/utils/report-formatters';
 import {
   useAllBankAccounts,
   useBanks,
@@ -231,7 +231,7 @@ const OutstandingChequesPage = () => {
           className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary/90 disabled:opacity-50"
         >
           <Download size={16} />
-          {isExporting ? 'جاري التصدير...' : 'تصدير Excel'}
+          {isExporting ? 'جاري التصدير...' : 'تصدير إكسل'}
         </button>
       </div>
 

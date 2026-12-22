@@ -18,24 +18,42 @@ const getEntityId = (entity, idKey) =>
   entity?.providerID ??
   entity?.id ??
   '';
-const getEntityName = (entity) =>
-  entity?.clientName ||
-  entity?.accountNameAr ||
-  entity?.accountNameEn ||
-  entity?.accountName ||
-  entity?.supplierNameAr ||
-  entity?.supplierNameEn ||
-  entity?.supplierName ||
-  entity?.providerNameAr ||
-  entity?.providerNameEn ||
-  entity?.providerName ||
-  entity?.customerNameAr ||
-  entity?.customerNameEn ||
-  entity?.customerName ||
-  entity?.nameAr ||
-  entity?.nameEn ||
-  entity?.name ||
-  '';
+const getEntityName = (entity, type, customerAccounts = false) => {
+  if (type === 'supplier' && !customerAccounts) {
+    const supplier = entity?.basicInfo ?? entity;
+    return (
+      supplier?.supplierNameAr ||
+      supplier?.providerNameAr ||
+      supplier?.supplierName ||
+      supplier?.providerName ||
+      supplier?.supplierNameEn ||
+      supplier?.providerNameEn ||
+      supplier?.nameAr ||
+      supplier?.name ||
+      supplier?.nameEn ||
+      ''
+    );
+  }
+  return (
+    entity?.clientName ||
+    entity?.accountNameAr ||
+    entity?.accountNameEn ||
+    entity?.accountName ||
+    entity?.supplierNameAr ||
+    entity?.supplierNameEn ||
+    entity?.supplierName ||
+    entity?.providerNameAr ||
+    entity?.providerNameEn ||
+    entity?.providerName ||
+    entity?.customerNameAr ||
+    entity?.customerNameEn ||
+    entity?.customerName ||
+    entity?.nameAr ||
+    entity?.nameEn ||
+    entity?.name ||
+    ''
+  );
+};
 
 const PartySearchSelect = ({
   value,
@@ -119,10 +137,10 @@ const PartySearchSelect = ({
   // by-id fetch (edit mode). A truthy-but-nameless by-id response must never
   // shadow the confirmed selection, otherwise the input falls back to the id.
   const selectedName =
-    getEntityName(selectedInResults) ||
+    getEntityName(selectedInResults, selectedType, customerAccounts) ||
     lastSelectedName ||
     suppliedName ||
-    getEntityName(selectedEntity);
+    getEntityName(selectedEntity, selectedType, customerAccounts);
 
   const displayLabel = selectedName || (value ? String(value) : '');
   const hasSelection = Boolean(value);
@@ -179,7 +197,7 @@ const PartySearchSelect = ({
   const handleSelect = (entity) => {
     const entityId = String(resultId(entity));
     const entityType = resultType(entity);
-    const entityName = getEntityName(entity);
+    const entityName = getEntityName(entity, entityType, customerAccounts);
     onChange({
       target: {
         value: entityId,
@@ -272,7 +290,7 @@ const PartySearchSelect = ({
                 searchResults.map((entity) => {
                   const entityId = resultId(entity);
                   const entityType = resultType(entity);
-                  const entityName = getEntityName(entity);
+                  const entityName = getEntityName(entity, entityType, customerAccounts);
                   return (
                     <div
                       key={`${entityType}:${entityId}`}
