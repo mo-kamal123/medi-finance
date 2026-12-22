@@ -36,6 +36,7 @@ const createDetailRow = () => ({
   accountID: '',
   costCenterID: '',
   customerID: '',
+  customerPolicyID: '',
   supplierID: '',
   customerNameAr: '',
   supplierNameAr: '',
@@ -62,6 +63,10 @@ const mapEntryToForm = (entry) => {
     costCenterCode: d.costCenterCode ?? '',
     costCenterNameAr: d.costCenterNameAr || d.costCenterNameEn || '',
     customerID: d.customerID > 0 ? String(d.customerID) : '',
+    customerPolicyID:
+      (d.customerPolicyID ?? d.customerPolicyId) > 0
+        ? String(d.customerPolicyID ?? d.customerPolicyId)
+        : '',
     supplierID: d.supplierID > 0 ? String(d.supplierID) : '',
     customerNameAr:
       d.customerNameAr || d.customerName || d.customerNameEn || '',
@@ -76,7 +81,7 @@ const mapEntryToForm = (entry) => {
 
   return {
     entryDate: toDateValue(entry.entryDate) || getToday(),
-    journalType: entry.journalType ?? 'DailyEntry',
+    journalType: entry.journalType ?? '',
     description: entry.description ?? entry.descriptionAr ?? '',
     referenceNumber: entry.referenceNumber ?? '',
     statusID: entry.statusID != null ? String(entry.statusID) : '0',
@@ -152,7 +157,6 @@ const useJournalEntryForm = ({
     useWatch({ control, name: 'details' }) ?? EMPTY_DETAILS;
   const watchedStatusID = useWatch({ control, name: 'statusID' });
   const watchedExchangeRate = useWatch({ control, name: 'exchangeRate' });
-  const periodDate = useWatch({ control, name: 'entryDate' });
 
   // Reset form when switching to an existing entry (reset/defaultValues intentionally excluded)
   useEffect(() => {
@@ -206,8 +210,17 @@ const useJournalEntryForm = ({
   };
 
   // Mutual exclusion: selecting a customer clears supplier
-  const handleCustomerChange = (index, value, entityName) => {
+  const handleCustomerChange = (
+    index,
+    value,
+    entityName,
+    customerPolicyID = null
+  ) => {
     setValue(`details.${index}.customerID`, value);
+    setValue(
+      `details.${index}.customerPolicyID`,
+      value && customerPolicyID != null ? String(customerPolicyID) : ''
+    );
     setValue(`details.${index}.customerNameAr`, value ? entityName || '' : '');
     if (value) {
       setValue(`details.${index}.supplierID`, '');
@@ -221,6 +234,7 @@ const useJournalEntryForm = ({
     setValue(`details.${index}.supplierNameAr`, value ? entityName || '' : '');
     if (value) {
       setValue(`details.${index}.customerID`, '');
+      setValue(`details.${index}.customerPolicyID`, '');
       setValue(`details.${index}.customerNameAr`, '');
     }
   };
@@ -258,6 +272,13 @@ const useJournalEntryForm = ({
       const supplierID = invoice.supplierID ?? invoice.supplierId;
       const partyName = invoice.name || '';
 
+      setValue(
+        `details.${index}.customerPolicyID`,
+        customerID &&
+          (invoice.customerPolicyID ?? invoice.customerPolicyId) != null
+          ? String(invoice.customerPolicyID ?? invoice.customerPolicyId)
+          : ''
+      );
       if (customerID) {
         setValue(`details.${index}.customerID`, String(customerID));
         setValue(`details.${index}.customerNameAr`, partyName);
@@ -380,7 +401,6 @@ const useJournalEntryForm = ({
     watchedDetails,
     watchedExchangeRate,
     currencyOptions,
-    periodDate,
     statusOptions,
     isEditMode,
     entryId,

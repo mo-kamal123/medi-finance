@@ -1,4 +1,5 @@
-import { withResolvedFinancialPeriod } from '../../../accounting/financial-periods/financial-periods.api';
+import { withoutFinancialPeriod } from '../../../../shared/utils/financial-period-payload.js';
+import { normalizeJournalTypes } from '../utils/journal-types.js';
 import { axiosInstance } from '../../../../app/api/axiosInstance';
 import { normalizeJournalEntriesResponse } from '../utils/journal-entry.utils';
 
@@ -36,14 +37,17 @@ export const getJournalEntryStatuses = async () => {
 };
 
 export const createJournalEntry = async (payload) => {
-  const resolved = await withResolvedFinancialPeriod(payload, 'entryDate');
-  const { data } = await axiosInstance.post('/journal-entries', resolved);
+  const requestBody = withoutFinancialPeriod(payload);
+  const { data } = await axiosInstance.post('/journal-entries', requestBody);
   return data;
 };
 
 export const updateJournalEntry = async ({ id, ...payload }) => {
-  const resolved = await withResolvedFinancialPeriod(payload, 'entryDate');
-  const { data } = await axiosInstance.put(`/journal-entries/${id}`, resolved);
+  const requestBody = withoutFinancialPeriod(payload);
+  const { data } = await axiosInstance.put(
+    `/journal-entries/${id}`,
+    requestBody
+  );
   return data;
 };
 
@@ -85,4 +89,9 @@ export const permanentlyDeleteJournalEntry = async (id) => {
     throw new Error(data.message || 'تعذر حذف القيد اليومي');
   }
   return data;
+};
+
+export const getJournalEntryTypes = async () => {
+  const { data } = await axiosInstance.get('/journal-entries/types');
+  return normalizeJournalTypes(data);
 };

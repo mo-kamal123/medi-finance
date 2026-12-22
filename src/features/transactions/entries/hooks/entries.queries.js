@@ -3,6 +3,7 @@ import {
   getJournalEntries,
   getJournalEntryById,
   getJournalEntryStatuses,
+  getJournalEntryTypes,
 } from '../api/entries.api';
 
 export const useJournalEntries = (filters) => {
@@ -27,3 +28,9 @@ export const useJournalEntryStatuses = () => {
     queryFn: getJournalEntryStatuses,
   });
 };
+
+export const useJournalEntryTypes = () =>
+  useQuery({
+    queryKey: ['journal-entry-types'],
+    queryFn: getJournalEntryTypes,
+  });

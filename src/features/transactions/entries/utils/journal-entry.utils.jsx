@@ -5,6 +5,7 @@ import {
 } from '../../../../shared/utils/formatters';
 import JournalEntryActions from '../components/journal-entry-actions';
 
+// Historical display labels only. Editable type choices come from the API.
 export const JOURNAL_TYPES = [
   { value: 'DailyEntry', label: 'قيد يومية' },
   { value: 'ManualEntry', label: 'قيد تسوية' },
@@ -317,6 +318,9 @@ export const buildJournalEntryPayload = (
       recordDate: toApiDateTime(detail.recordDate || formData.entryDate),
       documentNumber: detail.documentNumber || '',
       customerID: toNullableApiNumber(detail.customerID),
+      customerPolicyID: detail.customerID
+        ? toNullableApiNumber(detail.customerPolicyID)
+        : null,
       supplierID: toNullableApiNumber(detail.supplierID),
     })),
   };

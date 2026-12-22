@@ -53,19 +53,3 @@ export const resolveFinancialPeriod = async (value, signal) => {
   });
   return resolvedPeriod(data, date);
 };
-// Resolve again at submission, so changing a date or closing a period cannot
-// leave an old selected ID in an operational request.
-export const withResolvedFinancialPeriod = async (
-  payload,
-  dateField,
-  periodField = 'financialPeriodID'
-) => {
-  const period = await resolveFinancialPeriod(payload[dateField]);
-  const {
-    financialPeriodID: _id,
-    financialPeriodId: _camelId,
-    financialPeriod: _period,
-    ...body
-  } = payload;
-  return { ...body, [periodField]: period.financialPeriodID };
-};

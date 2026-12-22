@@ -26,7 +26,9 @@ const JournalEntryDetailsTable = ({
   totalCredit,
 }) => (
   <div className="max-w-full overflow-x-auto">
-    <table className={`min-w-max overflow-hidden rounded-lg border border-gray-200 text-sm ${readOnly ? 'w-full table-auto [&_th]:whitespace-nowrap [&_td]:whitespace-nowrap' : ''}`}>
+    <table
+      className={`min-w-max overflow-hidden rounded-lg border border-gray-200 text-sm ${readOnly ? 'w-full table-auto [&_th]:whitespace-nowrap [&_td]:whitespace-nowrap' : ''}`}
+    >
       <thead className="bg-primary/90 text-white">
         <tr>
           <th className="p-3 text-right">مدين</th>
@@ -49,24 +51,57 @@ const JournalEntryDetailsTable = ({
             const values = [
               Number(row.debitAmount || 0).toFixed(2),
               Number(row.creditAmount || 0).toFixed(2),
-              [row.accountCode, row.accountNameAr || row.accountName || row.accountNameEn].filter(Boolean).join(' - ') || '-',
-              [row.costCenterCode, row.costCenterNameAr || row.costCenterNameEn].filter(Boolean).join(' - ') || '-',
+              [
+                row.accountCode,
+                row.accountNameAr || row.accountName || row.accountNameEn,
+              ]
+                .filter(Boolean)
+                .join(' - ') || '-',
+              [row.costCenterCode, row.costCenterNameAr || row.costCenterNameEn]
+                .filter(Boolean)
+                .join(' - ') || '-',
               row.supplierID
-                ? row.supplierNameAr || row.supplierName || row.supplierNameEn || row.supplierID
-                : row.customerNameAr || row.customerName || row.customerNameEn || row.supplierNameAr || row.supplierName || row.supplierNameEn || '-',
+                ? row.supplierNameAr ||
+                  row.supplierName ||
+                  row.supplierNameEn ||
+                  row.supplierID
+                : row.customerNameAr ||
+                  row.customerName ||
+                  row.customerNameEn ||
+                  row.supplierNameAr ||
+                  row.supplierName ||
+                  row.supplierNameEn ||
+                  '-',
               row.description || '-',
               row.recordDate || '-',
               row.documentNumber || '-',
             ];
             return (
-              <tr key={field.id} className="border-b border-gray-200 even:bg-gray-50/40">
+              <tr
+                key={field.id}
+                className="border-b border-gray-200 even:bg-gray-50/40"
+              >
                 {values.map((value, columnIndex) => (
-                  <td key={columnIndex} className={`px-3 py-3 align-middle text-right ${columnIndex < 2 ? 'tabular-nums' : ''}`}>
+                  <td
+                    key={columnIndex}
+                    className={`px-3 py-3 align-middle text-right ${columnIndex < 2 ? 'tabular-nums' : ''}`}
+                  >
                     <input
                       type="text"
                       value={value}
                       readOnly
-                      aria-label={['مدين', 'دائن', 'الحساب', 'مركز التكلفة', 'المتعامل', 'الوصف', 'تاريخ السجل', 'رقم المستند'][columnIndex]}
+                      aria-label={
+                        [
+                          'مدين',
+                          'دائن',
+                          'الحساب',
+                          'مركز التكلفة',
+                          'المتعامل',
+                          'الوصف',
+                          'تاريخ السجل',
+                          'رقم المستند',
+                        ][columnIndex]
+                      }
                       title={String(value)}
                       size={Math.max(String(value).length + 2, 8)}
                       className={`${journalEntryInputClass} h-10 overflow-hidden leading-normal`}
@@ -113,7 +148,11 @@ const JournalEntryDetailsTable = ({
                       placeholder="المبلغ الدائن"
                       value={f.value ?? ''}
                       onChange={(e) =>
-                        handleAmountChange(index, 'creditAmount', e.target.value)
+                        handleAmountChange(
+                          index,
+                          'creditAmount',
+                          e.target.value
+                        )
                       }
                       readOnly={readOnly}
                       className={journalEntryInputClass}
@@ -160,23 +199,43 @@ const JournalEntryDetailsTable = ({
                   render={({ field: f }) => (
                     <PartySearchSelect
                       type="all"
+                      customerSearchSource="accounts"
+                      customerPolicyID={row.customerPolicyID || null}
+                      error={
+                        rowErrors.customerID?.message ||
+                        rowErrors.customerPolicyID?.message
+                      }
                       partyType={row.supplierID ? 'supplier' : 'customer'}
                       value={row.supplierID || f.value || ''}
                       selectedOption={{
                         value: row.supplierID || f.value || '',
                         label: row.supplierID
-                          ? row.supplierNameAr || row.supplierName || row.supplierNameEn
-                          : row.customerNameAr || row.customerName || row.customerNameEn,
+                          ? row.supplierNameAr ||
+                            row.supplierName ||
+                            row.supplierNameEn
+                          : row.customerNameAr ||
+                            row.customerName ||
+                            row.customerNameEn,
                       }}
                       onChange={(e) => {
-                        const { value, entityName, partyType } = e.target;
+                        const {
+                          value,
+                          entityName,
+                          partyType,
+                          customerPolicyID,
+                        } = e.target;
                         if (!value) {
                           handleCustomerChange(index, '', '');
                           handleSupplierChange(index, '', '');
                         } else if (partyType === 'supplier') {
                           handleSupplierChange(index, value, entityName);
                         } else {
-                          handleCustomerChange(index, value, entityName);
+                          handleCustomerChange(
+                            index,
+                            value,
+                            entityName,
+                            customerPolicyID
+                          );
                         }
                       }}
                       disabled={readOnly}

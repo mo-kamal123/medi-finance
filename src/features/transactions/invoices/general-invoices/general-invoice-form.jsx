@@ -1,4 +1,3 @@
-import ResolvedFinancialPeriod from '../../../accounting/financial-periods/resolved-financial-period';
 import { useEffect } from 'react';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -51,7 +50,6 @@ const GeneralInvoiceForm = ({
   const taxes = useWatch({ control, name: 'taxes' });
   const details = useWatch({ control, name: 'details' });
   const paymentSource = useWatch({ control, name: 'paymentSource' });
-  const periodDate = useWatch({ control, name: 'invoiceDate' });
   const totals = calculateGeneralInvoiceTotals(details, taxes);
 
   useEffect(() => {
@@ -114,7 +112,6 @@ const GeneralInvoiceForm = ({
               />
             )}
           />
-          <ResolvedFinancialPeriod date={periodDate} />
           <Controller
             name="paymentSource"
             control={control}

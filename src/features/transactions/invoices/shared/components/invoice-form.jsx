@@ -1,4 +1,3 @@
-import ResolvedFinancialPeriod from '../../../../accounting/financial-periods/resolved-financial-period';
 import React, { useEffect, useRef } from 'react';
 import { Controller, useForm, useFieldArray, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -466,8 +465,6 @@ const InvoiceForm = ({
               />
             )}
           />
-
-          <ResolvedFinancialPeriod date={watchedInvoiceDate} />
 
           {isEditMode && (
             <Controller

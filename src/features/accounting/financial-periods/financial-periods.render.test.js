@@ -7,7 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 
-test('management displays server periods and operations display noneditable date-derived periods', async () => {
+test('management preserves period targets while entry forms use API types without period controls', async () => {
   const previousStorage = globalThis.localStorage;
   globalThis.localStorage = { getItem: () => null };
   const server = await createServer({
@@ -22,9 +22,6 @@ test('management displays server periods and operations display noneditable date
     const base = '/src/features/accounting/financial-periods/';
     const { default: Page } = await server.ssrLoadModule(
       `${base}financial-periods-page.jsx`
-    );
-    const { default: Field } = await server.ssrLoadModule(
-      `${base}resolved-financial-period.jsx`
     );
     const { default: Header } = await server.ssrLoadModule(
       '/src/features/transactions/entries/components/journal-entry-header-fields.jsx'
@@ -62,10 +59,10 @@ test('management displays server periods and operations display noneditable date
         },
       ]
     );
-    client.setQueryData(['financial-periods', 'resolve', '2027-03-15'], {
-      financialPeriodID: 4,
-      nameAr: 'فترة تلقائية من الخادم',
-    });
+    client.setQueryData(
+      ['journal-entry-types'],
+      [{ value: 'ApiEntry', label: 'نوع من الخادم' }]
+    );
     const render = (
       Component,
       rights = { View: true, Create: true, Edit: true }
@@ -122,19 +119,11 @@ test('management displays server periods and operations display noneditable date
     assert.ok(
       editButtons.every((match) => /\sdisabled(?:=|\s|$)/.test(match[1]))
     );
-    const AutoField = () => createElement(Field, { date: '2027-03-15' });
-    const automatic = render(AutoField);
-    assert.match(automatic, /فترة تلقائية من الخادم/);
-    assert.doesNotMatch(automatic, /<select|role="combobox"/);
-    const NewDateField = () => createElement(Field, { date: '2027-04-15' });
-    assert.doesNotMatch(render(NewDateField), /فترة تلقائية من الخادم/);
-    const InvalidField = () => createElement(Field, { date: '2027-02-30' });
-    assert.match(render(InvalidField), /role="alert"/);
     const JournalHeader = () => {
       const form = useForm({
         defaultValues: {
           entryDate: '2027-03-15',
-          journalType: 'DailyEntry',
+          journalType: 'ApiEntry',
           statusID: '0',
         },
       });
@@ -142,15 +131,17 @@ test('management displays server periods and operations display noneditable date
         control: form.control,
         register: form.register,
         errors: {},
-        periodDate: '2027-03-15',
         statusOptions: [],
         currencyOptions: [],
         handleExchangeRateChange: () => {},
       });
     };
     const header = render(JournalHeader);
-    assert.match(header, /فترة تلقائية من الخادم/);
-    assert.doesNotMatch(header, /name="financialPeriodID"|اختر الفترة المالية/);
+    assert.match(header, /نوع من الخادم/);
+    assert.doesNotMatch(
+      header,
+      /name="financialPeriodID"|الفترة المالية|تلقائية حسب التاريخ/
+    );
   } finally {
     client.clear();
     await server.close();

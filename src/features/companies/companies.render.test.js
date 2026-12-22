@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createServer } from 'vite';
 import { createElement } from 'react';
+import { Provider } from 'react-redux';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -51,6 +52,7 @@ test('company pages and user creation expose company controls only for Super Adm
       roleId: 1,
       isActive: true,
     });
+    const { store } = await server.ssrLoadModule('/src/app/store/store.js');
     const admin = { roles: ['SuperAdmin'], permissions: {} };
     const normal = { roles: ['Accountant'], permissions: {} };
     const render = (Component, profile, route, path = route) =>
@@ -95,6 +97,10 @@ test('company pages and user creation expose company controls only for Super Adm
       companyBadge,
       /987654321|CompanyID|<select|role="combobox"/
     );
+    const AdminBadge = () =>
+      createElement(Provider, { store }, createElement(CurrentCompany));
+    assert.match(render(AdminBadge, admin, '/current'), /تبديل الشركة/);
+    assert.doesNotMatch(companyBadge, /تبديل الشركة/);
     const adminCreate = render(UserPage, admin, '/users/new');
     assert.match(adminCreate, /نفس شركة المستخدم الحالي/);
     const normalCreate = render(UserPage, normal, '/users/new');

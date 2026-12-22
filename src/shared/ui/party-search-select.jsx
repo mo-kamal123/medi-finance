@@ -1,11 +1,23 @@
+import {
+  customerAccountPartyKey,
+  matchesCustomerAccountParty,
+} from '../../features/master-data/customers/utils/customer-account-parties.js';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Search, X } from 'lucide-react';
 import { cn } from '../lib/cn';
 import { useDebounce } from '../lib/use-debounce';
-import { getCustomers, getCustomerById, getCustomerAccounts } from '../../features/master-data/customers/api/customers.api';
-import { getSuppliers, getSupplier } from '../../features/master-data/suppliers/api/suppliers.api';
+import {
+  getCustomers,
+  getCustomerById,
+  getCustomerAccounts,
+  getCustomerPartiesFromAccounts,
+} from '../../features/master-data/customers/api/customers.api';
+import {
+  getSuppliers,
+  getSupplier,
+} from '../../features/master-data/suppliers/api/suppliers.api';
 
 const DROPDOWN_MAX_HEIGHT = 240;
 
@@ -68,12 +80,22 @@ const PartySearchSelect = ({
   selectedOption,
   customerStatus,
   customerAccounts = false,
+  customerSearchSource = 'customers',
+  customerPolicyID = null,
 }) => {
+  const accountPartySearch =
+    customerSearchSource === 'accounts' && !customerAccounts;
   const isCombined = type === 'all';
   const selectedType = isCombined ? partyType : type;
   const isCustomer = selectedType === 'customer';
   const resultType = (entity) => entity.__partyType || selectedType;
-  const resultId = (entity) => customerAccounts ? entity.customerAccountCode ?? entity.accountCode ?? '' : getEntityId(entity, resultType(entity) === 'customer' ? 'customerID' : 'supplierID');
+  const resultId = (entity) =>
+    customerAccounts
+      ? (entity.customerAccountCode ?? entity.accountCode ?? '')
+      : getEntityId(
+          entity,
+          resultType(entity) === 'customer' ? 'customerID' : 'supplierID'
+        );
 
   const [searchText, setSearchText] = useState('');
   const [isOpen, setIsOpen] = useState(false);
@@ -84,27 +106,83 @@ const PartySearchSelect = ({
   const [dropdownStyle, setDropdownStyle] = useState(null);
   const debouncedSearch = useDebounce(searchText, 700);
 
+  const findCustomers =
+    customerSearchSource === 'accounts'
+      ? getCustomerPartiesFromAccounts
+      : getCustomers;
   const searchFn = customerAccounts
     ? (params) => getCustomerAccounts(params).then((r) => r.items)
     : isCombined
-    ? async (params) => {
-        const [customers, suppliers] = await Promise.all([getCustomers({ ...params, ...(customerStatus ? { status: customerStatus } : {}) }), getSuppliers(params)]);
-        return [
-          ...customers.items.map((entity) => ({ ...entity, __partyType: 'customer' })),
-          ...suppliers.items.map((entity) => ({ ...entity, __partyType: 'supplier' })),
-        ];
-      }
+      ? async (params) => {
+          const [customers, suppliers] = await Promise.all([
+            findCustomers({
+              ...params,
+              ...(customerStatus ? { status: customerStatus } : {}),
+            }),
+            getSuppliers(params),
+          ]);
+          return [
+            ...customers.items.map((entity) => ({
+              ...entity,
+              __partyType: 'customer',
+            })),
+            ...suppliers.items.map((entity) => ({
+              ...entity,
+              __partyType: 'supplier',
+            })),
+          ];
+        }
+      : isCustomer
+        ? (params) =>
+            findCustomers({
+              ...params,
+              ...(customerStatus ? { status: customerStatus } : {}),
+            }).then((r) => r.items)
+        : (params) => getSuppliers(params).then((r) => r.items);
+  const getByIdFn = isCustomer
+    ? customerSearchSource === 'accounts'
+      ? async (id) => {
+          const { items } = await getCustomerPartiesFromAccounts({
+            customerId: id,
+          });
+          return (
+            items.find((item) =>
+              matchesCustomerAccountParty(item, id, customerPolicyID)
+            ) ?? null
+          );
+        }
+      : getCustomerById
+    : getSupplier;
+  const selectedQueryKey = isCustomer
+    ? customerSearchSource === 'accounts'
+      ? 'customer-account-parties'
+      : 'customers'
+    : 'suppliers';
+  const queryKey = customerAccounts
+    ? 'customerAccounts'
+    : isCombined
+      ? 'parties'
+      : selectedQueryKey;
+
+  const idKey = customerAccounts
+    ? 'accountCode'
     : isCustomer
-    ? (params) => getCustomers({ ...params, ...(customerStatus ? { status: customerStatus } : {}) }).then((r) => r.items)
-    : (params) => getSuppliers(params).then((r) => r.items);
-  const getByIdFn = isCustomer ? getCustomerById : getSupplier;
-  const selectedQueryKey = isCustomer ? 'customers' : 'suppliers';
-  const queryKey = customerAccounts ? 'customerAccounts' : isCombined ? 'parties' : selectedQueryKey;
+      ? 'customerID'
+      : 'supplierID';
 
-  const idKey = customerAccounts ? 'accountCode' : isCustomer ? 'customerID' : 'supplierID';
-
-  const { data: searchResults = [], isLoading: isSearching } = useQuery({
-    queryKey: [queryKey, 'search', debouncedSearch, customerStatus],
+  const {
+    data: searchResults = [],
+    isLoading: isSearching,
+    isError: searchFailed,
+    refetch: retrySearch,
+  } = useQuery({
+    queryKey: [
+      queryKey,
+      'search',
+      debouncedSearch,
+      customerStatus,
+      customerSearchSource,
+    ],
     queryFn: () => searchFn({ search: debouncedSearch, pageSize: 20 }),
     enabled: debouncedSearch.length > 0,
   });
@@ -112,25 +190,59 @@ const PartySearchSelect = ({
   const selectedInResults = useMemo(
     () =>
       searchResults.find(
-        (r) => (!isCombined || r.__partyType === selectedType) && String(customerAccounts ? r.customerAccountCode ?? r.accountCode : getEntityId(r, idKey)) === String(value)
+        (r) =>
+          (!isCombined || r.__partyType === selectedType) &&
+          String(
+            customerAccounts
+              ? (r.customerAccountCode ?? r.accountCode)
+              : getEntityId(r, idKey)
+          ) === String(value) &&
+          (!accountPartySearch ||
+            selectedType !== 'customer' ||
+            matchesCustomerAccountParty(r, value, customerPolicyID))
       ),
-    [searchResults, value, idKey, isCombined, selectedType, customerAccounts]
+    [
+      searchResults,
+      value,
+      idKey,
+      isCombined,
+      selectedType,
+      customerAccounts,
+      accountPartySearch,
+      customerPolicyID,
+    ]
   );
 
-  const suppliedName = String(selectedOption?.value) === String(value)
-    ? selectedOption?.label?.trim() || ''
-    : '';
-  const lastSelectedName = lastSelected && String(lastSelected.id) === String(value) && lastSelected.type === selectedType
-    ? lastSelected.name
-    : '';
+  const suppliedName =
+    String(selectedOption?.value) === String(value)
+      ? selectedOption?.label?.trim() || ''
+      : '';
+  const lastSelectedName =
+    lastSelected &&
+    String(lastSelected.id) === String(value) &&
+    lastSelected.type === selectedType &&
+    (!accountPartySearch ||
+      selectedType !== 'customer' ||
+      String(lastSelected.customerPolicyID ?? '') ===
+        String(customerPolicyID ?? ''))
+      ? lastSelected.name
+      : '';
 
   const { data: selectedEntity } = useQuery({
-    queryKey: [selectedQueryKey, value],
+    queryKey:
+      accountPartySearch && isCustomer
+        ? [selectedQueryKey, value, customerPolicyID]
+        : [selectedQueryKey, value],
     queryFn: async () => {
       const res = await getByIdFn(value);
       return res?.data ?? res;
     },
-    enabled: !customerAccounts && !!value && !selectedInResults && !suppliedName && !lastSelectedName,
+    enabled:
+      !customerAccounts &&
+      !!value &&
+      !selectedInResults &&
+      (!suppliedName || accountPartySearch) &&
+      !lastSelectedName,
   });
 
   // Priority: live search hit → the name the user just picked → server
@@ -139,8 +251,11 @@ const PartySearchSelect = ({
   const selectedName =
     getEntityName(selectedInResults, selectedType, customerAccounts) ||
     lastSelectedName ||
-    suppliedName ||
-    getEntityName(selectedEntity, selectedType, customerAccounts);
+    (accountPartySearch && isCustomer
+      ? getEntityName(selectedEntity, selectedType, customerAccounts) ||
+        suppliedName
+      : suppliedName ||
+        getEntityName(selectedEntity, selectedType, customerAccounts));
 
   const displayLabel = selectedName || (value ? String(value) : '');
   const hasSelection = Boolean(value);
@@ -204,9 +319,21 @@ const PartySearchSelect = ({
         name: entityType === 'customer' ? 'customerID' : 'supplierID',
         partyType: entityType,
         entityName,
+        customerPolicyID:
+          entityType === 'customer' && accountPartySearch
+            ? (entity.customerPolicyID ?? null)
+            : null,
       },
     });
-    setLastSelected({ id: entityId, name: entityName, type: entityType });
+    setLastSelected({
+      id: entityId,
+      name: entityName,
+      type: entityType,
+      customerPolicyID:
+        entityType === 'customer' && accountPartySearch
+          ? (entity.customerPolicyID ?? null)
+          : null,
+    });
     setSearchText('');
     setIsOpen(false);
   };
@@ -218,6 +345,7 @@ const PartySearchSelect = ({
         name: selectedType === 'customer' ? 'customerID' : 'supplierID',
         partyType: selectedType,
         entityName: '',
+        customerPolicyID: null,
       },
     });
     setLastSelected(null);
@@ -247,7 +375,14 @@ const PartySearchSelect = ({
           onBlur={(event) => {
             onBlur?.(event);
           }}
-          placeholder={placeholder || (isCombined ? 'ابحث عن المتعامل' : isCustomer ? 'ابحث عن عميل' : 'ابحث عن مورد')}
+          placeholder={
+            placeholder ||
+            (isCombined
+              ? 'ابحث عن المتعامل'
+              : isCustomer
+                ? 'ابحث عن عميل'
+                : 'ابحث عن مورد')
+          }
           disabled={disabled}
           dir="rtl"
           className={cn(
@@ -278,31 +413,61 @@ const PartySearchSelect = ({
               {debouncedSearch.length === 0 ? (
                 <div className="p-3 text-sm text-gray-500">
                   {searchHint ||
-                    (isCombined ? 'اكتب اسم العميل أو المورد للبحث' : isCustomer
-                      ? 'اكتب اسم العميل للبحث'
-                      : 'اكتب اسم المورد للبحث')}
+                    (isCombined
+                      ? 'اكتب اسم العميل أو المورد للبحث'
+                      : isCustomer
+                        ? 'اكتب اسم العميل للبحث'
+                        : 'اكتب اسم المورد للبحث')}
                 </div>
               ) : isSearching ? (
                 <div className="p-3 text-sm text-gray-500">جاري التحميل...</div>
+              ) : searchFailed ? (
+                <div role="alert" className="p-3 text-sm text-red-700">
+                  تعذر تحميل نتائج البحث.{' '}
+                  <button
+                    type="button"
+                    className="underline"
+                    onClick={() => retrySearch()}
+                  >
+                    إعادة المحاولة
+                  </button>
+                </div>
               ) : searchResults.length === 0 ? (
                 <div className="p-3 text-sm text-gray-500">لا توجد نتائج</div>
               ) : (
                 searchResults.map((entity) => {
                   const entityId = resultId(entity);
                   const entityType = resultType(entity);
-                  const entityName = getEntityName(entity, entityType, customerAccounts);
+                  const entityName = getEntityName(
+                    entity,
+                    entityType,
+                    customerAccounts
+                  );
                   return (
                     <div
-                      key={`${entityType}:${entityId}`}
+                      key={`${entityType}:${accountPartySearch && entityType === 'customer' ? customerAccountPartyKey(entity) : entityId}`}
                       onMouseDown={() => handleSelect(entity)}
                       className={cn(
                         'cursor-pointer border-b border-gray-100 p-3 last:border-b-0 hover:bg-gray-50',
-                        entityType === selectedType && String(entityId) === String(value) && 'bg-primary/10'
+                        entityType === selectedType &&
+                          String(entityId) === String(value) &&
+                          (!accountPartySearch ||
+                            entityType !== 'customer' ||
+                            matchesCustomerAccountParty(
+                              entity,
+                              value,
+                              customerPolicyID
+                            )) &&
+                          'bg-primary/10'
                       )}
                     >
                       <div className="flex items-center justify-between gap-2 text-sm font-medium">
                         {entityName}
-                        {isCombined && <span className="shrink-0 text-xs text-gray-500">{entityType === 'customer' ? 'عميل' : 'مورد'}</span>}
+                        {isCombined && (
+                          <span className="shrink-0 text-xs text-gray-500">
+                            {entityType === 'customer' ? 'عميل' : 'مورد'}
+                          </span>
+                        )}
                       </div>
                     </div>
                   );
@@ -313,9 +478,7 @@ const PartySearchSelect = ({
           )
         : null}
 
-      {error ? (
-        <p className="mt-1 text-xs text-red-500">{error}</p>
-      ) : null}
+      {error ? <p className="mt-1 text-xs text-red-500">{error}</p> : null}
     </div>
   );
 };

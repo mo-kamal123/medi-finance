@@ -5,14 +5,14 @@ import SearchableSelect from '../../../../shared/ui/searchable-select';
 import FilterBar from '../../../../shared/ui/filter-bar';
 import { useDebounce } from '../../../../shared/lib/use-debounce';
 import { useFinancialPeriods } from '../../invoices/shared/hooks/invoices.queries';
-import { useJournalEntryStatuses } from '../hooks/entries.queries';
+import {
+  useJournalEntryStatuses,
+  useJournalEntryTypes,
+} from '../hooks/entries.queries';
 import {
   countActiveJournalEntryFilters,
   DEFAULT_JOURNAL_ENTRY_FILTERS,
 } from '../utils/journal-entry-filters.utils';
-import {
-  JOURNAL_TYPES,
-} from '../utils/journal-entry.utils';
 import { Search } from 'lucide-react';
 
 const FILTER_FIELDS = {
@@ -51,7 +51,7 @@ const JournalEntryFilters = ({
       journalEntryNumber: debouncedEntryNumber,
       pageNumber: 1,
     }));
-  }, [debouncedEntryNumber]);
+  }, [debouncedEntryNumber, setFilters]);
 
   useEffect(() => {
     if (isFirstRender.current) return;
@@ -60,14 +60,27 @@ const JournalEntryFilters = ({
       referenceNumber: debouncedRefNumber,
       pageNumber: 1,
     }));
-  }, [debouncedRefNumber]);
+  }, [debouncedRefNumber, setFilters]);
 
-  useEffect(() => {
+  // Synchronize externally reset filters before rendering the text inputs.
+  const [lastTextFilters, setLastTextFilters] = useState({
+    number: filters.journalEntryNumber || '',
+    reference: filters.referenceNumber || '',
+  });
+  if (
+    lastTextFilters.number !== (filters.journalEntryNumber || '') ||
+    lastTextFilters.reference !== (filters.referenceNumber || '')
+  ) {
+    setLastTextFilters({
+      number: filters.journalEntryNumber || '',
+      reference: filters.referenceNumber || '',
+    });
     setLocalEntryNumber(filters.journalEntryNumber || '');
     setLocalRefNumber(filters.referenceNumber || '');
-  }, [filters.journalEntryNumber, filters.referenceNumber]);
+  }
 
   const { data: statuses = [] } = useJournalEntryStatuses();
+  const types = useJournalEntryTypes();
   const { data: financialPeriods = [] } = useFinancialPeriods();
 
   const visibleFields = useMemo(
@@ -87,14 +100,7 @@ const JournalEntryFilters = ({
     [statuses]
   );
 
-  const journalTypeOptions = useMemo(
-    () =>
-      JOURNAL_TYPES.map((type) => ({
-        value: type.value,
-        label: type.label,
-      })),
-    []
-  );
+  const journalTypeOptions = types.data ?? [];
 
   const periodOptions = useMemo(
     () =>
@@ -177,6 +183,8 @@ const JournalEntryFilters = ({
         onChange={(event) => handleChange('journalType', event.target.value)}
         placeholder="كل الأنواع"
         options={journalTypeOptions}
+        disabled={types.isPending || types.isError}
+        error={types.isError ? 'تعذر تحميل أنواع القيود' : undefined}
       />
     );
   }

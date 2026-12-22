@@ -30,7 +30,6 @@ const JournalEntryForm = ({
     watchedDetails,
     watchedExchangeRate,
     currencyOptions,
-    periodDate,
     statusOptions,
     isEditMode,
     entryId,
@@ -93,7 +92,6 @@ const JournalEntryForm = ({
           control={control}
           errors={errors}
           register={register}
-          periodDate={periodDate}
           statusOptions={statusOptions}
           currencyOptions={currencyOptions}
           watchedExchangeRate={watchedExchangeRate}

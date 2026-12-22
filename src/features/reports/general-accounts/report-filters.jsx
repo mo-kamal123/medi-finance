@@ -6,11 +6,11 @@ import SearchableSelect from '../../../shared/ui/searchable-select';
 import AccountSearchSelect from '../../transactions/entries/components/account-search-select';
 import { useFinancialPeriods } from '../../transactions/invoices/shared/hooks/invoices.queries';
 import useCostTree from '../../accounting/tree/cost-tree/hooks/use-cost-tree';
-import { useJournalEntryStatuses } from '../../transactions/entries/hooks/entries.queries';
 import {
-  buildCostCenterOptions,
-  JOURNAL_TYPES,
-} from '../../transactions/entries/utils/journal-entry.utils';
+  useJournalEntryStatuses,
+  useJournalEntryTypes,
+} from '../../transactions/entries/hooks/entries.queries';
+import { buildCostCenterOptions } from '../../transactions/entries/utils/journal-entry.utils';
 import {
   reportBooleanFields,
   reportFieldLabels,
@@ -53,6 +53,21 @@ const StatusFilter = (props) => {
         label: arabicReportValue(status.nameAr || status.name, 'status'),
       }))}
       placeholder="كل الحالات"
+    />
+  );
+};
+
+const JournalTypeFilter = (props) => {
+  const types = useJournalEntryTypes();
+  return (
+    <SearchableSelect
+      {...props}
+      options={types.data ?? []}
+      placeholder={
+        types.isPending ? 'جاري تحميل أنواع القيود...' : 'كل الأنواع'
+      }
+      disabled={types.isPending || types.isError}
+      error={types.isError ? 'تعذر تحميل أنواع القيود' : undefined}
     />
   );
 };
@@ -113,14 +128,7 @@ const ReportFilters = ({ report, filters, onChange, renderField }) => {
         return <CostCenterFilter key={field} {...props} />;
       if (field === 'status') return <StatusFilter key={field} {...props} />;
       if (field === 'journalType')
-        return (
-          <SearchableSelect
-            key={field}
-            {...props}
-            options={JOURNAL_TYPES}
-            placeholder="كل الأنواع"
-          />
-        );
+        return <JournalTypeFilter key={field} {...props} />;
       if (reportBooleanFields.includes(field))
         return (
           <SearchableSelect

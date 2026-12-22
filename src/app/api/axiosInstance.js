@@ -28,6 +28,17 @@ axiosInstance.interceptors.response.use(
   (error) => {
     const isLoginRequest = /\/Auth\/login\/?$/i.test(error.config?.url || '');
 
+    const requestAuthorization =
+      error.config?.headers?.Authorization ??
+      error.config?.headers?.get?.('Authorization');
+    const currentToken = localStorage.getItem('token');
+    // A late response from the previous company must not invalidate a newer
+    // server-issued session after switching or signing in again.
+    const staleSessionRequest =
+      requestAuthorization && requestAuthorization !== `Bearer ${currentToken}`;
+    if (staleSessionRequest && [401, 403].includes(error.response?.status))
+      return Promise.reject(error);
+
     if (error.response?.status === 403) {
       error.message = FORBIDDEN_MESSAGE;
       toast.error(FORBIDDEN_MESSAGE);

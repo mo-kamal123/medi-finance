@@ -44,3 +44,29 @@ export const filterCompanies = (companies, search) => {
     )
   );
 };
+
+export const switchableCompanies = (companies, currentCompanyID) =>
+  companies.filter(
+    (company) =>
+      company.isActive === true &&
+      Number.isSafeInteger(Number(company.companyID)) &&
+      Number(company.companyID) > 0 &&
+      Number(company.companyID) !== Number(currentCompanyID)
+  );
+
+export const validateCompanySwitch = (response, requestedCompanyID) => {
+  const result = unwrapCompanyResponse(response);
+  if (
+    typeof result?.token !== 'string' ||
+    !result.token ||
+    /\s/.test(result.token) ||
+    !result.company ||
+    !Number.isSafeInteger(Number(result.company.companyID)) ||
+    Number(result.company.companyID) <= 0 ||
+    Number(result.company.companyID) !== Number(requestedCompanyID) ||
+    result.company.isActive === false
+  ) {
+    throw new Error('تعذر التحقق من جلسة الشركة الجديدة');
+  }
+  return result;
+};

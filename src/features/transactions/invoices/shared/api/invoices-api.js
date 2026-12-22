@@ -1,4 +1,4 @@
-import { withResolvedFinancialPeriod } from '../../../../accounting/financial-periods/financial-periods.api';
+import { withoutFinancialPeriod } from '../../../../../shared/utils/financial-period-payload.js';
 // Invoice API calls + response normalisers.
 
 import { axiosInstance } from '../../../../../app/api/axiosInstance';
@@ -95,8 +95,8 @@ export const getNextInvoiceNumber = async () => {
 };
 
 export const createInvoice = async (formData) => {
-  const resolved = await withResolvedFinancialPeriod(formData, 'invoiceDate');
-  const { data } = await axiosInstance.post('/invoices', resolved, {
+  const requestBody = withoutFinancialPeriod(formData);
+  const { data } = await axiosInstance.post('/invoices', requestBody, {
     headers: { 'Content-Type': 'application/json' },
   });
   return data;
@@ -110,14 +110,10 @@ export const getBatchByNumber = async (batchNumber) => {
 };
 
 export const createBatchInvoice = async (formData) => {
-  const resolved = await withResolvedFinancialPeriod(
-    formData,
-    'date',
-    'financialPeriod'
-  );
+  const requestBody = withoutFinancialPeriod(formData);
   const { data } = await axiosInstance.post(
     '/batches/create-invoice',
-    resolved,
+    requestBody,
     {
       headers: { 'Content-Type': 'application/json' },
     }
@@ -136,8 +132,8 @@ export const closeBatch = async (batchNumber) => {
 };
 
 export const updateInvoice = async ({ id, ...body }) => {
-  const resolved = await withResolvedFinancialPeriod(body, 'invoiceDate');
-  const { data } = await axiosInstance.put(`/invoices/${id}`, resolved, {
+  const requestBody = withoutFinancialPeriod(body);
+  const { data } = await axiosInstance.put(`/invoices/${id}`, requestBody, {
     headers: { 'Content-Type': 'application/json' },
   });
   return data;

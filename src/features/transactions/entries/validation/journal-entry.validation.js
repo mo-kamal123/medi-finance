@@ -18,6 +18,16 @@ const detailSchema = z
     costCenterCode: z.string().optional().default(''),
     costCenterNameAr: z.string().optional().default(''),
     customerID: z.string().optional().default(''),
+    customerPolicyID: z
+      .string()
+      .optional()
+      .default('')
+      .refine(
+        (value) =>
+          value === '' ||
+          (Number.isSafeInteger(Number(value)) && Number(value) > 0),
+        'وثيقة العميل غير صحيحة'
+      ),
     supplierID: z.string().optional().default(''),
     customerNameAr: z.string().optional().default(''),
     supplierNameAr: z.string().optional().default(''),
@@ -28,6 +38,17 @@ const detailSchema = z
     description: z.string().optional().default(''),
   })
   .superRefine((data, ctx) => {
+    if (
+      data.customerPolicyID &&
+      (!Number.isSafeInteger(Number(data.customerID)) ||
+        Number(data.customerID) <= 0 ||
+        data.supplierID)
+    )
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'وثيقة العميل يجب أن ترتبط بعميل فقط',
+        path: ['customerPolicyID'],
+      });
     if (!data.debitAmount && !data.creditAmount) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

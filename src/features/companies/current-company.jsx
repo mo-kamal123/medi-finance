@@ -1,3 +1,6 @@
+import CompanySwitcher from './company-switcher';
+import { useAuthProfile } from '../auth/auth-profile-context';
+import { isSuperAdmin } from '../auth/authorization';
 import { useQuery } from '@tanstack/react-query';
 import { Building2, RefreshCw } from 'lucide-react';
 import { getCurrentCompany } from './companies.api';
@@ -5,6 +8,7 @@ import { companyLabel } from './companies.utils';
 import { getErrorMessage } from '../../shared/lib/toast';
 
 const CurrentCompany = () => {
+  const admin = isSuperAdmin(useAuthProfile());
   const company = useQuery({
     queryKey: ['companies', 'current'],
     queryFn: ({ signal }) => getCurrentCompany(signal),
@@ -47,6 +51,12 @@ const CurrentCompany = () => {
         >
           {companyLabel(company.data)}
         </span>
+      )}
+      {admin && (
+        <CompanySwitcher
+          currentCompany={company.data}
+          disabled={company.isPending || company.isError}
+        />
       )}
     </div>
   );

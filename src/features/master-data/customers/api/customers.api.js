@@ -1,10 +1,22 @@
+import { customerAccountParties } from '../utils/customer-account-parties.js';
 import { axiosInstance } from '../../../../app/api/axiosInstance';
 
 export const getCustomerAccounts = async (params = {}) => {
   const { data } = await axiosInstance.get('/customers/accounts', {
-    params: { ...params, isActivated: true, pageNumber: 1, pageSize: 50 },
+    params: { pageNumber: 1, pageSize: 50, ...params, isActivated: true },
   });
-  return { items: Array.isArray(data) ? data : data?.data ?? data?.items ?? [] };
+  if (data?.success === false)
+    throw Object.assign(
+      new Error(data.message || 'تعذر تحميل حسابات العملاء'),
+      { response: { data } }
+    );
+  let result = data;
+  while (result?.data != null) result = result.data;
+  const items = Array.isArray(result)
+    ? result
+    : (result?.items ?? result?.accounts);
+  if (!Array.isArray(items)) throw new Error('تعذر قراءة حسابات العملاء');
+  return { items };
 };
 
 export const getCustomers = async (params = {}) => {
@@ -28,7 +40,11 @@ export const getCustomerCategories = async () => {
   return Array.isArray(data) ? data : [];
 };
 
-export const getCustomerPolicies = async (customerId, signal, isWithWataniya = true) => {
+export const getCustomerPolicies = async (
+  customerId,
+  signal,
+  isWithWataniya = true
+) => {
   const { data } = await axiosInstance.get('/customers/policies', {
     params: { customerId, isWithWataniya },
     signal,
@@ -37,9 +53,17 @@ export const getCustomerPolicies = async (customerId, signal, isWithWataniya = t
 };
 
 export const exportCustomerConsumption = async (params) => {
-  const { data } = await axiosInstance.get('/integrations/hcms/account-export', {
-    params,
-    responseType: 'blob',
-  });
+  const { data } = await axiosInstance.get(
+    '/integrations/hcms/account-export',
+    {
+      params,
+      responseType: 'blob',
+    }
+  );
   return data;
+};
+
+export const getCustomerPartiesFromAccounts = async (params = {}) => {
+  const { items } = await getCustomerAccounts(params);
+  return { items: customerAccountParties(items) };
 };

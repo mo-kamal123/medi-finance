@@ -49,39 +49,28 @@ period type/date rules, posted-data restrictions, and audit values.
 
 ## Automatic operational assignment
 
-Manual period selectors and hardcoded year/latest-period defaults have been
-removed from journal entries, customer/supplier invoices, general invoices,
-batch invoices, and cash receipts/payments. These forms display the period for
-their selected transaction date through a noneditable query. No period selection
-is required by form validation and no manually selected period enters the form
-payload builders.
+Transaction forms have no manual or read-only period assignment field. Journal
+entries, customer/supplier/general invoices, batch invoices, and cash transaction
+create/update requests send the movement date and omit financial-period fields.
+The backend selects or creates the applicable period automatically.
 
-Every affected create/save API resolves the **submitted date again** before the
-write. Any stale `financialPeriodID`, `financialPeriodId`, or `financialPeriod`
-field is discarded. The fresh resolved ID is sent using the endpoint's existing
-field (`financialPeriodID`, or `financialPeriod` for batch invoices). Resolution
-failure prevents the write entirely. There is no fallback to the current year,
-first period, last open period, or an old record's ID. The server must still
-resolve/validate the date and period atomically when persisting the movement.
+Legacy `financialPeriodID`, `financialPeriodId`, `financialPeriod`, and
+`FinancialPeriodID` values are discarded by the operational API adapters.
+There is no frontend `resolve` preflight or client-selected default period.
+Backend period-validation errors propagate through the normal save error flow.
 
-Existing cash transaction edits only change descriptions/details and do not
-accept an editable transaction date or period; that update contract is preserved.
-Other operational forms that already have no period selector keep their current
-backend-controlled assignment.
+Explicit opening-balance and closing administrative period targets, management
+APIs (including `resolve`), and report/list filters remain available. These are
+not operational period-assignment inputs. Bulk journal posting continues to use
+selected records or dates without a manual period-assignment selector.
 
-Bulk journal posting uses selected records or dates, with no manual period
-selector. Report/list filters and the period-driven opening balance and closing
-workflows retain their period filters. These filters do not assign a period to a
-movement.
-
-Management writes invalidate period catalogs and resolution queries, including
-legacy invoice/commercial-paper lookup keys. Operational writes always resolve
-fresh even if their displayed query has cached data.
+Management writes invalidate period catalogs, including legacy invoice and
+commercial-paper lookup keys.
 
 ## Validation
 
 Tests cover Cairo date boundaries, period payload validation, CRUD/action paths,
-all affected operational write adapters, stale/manual ID replacement, missing and
-closed periods, management permissions, and rendered period/transaction fields.
+all affected operational write adapters, omitted legacy period fields, explicit
+management resolution, management permissions, and rendered transaction fields.
 The existing invoice tax, journal balance and bulk-post scope checks also run.
 No live financial records were created, closed, reopened, or edited.

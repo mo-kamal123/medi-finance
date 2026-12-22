@@ -14,7 +14,7 @@ do not grant access to company administration. The backend must independently
 authorize all endpoints.
 
 The header loads `GET /companies/current` for authenticated users and displays
-only the company name. It has no company switcher and does not expose CompanyID.
+the company name without CompanyID. Super Admin also sees a switch button; ordinary users see only the name.
 No tenant ID is persisted, injected into financial requests, or added to request
 headers. Financial data scope continues to come from the JWT and backend.
 
@@ -22,6 +22,18 @@ Each authenticated token mounts a fresh React Query client. Cached company,
 invoice, account or other business data from a previous login is not reused by a
 later session. This protects frontend display behavior; tenant isolation remains
 a backend responsibility.
+
+## Switching the active company
+
+The header switch dialog loads active companies from GET /companies and excludes
+the current company. POST /companies/{id}/switch uses the current bearer token.
+The returned opaque token replaces localStorage and Redux credentials. The
+authenticated layout remounts with a fresh cache and reloads /Auth/me and
+/companies/current. Navigation returns home so a record URL from the old company
+is not reused. Unsaved form changes are discarded; the dialog explains this.
+Other pending mutations block switching. Late authentication errors from the old
+token cannot clear the newer session. Failed or malformed switch responses keep
+the existing token. No company ID is added to financial requests.
 
 ## API contracts
 
@@ -56,6 +68,7 @@ with the standardized Arabic message for 403.
 Tests use mocked API responses and render the real components. They cover role
 and direct-route gating, company search and uppercase/duplicate validation,
 company/current/user payloads, optional active-company selection, hidden controls
-for non-admins and edits, current-company display without an ID/switcher,
+for non-admins and edits, current-company display without an ID, Super Admin switch visibility,
+bearer replacement and switching back, malformed/stale responses,
 401-versus-403 behavior, and separate session caches. No live company or user
 records are created by these tests.

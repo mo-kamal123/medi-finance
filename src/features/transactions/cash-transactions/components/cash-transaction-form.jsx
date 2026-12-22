@@ -1,4 +1,3 @@
-import ResolvedFinancialPeriod from '../../../accounting/financial-periods/resolved-financial-period';
 import { useMemo, useState } from 'react';
 import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -391,8 +390,6 @@ const CashTransactionForm = ({ defaultValues, mode = 'create' }) => {
               handleFieldChange('descriptionAr', event.target.value)
             }
           />
-
-          <ResolvedFinancialPeriod date={formData.transactionDate} />
         </div>
 
         {isCreateMode && (

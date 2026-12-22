@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createServer } from 'vite';
 
-test('financial period CRUD/actions and all affected transaction writes honor date resolution', async () => {
+test('period administration keeps its contracts while transaction writes leave assignment to the backend', async () => {
   const previousStorage = globalThis.localStorage;
   globalThis.localStorage = { getItem: () => null };
   const server = await createServer({
@@ -76,69 +76,64 @@ test('financial period CRUD/actions and all affected transaction writes honor da
       api.changeFinancialPeriodState({ id: 4, action: 'delete' })
     );
     response = {};
-    for (const [save, dateField, periodField] of [
-      [entries.createJournalEntry, 'entryDate', 'financialPeriodID'],
+    for (const [save, dateField] of [
+      [entries.createJournalEntry, 'entryDate'],
+      [(body) => entries.updateJournalEntry({ id: 7, ...body }), 'entryDate'],
+      [invoices.createInvoice, 'invoiceDate'],
+      [(body) => invoices.updateInvoice({ id: 7, ...body }), 'invoiceDate'],
+      [invoices.createBatchInvoice, 'date'],
+      [cash.createCashTransaction, 'transactionDate'],
       [
-        (body) => entries.updateJournalEntry({ id: 7, ...body }),
-        'entryDate',
-        'financialPeriodID',
+        (body) => cash.updateCashTransaction({ id: 7, ...body }),
+        'transactionDate',
       ],
-      [invoices.createInvoice, 'invoiceDate', 'financialPeriodID'],
-      [
-        (body) => invoices.updateInvoice({ id: 7, ...body }),
-        'invoiceDate',
-        'financialPeriodID',
-      ],
-      [invoices.createBatchInvoice, 'date', 'financialPeriod'],
-      [cash.createCashTransaction, 'transactionDate', 'financialPeriodID'],
     ]) {
       const oldLength = requests.length;
+      const date = '2027-03-15T00:00:00';
       await save({
-        [dateField]: '2027-03-15T00:00:00',
+        [dateField]: date,
         financialPeriodID: 999,
         financialPeriodId: 998,
         financialPeriod: 997,
+        FinancialPeriodID: 996,
       });
       const sent = requests.slice(oldLength);
-      assert.equal(sent.length, 2);
-      assert.equal(sent[0].url, '/financial-periods/resolve');
-      assert.deepEqual(sent[0].params, { date: '2027-03-15' });
-      const body = JSON.parse(sent[1].data);
-      assert.equal(body[periodField], 4);
+      assert.equal(sent.length, 1);
+      assert.notEqual(sent[0].url, '/financial-periods/resolve');
+      const body = JSON.parse(sent[0].data);
+      assert.equal(body[dateField], date);
       for (const field of [
         'financialPeriodID',
         'financialPeriodId',
         'financialPeriod',
+        'FinancialPeriodID',
       ])
-        if (field !== periodField)
-          assert.equal(Object.hasOwn(body, field), false);
-      selectedPeriod = {
-        financialPeriodID: 5,
-        isActive: true,
-        isClosed: false,
-      };
-      await save({ [dateField]: '2027-04-01T00:00:00' });
-      assert.equal(JSON.parse(requests.at(-1).data)[periodField], 5);
-      selectedPeriod = { financialPeriodID: 4, isClosed: true };
-      const beforeRejected = requests.length;
-      await assert.rejects(save({ [dateField]: '2027-03-15' }), /مقفلة/);
-      assert.equal(requests.length, beforeRejected + 1);
-      assert.equal(requests.at(-1).url, '/financial-periods/resolve');
-      selectedPeriod = {
-        financialPeriodID: 4,
-        isActive: true,
-        isClosed: false,
-      };
+        assert.equal(Object.hasOwn(body, field), false);
     }
-    const count = requests.length;
-    await assert.rejects(
-      api.withResolvedFinancialPeriod({ entryDate: '2027-02-30' }, 'entryDate')
+    // Explicit period administration can still use the supplied resolve API.
+    assert.equal(
+      (await api.resolveFinancialPeriod('2027-03-15')).financialPeriodID,
+      4
     );
+    selectedPeriod = { financialPeriodID: 4, isClosed: true };
+    await assert.rejects(api.resolveFinancialPeriod('2027-03-15'), /مقفلة/);
+    const count = requests.length;
+    await assert.rejects(api.resolveFinancialPeriod('2027-02-30'));
     assert.equal(requests.length, count);
     selectedPeriod = { success: false, message: 'تعذر التحديد' };
     await assert.rejects(
       api.resolveFinancialPeriod('2027-03-15'),
       /تعذر التحديد/
+    );
+    axiosInstance.defaults.adapter = async (config) => {
+      throw Object.assign(new Error('الفترة مقفلة من الخادم'), {
+        config,
+        response: { status: 400, data: { message: 'الفترة مقفلة من الخادم' } },
+      });
+    };
+    await assert.rejects(
+      entries.createJournalEntry({ entryDate: '2027-03-15' }),
+      /مقفلة من الخادم/
     );
   } finally {
     await server.close();

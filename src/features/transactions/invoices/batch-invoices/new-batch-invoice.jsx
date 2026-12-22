@@ -1,4 +1,3 @@
-import ResolvedFinancialPeriod from '../../../accounting/financial-periods/resolved-financial-period';
 // New batch invoice page.
 
 import { useMemo, useState } from 'react';
@@ -900,8 +899,6 @@ const NewBatchInvoicePage = ({ initialBatch = null, previewOnly = false }) => {
                     )}
                     readOnly
                   />
-
-                  <ResolvedFinancialPeriod date={formData.invoiceDate} />
 
                   <DateInput
                     label="تاريخ الفاتورة"

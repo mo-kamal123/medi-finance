@@ -3,6 +3,7 @@ import {
   buildCreateCompanyPayload,
   companyRows,
   unwrapCompanyResponse,
+  validateCompanySwitch,
 } from './companies.utils';
 
 export const getCompanies = async (signal) => {
@@ -27,4 +28,17 @@ export const createCompany = async (values) => {
     buildCreateCompanyPayload(values)
   );
   return unwrapCompanyResponse(data);
+};
+
+export const switchCompany = async (companyID) => {
+  if (
+    !['string', 'number'].includes(typeof companyID) ||
+    !Number.isSafeInteger(Number(companyID)) ||
+    Number(companyID) <= 0
+  )
+    throw new Error('اختر شركة صحيحة');
+  const { data } = await axiosInstance.post(
+    `/companies/${Number(companyID)}/switch`
+  );
+  return validateCompanySwitch(data, companyID);
 };
