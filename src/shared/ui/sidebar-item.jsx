@@ -29,7 +29,7 @@ const SidebarItem = ({ item, openSidebar, depth = 0, isOpen: controlledOpen, onT
       <li>
         <NavLink
           to={item.link || '#'}
-          title={item.permissionRequired ? 'يتطلب صلاحية عرض دفعات الأرصدة الافتتاحية' : undefined}
+          title={item.permissionRequired ? `يتطلب صلاحية عرض ${item.name}` : undefined}
           className={({ isActive }) =>
             `flex items-center gap-3 rounded-lg transition-colors
             ${depth === 0 ? 'py-2.5 pl-3 pr-3 text-[17px]' : ''}

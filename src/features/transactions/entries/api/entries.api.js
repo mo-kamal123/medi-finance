@@ -1,3 +1,4 @@
+import { withResolvedFinancialPeriod } from '../../../accounting/financial-periods/financial-periods.api';
 import { axiosInstance } from '../../../../app/api/axiosInstance';
 import { normalizeJournalEntriesResponse } from '../utils/journal-entry.utils';
 
@@ -35,12 +36,14 @@ export const getJournalEntryStatuses = async () => {
 };
 
 export const createJournalEntry = async (payload) => {
-  const { data } = await axiosInstance.post('/journal-entries', payload);
+  const resolved = await withResolvedFinancialPeriod(payload, 'entryDate');
+  const { data } = await axiosInstance.post('/journal-entries', resolved);
   return data;
 };
 
 export const updateJournalEntry = async ({ id, ...payload }) => {
-  const { data } = await axiosInstance.put(`/journal-entries/${id}`, payload);
+  const resolved = await withResolvedFinancialPeriod(payload, 'entryDate');
+  const { data } = await axiosInstance.put(`/journal-entries/${id}`, resolved);
   return data;
 };
 

@@ -60,8 +60,13 @@ test('balanced totals still require an account on each line and required header 
   const data = form([{ debitAmount: '100' }, { creditAmount: '100' }]);
   assert.equal(journalEntrySchema.safeParse(data).success, true);
   assert.equal(
-    journalEntrySchema.safeParse({ ...data, financialPeriodID: '' }).success,
+    journalEntrySchema.safeParse({ ...data, entryDate: '' }).success,
     false
+  );
+  assert.equal(
+    journalEntrySchema.safeParse({ ...data, financialPeriodID: undefined })
+      .success,
+    true
   );
   data.details[0].accountID = '';
   assert.equal(journalEntrySchema.safeParse(data).success, false);

@@ -1,6 +1,8 @@
 import {
     House,
     Calculator,
+    CalendarRange,
+    Building2,
     FolderTree,
     FileText,
     Receipt,
@@ -27,6 +29,7 @@ export const links = [
       name: 'المحاسبة',
       icon: Calculator,
       sub: [
+        { name: 'الفترات المالية', link: '/financial-periods', icon: CalendarRange, alwaysShowInSidebar: true },
         { name: 'شجرة الحسابات', link: '/accounts-tree', icon: FolderTree },
         { name: 'شجرة التكاليف', link: '/cost-tree', icon: FolderTree },
         { name: 'دفعات الأرصدة الافتتاحية', link: '/opening-balance-batches', icon: Wallet, alwaysShowInSidebar: true },
@@ -94,6 +97,7 @@ export const links = [
       name: 'إدارة المستخدمين',
       icon: ShieldCheck,
       sub: [
+        { name: 'إدارة الشركات', link: '/companies', icon: Building2 },
         { name: 'المستخدمون', link: '/users', icon: Users },
         { name: 'الأدوار', link: '/roles', icon: ShieldCheck },
       ],

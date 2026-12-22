@@ -1,6 +1,7 @@
+import ResolvedFinancialPeriod from '../../../accounting/financial-periods/resolved-financial-period';
 // New batch invoice page.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   BadgePercent,
@@ -18,13 +19,13 @@ import PageLoader from '../../../../shared/ui/page-loader';
 import Table from '../../../../shared/ui/table';
 import Breadcrumb from '../../../../shared/ui/breadcrumb';
 import { toast } from '../../../../shared/lib/toast';
-import {
-  useFinancialPeriods,
-} from '../shared/hooks/invoices.queries';
 import { useCreateBatchInvoice } from '../shared/hooks/invoices.mutations';
 import { invoicesKeys } from '../shared/hooks/invoices.keys';
 import { getBatchByNumber } from '../shared/api/invoices-api';
-import { getTodayDateInputValue, toDateInputValue } from '../shared/utils/mapInvoiceToFormValues';
+import {
+  getTodayDateInputValue,
+  toDateInputValue,
+} from '../shared/utils/mapInvoiceToFormValues';
 import { formatCurrency, formatNumber } from '../shared/utils/format-currency';
 import BatchAttachmentsTab from './batch-attachments-tab';
 import ReturnBatchButton from '../../../master-data/batches/components/return-batch-button';
@@ -42,7 +43,6 @@ const createEmptyBatchForm = () => ({
   supplierID: '',
   supplierName: '',
   batchAmount: 0,
-  financialPeriodID: '',
   invoiceDate: '',
   dueDate: '',
   discounts: [],
@@ -60,18 +60,25 @@ const validateBatchInvoice = (data) => {
   if (!data.supplierName?.trim()) {
     errors.supplierName = 'بيانات المورد غير متوفرة في الدفعة.';
   }
-  if (!(Number(data.financialPeriodID) > 0)) {
-    errors.financialPeriodID = 'الفترة المالية مطلوبة';
-  }
-  for (const [field, label] of [['invoiceDate', 'تاريخ الفاتورة'], ['dueDate', 'تاريخ الاستحقاق']]) {
+  for (const [field, label] of [
+    ['invoiceDate', 'تاريخ الفاتورة'],
+    ['dueDate', 'تاريخ الاستحقاق'],
+  ]) {
     if (!data[field] || !Number.isFinite(new Date(data[field]).getTime())) {
       errors[field] = `${label} مطلوب ويجب أن يكون صالحاً`;
     }
   }
   if (!data.details.length) {
     errors.details = 'يجب أن تحتوي الدفعة على تفاصيل قبل إنشاء الفاتورة.';
-  } else if (data.details.some((detail) => !Number.isFinite(Number(detail.totalAmount)) || Number(detail.totalAmount) < 0)) {
-    errors.details = 'مبالغ تفاصيل الدفعة يجب أن تكون أرقاماً صالحة لا تقل عن صفر.';
+  } else if (
+    data.details.some(
+      (detail) =>
+        !Number.isFinite(Number(detail.totalAmount)) ||
+        Number(detail.totalAmount) < 0
+    )
+  ) {
+    errors.details =
+      'مبالغ تفاصيل الدفعة يجب أن تكون أرقاماً صالحة لا تقل عن صفر.';
   }
   return errors;
 };
@@ -98,10 +105,14 @@ const DETAIL_HEADERS = {
   totalAmount: 'الصافي',
 };
 
-const formatAmount = (value) => formatNumber(value, { maximumFractionDigits: 2 });
+const formatAmount = (value) =>
+  formatNumber(value, { maximumFractionDigits: 2 });
 
 const DetailTextCell = ({ children, className = '', title }) => (
-  <div className={`line-clamp-2 wrap-break-word whitespace-normal ${className}`} title={title}>
+  <div
+    className={`line-clamp-2 wrap-break-word whitespace-normal ${className}`}
+    title={title}
+  >
     {children}
   </div>
 );
@@ -116,10 +127,7 @@ const DETAIL_COLUMNS = [
     key: 'clientCode',
     type: 'custom',
     render: (row) => (
-      <DetailTextCell
-        className="max-w-36 text-gray-600"
-        title={row.clientCode}
-      >
+      <DetailTextCell className="max-w-36 text-gray-600" title={row.clientCode}>
         {row.clientCode}
       </DetailTextCell>
     ),
@@ -161,8 +169,7 @@ const mapBatchDetail = (detail) => ({
   batchDetailID: detail.batchDetailID ?? null,
   clientId: detail.clientId ?? detail.clientID ?? null,
   clientCode:
-    detail.clientCode ??
-    (detail.clientId ?? detail.clientID) != null
+    (detail.clientCode ?? (detail.clientId ?? detail.clientID) != null)
       ? String(detail.clientId ?? detail.clientID)
       : '-',
   clientName:
@@ -185,7 +192,10 @@ const sumDetails = (details) =>
   SUMMARY_FIELDS.reduce(
     (acc, field) => ({
       ...acc,
-      [field]: details.reduce((sum, detail) => sum + toAmount(detail[field]), 0),
+      [field]: details.reduce(
+        (sum, detail) => sum + toAmount(detail[field]),
+        0
+      ),
     }),
     {}
   );
@@ -241,7 +251,10 @@ const buildDetailsFooter = (summary) => (visibleColumns) => {
             الإجمالي
           </td>
         ) : (
-          <td key={`value-${index}`} className="bg-main text-white text-base font-medium p-3 text-center">
+          <td
+            key={`value-${index}`}
+            className="bg-main text-white text-base font-medium p-3 text-center"
+          >
             {cell.value}
           </td>
         )
@@ -262,31 +275,30 @@ const TABS = [
   { key: 'attachments', label: 'المرفقات', icon: Paperclip },
 ];
 
-const getDefaultFinancialPeriodId = (periods) => {
-  if (!Array.isArray(periods) || periods.length === 0) return '';
-  const open = periods.filter((period) => period?.isActive && !period?.isClosed);
-  const pool = open.length > 0 ? open : periods;
-  const sorted = [...pool].sort(
-    (a, b) => new Date(b?.startDate ?? 0) - new Date(a?.startDate ?? 0)
-  );
-  const id = sorted[0]?.financialPeriodID ?? sorted[0]?.id;
-  return id != null ? String(id) : '';
-};
-
 const mapBatchToFormData = (batch) => {
   const details = (batch.clients ?? batch.details ?? []).map(mapBatchDetail);
   const providerValue = batch.providerId ?? batch.supplierID;
   const summary = resolveSummary(batch.summary, details);
   const bases = {
-    netAmount: summary?.totalAmount ?? details.reduce((sum, detail) => sum + toAmount(detail.totalAmount), 0),
-    beforeCopayment: summary?.totalBeforeCopayment ?? details.reduce((sum, detail) => sum + toAmount(detail.totalBeforeCopayment), 0),
+    netAmount:
+      summary?.totalAmount ??
+      details.reduce((sum, detail) => sum + toAmount(detail.totalAmount), 0),
+    beforeCopayment:
+      summary?.totalBeforeCopayment ??
+      details.reduce(
+        (sum, detail) => sum + toAmount(detail.totalBeforeCopayment),
+        0
+      ),
   };
   // Match finance discount types to the corresponding batch percentages.
   const financePercentages = {
     1: batch.adminFees,
     2: batch.taxes,
   };
-  const discounts = initializeDiscountRows(batch.batchDiscounts, batch.isEligibleForDiscounts).map((row) => {
+  const discounts = initializeDiscountRows(
+    batch.batchDiscounts,
+    batch.isEligibleForDiscounts
+  ).map((row) => {
     if (!row.isFinance) return row;
     const percentage = financePercentages[row.type];
     if (percentage == null || percentage === '') return row;
@@ -299,9 +311,6 @@ const mapBatchToFormData = (batch) => {
     supplierID: providerValue ? String(providerValue) : '',
     supplierName: batch.supplierName ?? '',
     batchAmount: toAmount(batch.amount ?? summary?.totalBeforeCopayment),
-    financialPeriodID: batch.financialPeriodID
-      ? String(batch.financialPeriodID)
-      : '',
     invoiceDate: getTodayDateInputValue(),
     dueDate: toDateInputValue(batch.dueDate),
     discounts,
@@ -311,7 +320,10 @@ const mapBatchToFormData = (batch) => {
 };
 
 const DiscountsTab = ({ discounts, onDiscountChange }) => {
-  const withIndex = discounts.map((discount, index) => ({ ...discount, index }));
+  const withIndex = discounts.map((discount, index) => ({
+    ...discount,
+    index,
+  }));
   const batchDiscounts = withIndex.filter((discount) => !discount.isFinance);
   const financeDiscounts = withIndex.filter((discount) => discount.isFinance);
 
@@ -323,8 +335,12 @@ const DiscountsTab = ({ discounts, onDiscountChange }) => {
             <BadgePercent size={22} aria-hidden="true" />
           </span>
           <div>
-            <h2 className="text-base font-semibold text-gray-900">لا توجد خصومات</h2>
-            <p className="mt-1 text-sm text-gray-500">لم يتم إضافة خصومات لهذه الدفعة بعد.</p>
+            <h2 className="text-base font-semibold text-gray-900">
+              لا توجد خصومات
+            </h2>
+            <p className="mt-1 text-sm text-gray-500">
+              لم يتم إضافة خصومات لهذه الدفعة بعد.
+            </p>
           </div>
         </div>
       </div>
@@ -333,8 +349,10 @@ const DiscountsTab = ({ discounts, onDiscountChange }) => {
 
   return (
     <div className="mx-auto  space-y-10">
-
-      <section aria-label="خصومات الدفعة" className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
+      <section
+        aria-label="خصومات الدفعة"
+        className="overflow-hidden rounded-2xl border border-gray-200 bg-white"
+      >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-main bg-main px-5 py-3.5">
           <div className="flex items-center gap-3">
             {/* <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-100 text-sky-700">
@@ -351,7 +369,10 @@ const DiscountsTab = ({ discounts, onDiscountChange }) => {
               key={discount.discountType}
               className="group rounded-xl border border-gray-200 bg-linear-to-b from-gray-50/80 to-white px-4 py-3 transition-colors hover:border-sky-200"
             >
-              <p className="truncate text-xs font-medium text-gray-500" title={discount.discountType}>
+              <p
+                className="truncate text-xs font-medium text-gray-500"
+                title={discount.discountType}
+              >
                 {discount.discountType}
               </p>
               <p className="mt-1 text-lg font-bold text-gray-900 tabular-nums">
@@ -362,7 +383,10 @@ const DiscountsTab = ({ discounts, onDiscountChange }) => {
         </div>
       </section>
 
-      <section aria-label="خصومات المالية" className="overflow-hidden rounded-2xl border border-primary/20 bg-white">
+      <section
+        aria-label="خصومات المالية"
+        className="overflow-hidden rounded-2xl border border-primary/20 bg-white"
+      >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-main bg-main px-5 py-3.5">
           <div className="flex items-center gap-3">
             {/* <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-white">
@@ -379,7 +403,9 @@ const DiscountsTab = ({ discounts, onDiscountChange }) => {
               key={discount.discountType}
               className="rounded-xl border border-gray-200 bg-white p-4 focus-within:border-primary/40"
             >
-              <h4 className="mb-3 text-sm font-bold text-gray-900">{discount.discountType}</h4>
+              <h4 className="mb-3 text-sm font-bold text-gray-900">
+                {discount.discountType}
+              </h4>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <FormInput
                   label="النسبة (%)"
@@ -389,7 +415,13 @@ const DiscountsTab = ({ discounts, onDiscountChange }) => {
                   step="any"
                   value={discount.percentage}
                   inputClass="py-2.5 tabular-nums"
-                  onChange={(event) => onDiscountChange(discount.index, 'percentage', event.target.value)}
+                  onChange={(event) =>
+                    onDiscountChange(
+                      discount.index,
+                      'percentage',
+                      event.target.value
+                    )
+                  }
                 />
                 <FormInput
                   label="قيمة الخصم"
@@ -399,7 +431,13 @@ const DiscountsTab = ({ discounts, onDiscountChange }) => {
                   step="any"
                   value={discount.amount}
                   inputClass="py-2.5 tabular-nums font-semibold"
-                  onChange={(event) => onDiscountChange(discount.index, 'amount', event.target.value)}
+                  onChange={(event) =>
+                    onDiscountChange(
+                      discount.index,
+                      'amount',
+                      event.target.value
+                    )
+                  }
                   placeholder="0.00"
                 />
                 <FormInput
@@ -408,10 +446,18 @@ const DiscountsTab = ({ discounts, onDiscountChange }) => {
                   aria-label={`مصدر احتساب ${discount.discountType}`}
                   value={discount.source}
                   inputClass="py-2.5"
-                  onChange={(event) => onDiscountChange(discount.index, 'source', event.target.value)}
+                  onChange={(event) =>
+                    onDiscountChange(
+                      discount.index,
+                      'source',
+                      event.target.value
+                    )
+                  }
                 >
                   {DISCOUNT_SOURCE_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>{option.label}</option>
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
                   ))}
                 </FormInput>
               </div>
@@ -427,31 +473,30 @@ const NewBatchInvoicePage = ({ initialBatch = null, previewOnly = false }) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const createBatchInvoiceMutation = useCreateBatchInvoice();
-  const { data: financialPeriods = [] } = useFinancialPeriods();
 
-  const [batchNumberInput, setBatchNumberInput] = useState(() => String(initialBatch?.batchNumber ?? ''));
+  const [batchNumberInput, setBatchNumberInput] = useState(() =>
+    String(initialBatch?.batchNumber ?? '')
+  );
   const [batchData, setBatchData] = useState(initialBatch);
-  const [formData, setFormData] = useState(() => initialBatch ? mapBatchToFormData(initialBatch) : createEmptyBatchForm());
+  const [formData, setFormData] = useState(() =>
+    initialBatch ? mapBatchToFormData(initialBatch) : createEmptyBatchForm()
+  );
   const [isLoadingBatch, setIsLoadingBatch] = useState(false);
   const [batchLoadError, setBatchLoadError] = useState(null);
   const [activeTab, setActiveTab] = useState('info');
   const [submitAttempted, setSubmitAttempted] = useState(false);
-  const validationErrors = submitAttempted ? validateBatchInvoice(formData) : {};
+  const validationErrors = submitAttempted
+    ? validateBatchInvoice(formData)
+    : {};
   const isEligibleForDiscounts = batchData?.isEligibleForDiscounts !== false;
-  const visibleTabs = isEligibleForDiscounts ? TABS : TABS.filter((tab) => tab.key !== 'discounts');
-  const selectedTab = activeTab === 'discounts' && !isEligibleForDiscounts ? 'info' : activeTab;
-  const attachments = Array.isArray(batchData?.attachments) ? batchData.attachments : [];
-
-  // Default to the latest open financial period (e.g. 2026) once loaded.
-  useEffect(() => {
-    if (!financialPeriods.length) return;
-    setFormData((prev) => {
-      if (prev.financialPeriodID) return prev;
-      const id = getDefaultFinancialPeriodId(financialPeriods);
-      if (!id) return prev;
-      return { ...prev, financialPeriodID: id };
-    });
-  }, [financialPeriods]);
+  const visibleTabs = isEligibleForDiscounts
+    ? TABS
+    : TABS.filter((tab) => tab.key !== 'discounts');
+  const selectedTab =
+    activeTab === 'discounts' && !isEligibleForDiscounts ? 'info' : activeTab;
+  const attachments = Array.isArray(batchData?.attachments)
+    ? batchData.attachments
+    : [];
 
   const totalAmount = useMemo(
     () =>
@@ -484,15 +529,6 @@ const NewBatchInvoicePage = ({ initialBatch = null, previewOnly = false }) => {
   );
   const netAmount = Math.max(totalAmount - financeDiscountAmount, 0);
 
-  const periodOptions = useMemo(
-    () =>
-      financialPeriods.map((period) => ({
-        value: String(period.financialPeriodID),
-        label: period.nameAr || period.financialPeriodNameAr || period.nameEn,
-      })),
-    [financialPeriods]
-  );
-
   const handleLoadBatch = async (event) => {
     event.preventDefault();
     if (isLoadingBatch) return;
@@ -518,23 +554,21 @@ const NewBatchInvoicePage = ({ initialBatch = null, previewOnly = false }) => {
         retry: false,
       });
 
-      const batch = response && Object.hasOwn(response, 'data')
-        ? response.data
-        : response;
+      const batch =
+        response && Object.hasOwn(response, 'data') ? response.data : response;
       if (
         !batch ||
         typeof batch !== 'object' ||
         (!batch.batchNumber && !(Number(batch.batchID) > 0))
       ) {
-        setBatchLoadError({ type: 'not-found', batchNumber: normalizedBatchNumber });
+        setBatchLoadError({
+          type: 'not-found',
+          batchNumber: normalizedBatchNumber,
+        });
         return;
       }
 
       const nextFormData = mapBatchToFormData(batch);
-      if (!nextFormData.financialPeriodID) {
-        const defaultPeriodId = getDefaultFinancialPeriodId(financialPeriods);
-        if (defaultPeriodId) nextFormData.financialPeriodID = defaultPeriodId;
-      }
       setBatchData(batch);
       setFormData(nextFormData);
       setBatchNumberInput(String(batch.batchNumber ?? normalizedBatchNumber));
@@ -563,8 +597,12 @@ const NewBatchInvoicePage = ({ initialBatch = null, previewOnly = false }) => {
       const discounts = [...prev.discounts];
       discounts[index] = updateFinanceDiscount(discounts[index], field, value, {
         netAmount: totalAmount,
-        beforeCopayment: prev.summary?.totalBeforeCopayment ??
-          prev.details.reduce((sum, detail) => sum + toAmount(detail.totalBeforeCopayment), 0),
+        beforeCopayment:
+          prev.summary?.totalBeforeCopayment ??
+          prev.details.reduce(
+            (sum, detail) => sum + toAmount(detail.totalBeforeCopayment),
+            0
+          ),
       });
       return { ...prev, discounts };
     });
@@ -577,7 +615,11 @@ const NewBatchInvoicePage = ({ initialBatch = null, previewOnly = false }) => {
     setSubmitAttempted(true);
     const errors = validateBatchInvoice(formData);
     if (Object.keys(errors).length) {
-      setActiveTab(Object.keys(errors).some((field) => field !== 'details') ? 'info' : 'details');
+      setActiveTab(
+        Object.keys(errors).some((field) => field !== 'details')
+          ? 'info'
+          : 'details'
+      );
       toast.error(Object.values(errors).join('، '));
       return;
     }
@@ -586,12 +628,14 @@ const NewBatchInvoicePage = ({ initialBatch = null, previewOnly = false }) => {
       batchNumber: formData.batchNumber,
       date: new Date(formData.invoiceDate).toISOString(),
       dueDate: new Date(formData.dueDate).toISOString(),
-      financialPeriod: Number(formData.financialPeriodID),
       totalAmount: Math.max(
         Number((totalAmount - financeDiscountAmount).toFixed(2)),
         0
       ),
-      discount: buildFinanceDiscountPayload(formData.discounts, isEligibleForDiscounts),
+      discount: buildFinanceDiscountPayload(
+        formData.discounts,
+        isEligibleForDiscounts
+      ),
     };
 
     try {
@@ -606,8 +650,15 @@ const NewBatchInvoicePage = ({ initialBatch = null, previewOnly = false }) => {
     <div className="min-h-screen space-y-6 p-6 md:p-10">
       <Breadcrumb
         items={[
-          { label: initialBatch ? 'الدفعات' : 'فواتير المطالبات', to: initialBatch ? '/batches' : '/batches-invoices' },
-          { label: initialBatch ? `دفعة رقم ${initialBatch.batchNumber}` : 'إنشاء فاتورة دفعة' },
+          {
+            label: initialBatch ? 'الدفعات' : 'فواتير المطالبات',
+            to: initialBatch ? '/batches' : '/batches-invoices',
+          },
+          {
+            label: initialBatch
+              ? `دفعة رقم ${initialBatch.batchNumber}`
+              : 'إنشاء فاتورة دفعة',
+          },
         ]}
       />
       {previewOnly ? (
@@ -635,30 +686,32 @@ const NewBatchInvoicePage = ({ initialBatch = null, previewOnly = false }) => {
           </div>
         </div>
 
-        {!previewOnly ? <form
-          onSubmit={handleLoadBatch}
-          noValidate
-          className="flex w-full flex-col gap-3 md:w-auto md:flex-row"
-        >
-          <FormInput
-            label="رقم الدفعة"
-            required
-            value={batchNumberInput}
-            onChange={(event) => setBatchNumberInput(event.target.value)}
-            placeholder="مثال: 3990"
-            containerClass="md:min-w-[420px] [&_label]:text-white"
-            inputClass="bg-white text-gray-900"
-          />
-
-          <button
-            type="submit"
-            disabled={isLoadingBatch}
-            className="mt-0 w-full flex items-center justify-center gap-2 rounded-xl bg-white/20 px-5 py-3 text-white hover:bg-white/30 disabled:opacity-60 md:self-end"
+        {!previewOnly ? (
+          <form
+            onSubmit={handleLoadBatch}
+            noValidate
+            className="flex w-full flex-col gap-3 md:w-auto md:flex-row"
           >
-            <Search size={16} />
-            {isLoadingBatch ? 'جاري التحميل...' : 'تحميل'}
-          </button>
-        </form> : null}
+            <FormInput
+              label="رقم الدفعة"
+              required
+              value={batchNumberInput}
+              onChange={(event) => setBatchNumberInput(event.target.value)}
+              placeholder="مثال: 3990"
+              containerClass="md:min-w-[420px] [&_label]:text-white"
+              inputClass="bg-white text-gray-900"
+            />
+
+            <button
+              type="submit"
+              disabled={isLoadingBatch}
+              className="mt-0 w-full flex items-center justify-center gap-2 rounded-xl bg-white/20 px-5 py-3 text-white hover:bg-white/30 disabled:opacity-60 md:self-end"
+            >
+              <Search size={16} />
+              {isLoadingBatch ? 'جاري التحميل...' : 'تحميل'}
+            </button>
+          </form>
+        ) : null}
       </div>
 
       {isLoadingBatch ? (
@@ -694,21 +747,29 @@ const NewBatchInvoicePage = ({ initialBatch = null, previewOnly = false }) => {
               </p>
             </div> */}
 
-            {(batchData.financeBatchAmount ?? batchData.amount) != null && <div className="rounded-xl border border-gray-200 bg-white p-4">
-              <p className="text-sm text-gray-500">
-                {batchData.financeBatchAmount != null ? 'قيمة الدفعة المالية' : 'قيمة الدفعة'}
-              </p>
-              <p className="mt-2 text-lg font-semibold text-gray-900">
-                {formatCurrency(batchData.financeBatchAmount ?? batchData.amount)}
-              </p>
-            </div>}
+            {(batchData.financeBatchAmount ?? batchData.amount) != null && (
+              <div className="rounded-xl border border-gray-200 bg-white p-4">
+                <p className="text-sm text-gray-500">
+                  {batchData.financeBatchAmount != null
+                    ? 'قيمة الدفعة المالية'
+                    : 'قيمة الدفعة'}
+                </p>
+                <p className="mt-2 text-lg font-semibold text-gray-900">
+                  {formatCurrency(
+                    batchData.financeBatchAmount ?? batchData.amount
+                  )}
+                </p>
+              </div>
+            )}
 
-            {isEligibleForDiscounts && <div className="rounded-xl border border-gray-200 bg-white p-4">
-              <p className="text-sm text-gray-500">خصم المطالبه</p>
-              <p className="mt-2 text-lg font-semibold text-red-500">
-                {formatCurrency(batchDiscountAmount)}
-              </p>
-            </div>}
+            {isEligibleForDiscounts && (
+              <div className="rounded-xl border border-gray-200 bg-white p-4">
+                <p className="text-sm text-gray-500">خصم المطالبه</p>
+                <p className="mt-2 text-lg font-semibold text-red-500">
+                  {formatCurrency(batchDiscountAmount)}
+                </p>
+              </div>
+            )}
 
             <div className="rounded-xl border border-gray-200 bg-white p-4">
               <p className="text-sm text-gray-500">إجمالي التفاصيل</p>
@@ -717,12 +778,14 @@ const NewBatchInvoicePage = ({ initialBatch = null, previewOnly = false }) => {
               </p>
             </div>
 
-            {isEligibleForDiscounts && <div className="rounded-xl border border-gray-200 bg-white p-4">
-              <p className="text-sm text-gray-500">الخصم الماليه</p>
-              <p className="mt-2 text-lg font-semibold text-red-500">
-                {formatCurrency(financeDiscountAmount)}
-              </p>
-            </div>}
+            {isEligibleForDiscounts && (
+              <div className="rounded-xl border border-gray-200 bg-white p-4">
+                <p className="text-sm text-gray-500">الخصم الماليه</p>
+                <p className="mt-2 text-lg font-semibold text-red-500">
+                  {formatCurrency(financeDiscountAmount)}
+                </p>
+              </div>
+            )}
 
             <div className="rounded-xl border border-gray-200 bg-white p-4">
               <p className="text-sm text-gray-500">المستحق</p>
@@ -731,19 +794,23 @@ const NewBatchInvoicePage = ({ initialBatch = null, previewOnly = false }) => {
               </p>
             </div>
 
-            {batchData.agingPaidAmount != null && <div className="rounded-xl border border-gray-200 bg-white p-4">
-              <p className="text-sm text-gray-500">المبلغ المدفوع</p>
-              <p className="mt-2 text-lg font-semibold text-gray-900">
-                {formatCurrency(batchData.agingPaidAmount)}
-              </p>
-            </div>}
+            {batchData.agingPaidAmount != null && (
+              <div className="rounded-xl border border-gray-200 bg-white p-4">
+                <p className="text-sm text-gray-500">المبلغ المدفوع</p>
+                <p className="mt-2 text-lg font-semibold text-gray-900">
+                  {formatCurrency(batchData.agingPaidAmount)}
+                </p>
+              </div>
+            )}
 
-            {batchData.agingRemainingAmount != null && <div className="rounded-xl border border-gray-200 bg-white p-4">
-              <p className="text-sm text-gray-500">المبلغ المتبقي</p>
-              <p className="mt-2 text-lg font-semibold text-gray-900">
-                {formatCurrency(batchData.agingRemainingAmount)}
-              </p>
-            </div>}
+            {batchData.agingRemainingAmount != null && (
+              <div className="rounded-xl border border-gray-200 bg-white p-4">
+                <p className="text-sm text-gray-500">المبلغ المتبقي</p>
+                <p className="mt-2 text-lg font-semibold text-gray-900">
+                  {formatCurrency(batchData.agingRemainingAmount)}
+                </p>
+              </div>
+            )}
           </div>
 
           {batchData.invoiceID ? (
@@ -754,10 +821,17 @@ const NewBatchInvoicePage = ({ initialBatch = null, previewOnly = false }) => {
           ) : null}
 
           {Object.keys(validationErrors).length > 0 && (
-            <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700">
-              <p className="font-semibold">أكمل البيانات المطلوبة قبل إنشاء الفاتورة:</p>
+            <div
+              role="alert"
+              className="rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700"
+            >
+              <p className="font-semibold">
+                أكمل البيانات المطلوبة قبل إنشاء الفاتورة:
+              </p>
               <ul className="mt-2 list-inside list-disc space-y-1">
-                {Object.entries(validationErrors).map(([field, message]) => <li key={field}>{message}</li>)}
+                {Object.entries(validationErrors).map(([field, message]) => (
+                  <li key={field}>{message}</li>
+                ))}
               </ul>
             </div>
           )}
@@ -767,9 +841,12 @@ const NewBatchInvoicePage = ({ initialBatch = null, previewOnly = false }) => {
               {visibleTabs.map((tab) => {
                 const Icon = tab.icon;
                 const isActive = selectedTab === tab.key;
-                const count = tab.key === 'attachments' ? attachments.length : tab.countKey
-                  ? formData[tab.countKey].length
-                  : null;
+                const count =
+                  tab.key === 'attachments'
+                    ? attachments.length
+                    : tab.countKey
+                      ? formData[tab.countKey].length
+                      : null;
 
                 return (
                   <button
@@ -818,22 +895,13 @@ const NewBatchInvoicePage = ({ initialBatch = null, previewOnly = false }) => {
 
                   <DateInput
                     label="تاريخ الدفعة"
-                    value={toDateInputValue(batchData.batchDate ?? batchData.date)}
+                    value={toDateInputValue(
+                      batchData.batchDate ?? batchData.date
+                    )}
                     readOnly
                   />
 
-
-                    <SearchableSelect
-                      label="الفترة المالية"
-                      required
-                      error={validationErrors.financialPeriodID}
-                      value={formData.financialPeriodID}
-                      onChange={(event) =>
-                        handleFieldChange('financialPeriodID', event.target.value)
-                      }
-                      options={periodOptions}
-                      placeholder="اختر الفترة المالية"
-                    />
+                  <ResolvedFinancialPeriod date={formData.invoiceDate} />
 
                   <DateInput
                     label="تاريخ الفاتورة"
@@ -870,7 +938,13 @@ const NewBatchInvoicePage = ({ initialBatch = null, previewOnly = false }) => {
 
                   <div className="rounded-x">
                     <Table
-                      columns={isEligibleForDiscounts ? DETAIL_COLUMNS : DETAIL_COLUMNS.filter((column) => column.key !== 'earnedDiscount')}
+                      columns={
+                        isEligibleForDiscounts
+                          ? DETAIL_COLUMNS
+                          : DETAIL_COLUMNS.filter(
+                              (column) => column.key !== 'earnedDiscount'
+                            )
+                      }
                       data={formData.details}
                       footer={buildDetailsFooter(formData.summary)}
                       emptyMessage="لا توجد تفاصيل لعرضها"
@@ -885,30 +959,43 @@ const NewBatchInvoicePage = ({ initialBatch = null, previewOnly = false }) => {
                   onDiscountChange={handleDiscountChange}
                 />
               ) : null}
-              {selectedTab === 'attachments' ? <BatchAttachmentsTab attachments={attachments} /> : null}
+              {selectedTab === 'attachments' ? (
+                <BatchAttachmentsTab attachments={attachments} />
+              ) : null}
             </div>
           </div>
 
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
             {initialBatch && !previewOnly ? (
-              <ReturnBatchButton batchNumber={batchData.batchNumber} status={batchData.status} statusID={batchData.statusID ?? batchData.statusId} className="rounded-xl border border-gray-300 px-6 py-3 text-gray-700 hover:bg-gray-50" />
-            ) : <button
-              type="button"
-              onClick={() => navigate(initialBatch ? '/batches' : '/batches-invoices')}
-              className="rounded-xl border border-gray-300 px-6 py-3 text-gray-700"
-            >
-              إلغاء
-            </button>}
+              <ReturnBatchButton
+                batchNumber={batchData.batchNumber}
+                status={batchData.status}
+                statusID={batchData.statusID ?? batchData.statusId}
+                className="rounded-xl border border-gray-300 px-6 py-3 text-gray-700 hover:bg-gray-50"
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={() =>
+                  navigate(initialBatch ? '/batches' : '/batches-invoices')
+                }
+                className="rounded-xl border border-gray-300 px-6 py-3 text-gray-700"
+              >
+                إلغاء
+              </button>
+            )}
 
-            {!previewOnly ? <button
-              type="submit"
-              disabled={createBatchInvoiceMutation.isPending}
-              className="rounded-xl bg-primary px-6 py-3 text-white hover:bg-primary/90 disabled:opacity-60"
-            >
-              {createBatchInvoiceMutation.isPending
-                ? 'جاري إنشاء الفاتورة...'
-                : 'تأكيد وإنشاء الفاتورة'}
-            </button> : null}
+            {!previewOnly ? (
+              <button
+                type="submit"
+                disabled={createBatchInvoiceMutation.isPending}
+                className="rounded-xl bg-primary px-6 py-3 text-white hover:bg-primary/90 disabled:opacity-60"
+              >
+                {createBatchInvoiceMutation.isPending
+                  ? 'جاري إنشاء الفاتورة...'
+                  : 'تأكيد وإنشاء الفاتورة'}
+              </button>
+            ) : null}
           </div>
         </form>
       ) : null}

@@ -26,7 +26,6 @@ export const generalInvoiceSchema = z
   .object({
     invoiceNumber: z.string().trim().min(1, 'رقم الفاتورة مطلوب'),
     invoiceDate: z.iso.date({ error: 'تاريخ الفاتورة غير صالح' }),
-    financialPeriodID: positiveId,
     paymentSource: z.enum(['Cash', 'Bank'], { error: 'اختر مصدر الدفع' }),
     bankAccountID: z.union([z.string(), z.number()]).nullable().optional(),
     referenceNumber: z.string().trim(),
@@ -66,7 +65,6 @@ export const generalInvoiceDefaults = (invoice = {}) => {
   return {
     invoiceNumber: invoice.invoiceNumber ?? '',
     invoiceDate: invoice.invoiceDate?.split('T')[0] ?? today,
-    financialPeriodID: String(invoice.financialPeriodID ?? ''),
     paymentSource: invoice.paymentSource ?? 'Cash',
     bankAccountID: String(invoice.bankAccountID ?? ''),
     referenceNumber: invoice.referenceNumber ?? '',
@@ -87,7 +85,6 @@ export const buildGeneralInvoicePayload = (data) => ({
   invoiceNumber: data.invoiceNumber,
   invoiceDate: `${data.invoiceDate}T00:00:00`,
   invoiceTypeID: GENERAL_INVOICE_TYPE_ID,
-  financialPeriodID: Number(data.financialPeriodID),
   paymentSource: data.paymentSource,
   bankAccountID:
     data.paymentSource === 'Bank' ? Number(data.bankAccountID) : null,

@@ -4,7 +4,7 @@ import { createServer } from 'vite';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, Outlet } from 'react-router-dom';
 
 const base = '/src/features/accounting/opening-balances/';
 test('opening balance pages render real routes, disabled posted controls, and backend totals', async () => {
@@ -42,7 +42,14 @@ test('opening balance pages render real routes, disabled posted controls, and ba
         },
       ]
     );
-    const render = (Page, path, route) =>
+    const render = (
+      Page,
+      path,
+      route,
+      permissions = {
+        OpeningBalances: { View: true, Create: true, Edit: true, Post: true },
+      }
+    ) =>
       renderToStaticMarkup(
         createElement(
           QueryClientProvider,
@@ -53,7 +60,11 @@ test('opening balance pages render real routes, disabled posted controls, and ba
             createElement(
               Routes,
               null,
-              createElement(Route, { path, element: createElement(Page) })
+              createElement(
+                Route,
+                { element: createElement(Outlet, { context: permissions }) },
+                createElement(Route, { path, element: createElement(Page) })
+              )
             )
           )
         )
@@ -122,6 +133,48 @@ test('opening balance pages render real routes, disabled posted controls, and ba
     assert.match(listing, /href="\/opening-balance-batches\/7"/);
     assert.match(listing, /JE-99/);
     assert.match(listing, /الفترة 2027/);
+    assert.match(listing, /href="\/opening-balance-batches\/new"/);
+    const reader = { OpeningBalances: { View: true } };
+    const readerListing = render(
+      List,
+      '/opening-balance-batches',
+      '/opening-balance-batches',
+      reader
+    );
+    assert.doesNotMatch(readerListing, /href="\/opening-balance-batches\/new"/);
+    const readerEditor = render(
+      Editor,
+      '/opening-balance-batches/new',
+      '/opening-balance-batches/new',
+      reader
+    );
+    assert.doesNotMatch(readerEditor, /inputmode="decimal"/);
+    const { BatchActions } = await server.ssrLoadModule(
+      `${base}opening-balance-ui.jsx`
+    );
+    const ActionPage = () =>
+      createElement(BatchActions, {
+        batch: { batchID: 9, status: 'Validated', difference: 0 },
+        onAction: () => {},
+      });
+    const buttonDisabled = (html, label) => {
+      const button = [
+        ...html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g),
+      ].find((match) => match[2].includes(label));
+      assert.ok(button, label);
+      return /\sdisabled(?:=|\s|$)/.test(button[1]);
+    };
+    for (const [rights, validateDisabled, approveDisabled] of [
+      [{ View: true }, true, true],
+      [{ View: true, Edit: true }, false, true],
+      [{ View: true, Post: true }, true, false],
+    ]) {
+      const html = render(ActionPage, '/actions', '/actions', {
+        OpeningBalances: rights,
+      });
+      assert.equal(buttonDisabled(html, 'Validate'), validateDisabled);
+      assert.equal(buttonDisabled(html, 'Approve'), approveDisabled);
+    }
   } finally {
     client.clear();
     await server.close();

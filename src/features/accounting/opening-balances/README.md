@@ -1,10 +1,16 @@
 # Opening balance batches
 
 The module is available under Accounting at `/opening-balance-batches`, with
-`/new` and `/:id` screens. It uses `OpeningBalanceBatches.View` when the backend supplies that resource.
-If the resource is absent, it uses `GeneralLedger.View`, matching the existing
-opening-balances report. An explicit batch permission, including a denial, always
-takes priority. The backend must enforce authorization for every write operation.
+`/new` and `/:id` screens. Permissions match the backend's `OpeningBalances` resource:
+
+- View pages and reports: `OpeningBalances.View`.
+- Create drafts and import aging: `OpeningBalances.Create`.
+- Validate/review: `OpeningBalances.Edit`.
+- Approve/post: `OpeningBalances.Post`.
+
+The former `OpeningBalanceBatches` resource and temporary `GeneralLedger` fallback
+are no longer used. The sidebar entry remains visible when access is denied.
+The backend must enforce authorization for every write operation.
 
 ## Verified backend contracts
 

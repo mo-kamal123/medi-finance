@@ -81,7 +81,6 @@ export const defaultValues = {
   taxAmount: 0,
   taxes: [],
   discountAmount: 0,
-  financialPeriodID: '',
   statusId: '0',
   details: [createEmptyDetail()],
 };
@@ -150,9 +149,6 @@ export const mapInvoiceToFormValues = (invoice, statuses = []) => {
     taxAmount: invoice.taxAmount ?? 0,
     taxes: mapInvoiceTaxes(invoice.taxes),
     discountAmount: invoice.discountAmount ?? 0,
-    financialPeriodID: invoice.financialPeriodID
-      ? String(invoice.financialPeriodID)
-      : '',
     statusId: resolveInvoiceStatusId(invoice, statuses),
     details:
       sourceDetails.length > 0
@@ -178,7 +174,6 @@ export const buildInvoicePayload = (
     ? { taxes: buildInvoiceTaxesPayload(data.taxes) }
     : { taxAmount: Number(data.taxAmount) }),
   discountAmount: Number(data.discountAmount),
-  financialPeriodID: Number(data.financialPeriodID),
   statusId: Number(data.statusId),
   details: data.details.map((item) => {
     const detail = {

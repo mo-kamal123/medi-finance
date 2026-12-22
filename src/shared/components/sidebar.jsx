@@ -13,7 +13,7 @@ const Sidebar = ({ profile }) => {
   const openSidebar = useSelector((state) => state.main.sidebar);
   const storedUser = useSelector((state) => state.auth.user);
   const user = profile ?? storedUser;
-  const visibleLinks = filterNavigation(links, profile?.permissions);
+  const visibleLinks = filterNavigation(links, profile?.permissions, profile);
   const [openGroup, setOpenGroup] = useState(null);
   const displayName =
     [user?.firstName, user?.lastName].filter(Boolean).join(' ') ||

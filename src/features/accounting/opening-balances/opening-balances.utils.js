@@ -239,3 +239,14 @@ export const createBatchPayload = (form, draftLines) => {
     throw new Error('لا تدخل رصيد الحساب الفرعي مرة أخرى في الحسابات العامة');
   return { financialPeriodID: period, openingDate: `${date}T00:00:00`, lines };
 };
+
+export const getOpeningBalanceAccess = (permissions) => {
+  const resource = permissions?.OpeningBalances;
+  const canView = resource?.View === true;
+  return {
+    canView,
+    canCreate: canView && resource?.Create === true,
+    canEdit: canView && resource?.Edit === true,
+    canPost: canView && resource?.Post === true,
+  };
+};

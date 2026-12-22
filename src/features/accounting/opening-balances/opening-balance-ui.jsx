@@ -1,10 +1,11 @@
-import { Link } from 'react-router-dom';
+import { Link, useOutletContext } from 'react-router-dom';
 import { CheckCircle2, FileCheck2, LockKeyhole } from 'lucide-react';
 import { formatCurrency } from '../../../shared/utils/report-formatters';
 import {
   batchId,
   batchStatus,
   canApproveBatch,
+  getOpeningBalanceAccess,
   sectionLabels,
   serverTotals,
   validationErrors,
@@ -125,6 +126,7 @@ export const BatchActions = ({
   validation,
   onAction,
 }) => {
+  const access = getOpeningBalanceAccess(useOutletContext());
   const status = batchStatus(batch);
   const id = batchId(batch);
   const journalId =
@@ -136,7 +138,7 @@ export const BatchActions = ({
       {['Draft', 'Validated'].includes(status) && (
         <button
           type="button"
-          disabled={!id || busy || dirty}
+          disabled={!access.canEdit || !id || busy || dirty}
           onClick={() => onAction('validate')}
           className="inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-white px-3 py-2 text-sm text-primary disabled:opacity-40"
         >
@@ -147,7 +149,11 @@ export const BatchActions = ({
       {status !== 'Posted' && (
         <button
           type="button"
-          disabled={busy || !canApproveBatch(batch, dirty, validation)}
+          disabled={
+            !access.canPost ||
+            busy ||
+            !canApproveBatch(batch, dirty, validation)
+          }
           onClick={() => onAction('approve')}
           className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-3 py-2 text-sm text-white disabled:opacity-40"
         >

@@ -1,3 +1,4 @@
+import { isSuperAdmin } from './authorization.js';
 import {
   generalAccountReports,
   reportRouteAliases,
@@ -7,16 +8,14 @@ import { additionalBankReports } from '../reports/banking/report-catalog.js';
 
 // Compatibility for permission catalogs without dedicated resources.
 // An explicit dedicated permission, including a denial, always takes priority.
-const resourceFallbacks = new Map([
-  ['FinancialClosings', 'TrialBalance'],
-  ['OpeningBalanceBatches', 'GeneralLedger'],
-]);
+const resourceFallbacks = new Map([['FinancialClosings', 'TrialBalance']]);
 
 const routeResources = new Map([
   ['accounts-tree', 'ChartOfAccounts'],
   ['cost-tree', 'CostCenters'],
   ['financial-closings', 'FinancialClosings'],
-  ['opening-balance-batches', 'OpeningBalanceBatches'],
+  ['financial-periods', 'FinancialPeriods'],
+  ['opening-balance-batches', 'OpeningBalances'],
   ['link', 'AccountCostCenterLink'],
   ['invoices', 'Invoices'],
   ['customers-invoices', 'Invoices'],
@@ -60,9 +59,10 @@ const routeResources = new Map([
   ]),
 ]);
 
-export const canViewRoute = (permissions, pathname) => {
+export const canViewRoute = (permissions, pathname, profile) => {
   if (pathname === '/') return true;
   const section = pathname.replace(/^\/+/, '').split('/')[0].toLowerCase();
+  if (section === 'companies') return isSuperAdmin(profile);
   const resource = routeResources.get(section);
   const resources = Array.isArray(resource) ? resource : [resource];
   return resources.some((item) => {
@@ -75,16 +75,16 @@ export const canViewRoute = (permissions, pathname) => {
   });
 };
 
-export const filterNavigation = (items, permissions) =>
+export const filterNavigation = (items, permissions, profile) =>
   items.flatMap((item) => {
     if (!item.sub) {
-      const allowed = canViewRoute(permissions, item.link);
+      const allowed = canViewRoute(permissions, item.link, profile);
       // Sidebar discoverability does not grant access to the protected route.
       if (item.alwaysShowInSidebar)
         return [{ ...item, permissionRequired: !allowed }];
       return allowed ? [item] : [];
     }
 
-    const sub = filterNavigation(item.sub, permissions);
+    const sub = filterNavigation(item.sub, permissions, profile);
     return sub.length ? [{ ...item, sub }] : [];
   });

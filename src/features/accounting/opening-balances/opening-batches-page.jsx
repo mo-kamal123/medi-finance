@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useOutletContext } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, RefreshCw } from 'lucide-react';
 import Breadcrumb from '../../../shared/ui/breadcrumb';
@@ -21,6 +21,7 @@ import {
   batchId,
   batchStatus,
   canApproveBatch,
+  getOpeningBalanceAccess,
   serverTotals,
 } from './opening-balances.utils';
 import {
@@ -32,6 +33,7 @@ import {
 } from './opening-balance-ui';
 
 const OpeningBatchesPage = () => {
+  const access = getOpeningBalanceAccess(useOutletContext());
   const [period, setPeriod] = useState('');
   const [validation, setValidation] = useState(null);
   const [validationId, setValidationId] = useState(null);
@@ -44,6 +46,8 @@ const OpeningBatchesPage = () => {
   const action = useMutation({
     retry: false,
     mutationFn: async ({ batch, operation }) => {
+      if (operation === 'validate' ? !access.canEdit : !access.canPost)
+        throw new Error('ليس لديك صلاحية لتنفيذ هذه العملية');
       const current = await getOpeningBatch(batchId(batch));
       if (batchStatus(current) === 'Posted')
         throw new Error('لا يمكن تغيير دفعة مرحّلة');
@@ -199,13 +203,15 @@ const OpeningBatchesPage = () => {
             إدخال أرصدة بداية الفترة ومراجعتها واعتمادها
           </p>
         </div>
-        <Link
-          to="/opening-balance-batches/new"
-          className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-white"
-        >
-          <Plus size={18} />
-          دفعة جديدة
-        </Link>
+        {access.canCreate && (
+          <Link
+            to="/opening-balance-batches/new"
+            className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-white"
+          >
+            <Plus size={18} />
+            دفعة جديدة
+          </Link>
+        )}
       </header>
       <div className="flex flex-wrap items-end gap-4 rounded-xl border border-gray-200 bg-white p-5">
         <div className="w-full sm:w-80">

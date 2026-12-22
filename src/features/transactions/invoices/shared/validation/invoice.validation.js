@@ -82,8 +82,6 @@ export const invoiceSchema = z
       .number()
       .min(0, 'قيمة الخصم لا يمكن أن تكون سالبة'),
 
-    financialPeriodID: z.string().min(1, 'الفترة المالية مطلوبة'),
-
     statusId: z.string().min(1, 'الحالة مطلوبة'),
 
     details: z

@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import {
+  Link,
+  useNavigate,
+  useParams,
+  useOutletContext,
+} from 'react-router-dom';
 import { Save, WalletCards } from 'lucide-react';
 import Breadcrumb from '../../../shared/ui/breadcrumb';
 import FormInput from '../../../shared/ui/input';
@@ -15,6 +20,7 @@ import {
   batchId,
   batchStatus,
   canApproveBatch,
+  getOpeningBalanceAccess,
   createBatchPayload,
   lineKey,
   lineSection,
@@ -40,6 +46,7 @@ import OpeningCheques from './opening-cheques';
 import { BatchAgingImport, CustomerImport } from './opening-imports';
 
 const OpeningBatchEditor = ({ batch: initialBatch, id }) => {
+  const access = getOpeningBalanceAccess(useOutletContext());
   const navigate = useNavigate();
   const client = useQueryClient();
   const periods = useFinancialPeriods();
@@ -57,7 +64,11 @@ const OpeningBatchEditor = ({ batch: initialBatch, id }) => {
   const [importedPeriods, setImportedPeriods] = useState({});
   const batch = initialBatch ?? created;
   const create = useMutation({
-    mutationFn: createOpeningBatch,
+    mutationFn: (payload) => {
+      if (!access.canCreate)
+        throw new Error('ليس لديك صلاحية إنشاء أرصدة افتتاحية');
+      return createOpeningBatch(payload);
+    },
     retry: false,
     onSuccess: async (data) => {
       setCreated(data?.batch ?? data);
@@ -75,6 +86,8 @@ const OpeningBatchEditor = ({ batch: initialBatch, id }) => {
   });
   const action = useMutation({
     mutationFn: async (operation) => {
+      if (operation === 'validate' ? !access.canEdit : !access.canPost)
+        throw new Error('ليس لديك صلاحية لتنفيذ هذه العملية');
       const latest = await getOpeningBatch(id);
       if (batchStatus(latest) === 'Posted')
         throw new Error('الدفعة مرحّلة ولا يمكن تعديلها');
@@ -105,13 +118,13 @@ const OpeningBatchEditor = ({ batch: initialBatch, id }) => {
   const readonly = Boolean(id) || create.isSuccess;
   const savedLines = batch?.lines ?? [];
   const changeLine = (line) => {
-    if (readonly || busy) return;
+    if (readonly || busy || !access.canCreate) return;
     setDrafts((previous) => ({ ...previous, [lineKey(line)]: line }));
     setValidation(null);
     setLocalError('');
   };
   const save = () => {
-    if (readonly || busy) return;
+    if (readonly || busy || !access.canCreate) return;
     try {
       const period = periods.data?.find(
         (item) => String(periodId(item)) === String(form.financialPeriodID)
@@ -161,7 +174,7 @@ const OpeningBatchEditor = ({ batch: initialBatch, id }) => {
         <div className="grid gap-4 sm:grid-cols-3">
           <SearchableSelect
             label="الفترة المالية"
-            disabled={readonly || busy}
+            disabled={readonly || busy || !access.canCreate}
             value={form.financialPeriodID}
             options={(periods.data ?? []).map((period) => ({
               value: String(periodId(period)),
@@ -179,7 +192,7 @@ const OpeningBatchEditor = ({ batch: initialBatch, id }) => {
             label="تاريخ الافتتاح"
             type="date"
             value={form.openingDate}
-            disabled={readonly || busy}
+            disabled={readonly || busy || !access.canCreate}
             onChange={(event) =>
               setForm((previous) => ({
                 ...previous,
@@ -197,7 +210,13 @@ const OpeningBatchEditor = ({ batch: initialBatch, id }) => {
         <div className="flex flex-wrap gap-3">
           <button
             type="button"
-            disabled={readonly || busy || periods.isPending || periods.isError}
+            disabled={
+              readonly ||
+              busy ||
+              !access.canCreate ||
+              periods.isPending ||
+              periods.isError
+            }
             onClick={save}
             className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm text-white disabled:opacity-40"
           >
@@ -318,7 +337,7 @@ const OpeningBatchEditor = ({ batch: initialBatch, id }) => {
                     kind="customers"
                     drafts={drafts}
                     onChange={changeLine}
-                    disabled={busy}
+                    disabled={busy || !access.canCreate}
                   />
                 </>
               )}
@@ -334,7 +353,11 @@ const OpeningBatchEditor = ({ batch: initialBatch, id }) => {
                         [form.financialPeriodID]: true,
                       }))
                     }
-                    disabled={busy || importedPeriods[form.financialPeriodID]}
+                    disabled={
+                      busy ||
+                      !access.canCreate ||
+                      importedPeriods[form.financialPeriodID]
+                    }
                     hasSupplierDrafts={Object.values(drafts).some(
                       (line) =>
                         line.supplierID != null &&
@@ -346,7 +369,11 @@ const OpeningBatchEditor = ({ batch: initialBatch, id }) => {
                     kind="suppliers"
                     drafts={drafts}
                     onChange={changeLine}
-                    disabled={busy || importedPeriods[form.financialPeriodID]}
+                    disabled={
+                      busy ||
+                      !access.canCreate ||
+                      importedPeriods[form.financialPeriodID]
+                    }
                   />
                 </>
               )}
@@ -355,7 +382,7 @@ const OpeningBatchEditor = ({ batch: initialBatch, id }) => {
                   tab={tab}
                   drafts={drafts}
                   onChange={changeLine}
-                  disabled={busy}
+                  disabled={busy || !access.canCreate}
                 />
               )}
             </>

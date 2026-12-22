@@ -1,4 +1,5 @@
-﻿import { useMemo, useState } from 'react';
+import ResolvedFinancialPeriod from '../../../accounting/financial-periods/resolved-financial-period';
+import { useMemo, useState } from 'react';
 import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import FormInput from '../../../../shared/ui/input';
@@ -7,7 +8,6 @@ import SearchableSelect from '../../../../shared/ui/searchable-select';
 import AccountSearchSelect from '../../entries/components/account-search-select';
 import Toggle from '../../../../shared/ui/toggle';
 import useCostTree from '../../../accounting/tree/cost-tree/hooks/use-cost-tree';
-import { useFinancialPeriods } from '../../invoices/shared/hooks/invoices.queries';
 import {
   useCreateCashTransaction,
   useUpdateCashTransaction,
@@ -91,9 +91,6 @@ const getInitialValues = (defaultValues = {}) => ({
   transactionDate: toDateInputValue(
     defaultValues.transactionDate || defaultValues.entryDate
   ),
-  financialPeriodID: defaultValues.financialPeriodID
-    ? String(defaultValues.financialPeriodID)
-    : '',
   referenceNumber: defaultValues.referenceNumber ?? '',
   descriptionAr: defaultValues.descriptionAr ?? '',
   journalEntryID: defaultValues.journalEntryID ?? null,
@@ -126,7 +123,6 @@ const CashTransactionForm = ({ defaultValues, mode = 'create' }) => {
   const createMutation = useCreateCashTransaction();
   const updateMutation = useUpdateCashTransaction();
   const { data: costTree = [] } = useCostTree();
-  const { data: financialPeriods = [] } = useFinancialPeriods();
 
   const isEditMode = mode === 'edit';
   const isCreateMode = mode === 'create';
@@ -138,15 +134,6 @@ const CashTransactionForm = ({ defaultValues, mode = 'create' }) => {
         label: `${center.ccCode} - ${center.nameAr}`,
       })),
     [costTree]
-  );
-
-  const periodOptions = useMemo(
-    () =>
-      financialPeriods.map((item) => ({
-        value: String(item.financialPeriodID),
-        label: item.nameAr || item.financialPeriodNameAr || item.nameEn,
-      })),
-    [financialPeriods]
   );
 
   const [formData, setFormData] = useState(() =>
@@ -230,8 +217,7 @@ const CashTransactionForm = ({ defaultValues, mode = 'create' }) => {
         Number.isFinite(Number(row.amount)) &&
         Number(row.amount) > 0
     ) &&
-    formData.transactionDate &&
-    Number(formData.financialPeriodID) > 0;
+    formData.transactionDate;
   const canSubmit = isCreateMode ? isCreateValid : isEditValid;
 
   const rowErrors = formData.details.map((row) => {
@@ -255,9 +241,6 @@ const CashTransactionForm = ({ defaultValues, mode = 'create' }) => {
   });
   const validationMessages = [
     ...(isCreateMode && !formData.transactionDate ? ['التاريخ مطلوب'] : []),
-    ...(isCreateMode && !(Number(formData.financialPeriodID) > 0)
-      ? ['الفترة المالية مطلوبة']
-      : []),
     ...(formData.details.length === 0
       ? ['يجب إدخال تفاصيل حركة واحدة على الأقل']
       : []),
@@ -283,7 +266,6 @@ const CashTransactionForm = ({ defaultValues, mode = 'create' }) => {
       const payload = {
         transactionType: formData.transactionType,
         transactionDate: `${formData.transactionDate}T00:00:00`,
-        financialPeriodID: Number(formData.financialPeriodID),
         descriptionAr: formData.descriptionAr || '',
         postImmediately: formData.postImmediately,
         details: formData.details.map(normalizeCreateDetailPayload),
@@ -410,28 +392,7 @@ const CashTransactionForm = ({ defaultValues, mode = 'create' }) => {
             }
           />
 
-          <FormInput
-            as="select"
-            label="الفترة المالية"
-            required
-            error={
-              showErrors && !(Number(formData.financialPeriodID) > 0)
-                ? 'الفترة المالية مطلوبة'
-                : undefined
-            }
-            value={formData.financialPeriodID}
-            onChange={(event) =>
-              handleFieldChange('financialPeriodID', event.target.value)
-            }
-            disabled={isEditMode}
-          >
-            <option value="">اختر</option>
-            {periodOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </FormInput>
+          <ResolvedFinancialPeriod date={formData.transactionDate} />
         </div>
 
         {isCreateMode && (
@@ -662,7 +623,7 @@ const CashTransactionForm = ({ defaultValues, mode = 'create' }) => {
                   ? 'بيانات الحركة صحيحة'
                   : 'القيد متوازن'
                 : isCreateMode
-                  ? 'أدخل الحساب ومبلغاً صحيحاً والتاريخ والفترة المالية'
+                  ? 'أدخل الحساب ومبلغاً صحيحاً وتاريخ الحركة'
                   : 'القيد غير متوازن أو توجد بيانات ناقصة'}
               {isCreateMode ? (
                 <span className="mr-3">

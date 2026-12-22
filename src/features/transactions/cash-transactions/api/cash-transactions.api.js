@@ -1,7 +1,10 @@
-﻿import { axiosInstance } from '../../../../app/api/axiosInstance';
+import { withResolvedFinancialPeriod } from '../../../accounting/financial-periods/financial-periods.api';
+import { axiosInstance } from '../../../../app/api/axiosInstance';
 
 export const getCashTransactionsBalance = async (params = {}) => {
-  const { data } = await axiosInstance.get('/cash-transactions/balance', { params });
+  const { data } = await axiosInstance.get('/cash-transactions/balance', {
+    params,
+  });
   return data;
 };
 
@@ -24,7 +27,11 @@ export const getCashTransactionById = async (id) => {
 };
 
 export const createCashTransaction = async (payload) => {
-  const { data } = await axiosInstance.post('/cash-transactions', payload);
+  const resolved = await withResolvedFinancialPeriod(
+    payload,
+    'transactionDate'
+  );
+  const { data } = await axiosInstance.post('/cash-transactions', resolved);
   return data;
 };
 

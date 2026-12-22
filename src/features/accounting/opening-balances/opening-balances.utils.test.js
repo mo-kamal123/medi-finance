@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   batchStatus,
+  getOpeningBalanceAccess,
   canApproveBatch,
   createBatchPayload,
   editAmount,
@@ -202,28 +203,40 @@ test('only eligible final accounts are shown in general balances; cash identific
   assert.equal(isCashAccount({ isCashAccount: true }), true);
 });
 
-test('opening batch routes use the existing ledger permission only when the dedicated resource is absent', () => {
-  assert.equal(
-    canViewRoute(
-      { OpeningBalanceBatches: { View: true } },
-      '/opening-balance-batches/new'
-    ),
-    true
-  );
-  assert.equal(
-    canViewRoute({ GeneralLedger: { View: true } }, '/opening-balance-batches'),
-    true
-  );
-  assert.equal(
-    canViewRoute(
-      { OpeningBalanceBatches: { View: false } },
-      '/opening-balance-batches/1'
-    ),
-    false
-  );
+test('opening balance pages and reports use the backend OpeningBalances.View permission', () => {
+  const routes = [
+    '/opening-balance-batches',
+    '/opening-balance-batches/new',
+    '/opening-balance-batches/7',
+    '/opening-balances-report',
+  ];
+  for (const route of routes) {
+    assert.equal(
+      canViewRoute({ OpeningBalances: { View: true } }, route),
+      true
+    );
+    assert.equal(
+      canViewRoute(
+        { OpeningBalances: { View: false }, GeneralLedger: { View: true } },
+        route
+      ),
+      false
+    );
+    assert.equal(
+      canViewRoute(
+        {
+          GeneralLedger: { View: true },
+          OpeningBalanceBatches: { View: true },
+        },
+        route
+      ),
+      false
+    );
+    assert.equal(canViewRoute({}, route), false);
+  }
 });
 
-test('opening balances remains discoverable in the sidebar without granting route access', () => {
+test('opening balance sidebar entry remains visible while its lock follows the real permission', () => {
   const navigation = [
     {
       name: 'المحاسبة',
@@ -233,51 +246,56 @@ test('opening balances remains discoverable in the sidebar without granting rout
           link: '/opening-balance-batches',
           alwaysShowInSidebar: true,
         },
-        { name: 'شجرة الحسابات', link: '/accounts-tree' },
       ],
     },
   ];
-  for (const permissions of [{}, { OpeningBalanceBatches: { View: false } }]) {
+  for (const [permissions, locked] of [
+    [{}, true],
+    [{ OpeningBalances: { View: false } }, true],
+    [{ OpeningBalances: { View: true } }, false],
+  ]) {
     const visible = filterNavigation(navigation, permissions);
     assert.equal(visible[0].sub.length, 1);
-    assert.equal(visible[0].sub[0].link, '/opening-balance-batches');
-    assert.equal(visible[0].sub[0].permissionRequired, true);
-    assert.equal(canViewRoute(permissions, '/opening-balance-batches'), false);
+    assert.equal(visible[0].sub[0].permissionRequired, locked);
   }
-  const visible = filterNavigation(navigation, {
-    OpeningBalanceBatches: { View: true },
-  });
-  assert.equal(visible[0].sub[0].permissionRequired, false);
 });
 
-test('opening balance fallback preserves explicit denials across all routes and sidebar state', () => {
-  const routes = [
-    '/opening-balance-batches',
-    '/opening-balance-batches/new',
-    '/opening-balance-batches/7',
-  ];
-  const navigation = [
-    { name: 'Opening balances', link: routes[0], alwaysShowInSidebar: true },
-  ];
-  const cases = [
-    [{ GeneralLedger: { View: true } }, true],
-    [{ GeneralLedger: { View: false } }, false],
-    [
-      { GeneralLedger: { View: true }, OpeningBalanceBatches: { View: false } },
-      false,
-    ],
-    [{ GeneralLedger: { View: true }, OpeningBalanceBatches: {} }, false],
-    [{ GeneralLedger: { View: true }, OpeningBalanceBatches: null }, false],
-    [
-      { GeneralLedger: { View: false }, OpeningBalanceBatches: { View: true } },
-      true,
-    ],
-    [{}, false],
-  ];
-  for (const [permissions, expected] of cases) {
-    for (const route of routes)
-      assert.equal(canViewRoute(permissions, route), expected);
-    const [item] = filterNavigation(navigation, permissions);
-    assert.equal(item.permissionRequired, !expected);
+test('create, review and approve each require their corresponding backend permission', () => {
+  const denied = {
+    canView: false,
+    canCreate: false,
+    canEdit: false,
+    canPost: false,
+  };
+  assert.deepEqual(getOpeningBalanceAccess(), denied);
+  assert.deepEqual(
+    getOpeningBalanceAccess({
+      OpeningBalances: { Create: true, Edit: true, Post: true },
+    }),
+    denied
+  );
+  for (const [permission, enabled] of [
+    ['View', 'canView'],
+    ['Create', 'canCreate'],
+    ['Edit', 'canEdit'],
+    ['Post', 'canPost'],
+  ]) {
+    const access = getOpeningBalanceAccess({
+      OpeningBalances: { View: true, [permission]: true },
+    });
+    assert.equal(access.canView, true);
+    for (const field of ['canCreate', 'canEdit', 'canPost'])
+      assert.equal(access[field], field === enabled);
   }
+  assert.deepEqual(
+    getOpeningBalanceAccess({
+      OpeningBalanceBatches: {
+        View: true,
+        Create: true,
+        Edit: true,
+        Post: true,
+      },
+    }),
+    denied
+  );
 });

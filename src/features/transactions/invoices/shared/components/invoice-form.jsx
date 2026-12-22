@@ -1,4 +1,5 @@
-﻿import React, { useEffect, useRef } from 'react';
+import ResolvedFinancialPeriod from '../../../../accounting/financial-periods/resolved-financial-period';
+import React, { useEffect, useRef } from 'react';
 import { Controller, useForm, useFieldArray, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
@@ -56,7 +57,7 @@ const InvoiceForm = ({
   const useCustomerAccounts = invoiceType === 'customer' && !isEditMode;
 
   // Data fetching
-  const { financialPeriods, invoiceTypes, productsServices } = useDropdowns();
+  const { invoiceTypes, productsServices } = useDropdowns();
   const { data: nextInvoiceNumberData } = useNextInvoiceNumber(!isEditMode);
   const { data: invoiceStatuses = EMPTY_STATUSES } = useInvoiceStatuses();
 
@@ -157,17 +158,7 @@ const InvoiceForm = ({
   useEffect(() => {
     if (isEditMode) return;
     const defaultTypeId = getDefaultInvoiceTypeId(invoiceTypes, invoiceType);
-    const period2026 = financialPeriods?.find((period) =>
-      ['الفترة المالية 2026', '2026'].includes(
-        String(
-          period.nameAr || period.financialPeriodNameAr || period.nameEn || ''
-        ).trim()
-      )
-    );
     setValue('invoiceTypeID', defaultTypeId);
-    if (period2026 && !getValues('financialPeriodID')) {
-      setValue('financialPeriodID', String(period2026.financialPeriodID));
-    }
     const draftStatus = buildStatusOptions(
       invoiceStatuses,
       INVOICE_STATUS_OPTIONS
@@ -177,7 +168,6 @@ const InvoiceForm = ({
     isEditMode,
     invoiceTypes,
     invoiceType,
-    financialPeriods,
     invoiceStatuses,
     getValues,
     setValue,
@@ -357,10 +347,14 @@ const InvoiceForm = ({
                   <PartySearchSelect
                     type="customer"
                     customerAccounts={useCustomerAccounts}
-                    customerStatus={invoiceType === 'customer' ? 'Activated' : undefined}
+                    customerStatus={
+                      invoiceType === 'customer' ? 'Activated' : undefined
+                    }
                     value={field.value ?? ''}
                     selectedOption={{
-                      value: useCustomerAccounts ? initialParty?.accountCode : initialData.customerID,
+                      value: useCustomerAccounts
+                        ? initialParty?.accountCode
+                        : initialData.customerID,
                       label:
                         initialData.customerNameAr ||
                         initialData.customerName ||
@@ -375,7 +369,11 @@ const InvoiceForm = ({
                       }
                     }}
                     onBlur={field.onBlur}
-                    error={useCustomerAccounts ? errors.customerAccountCode?.message : errors.customerID?.message}
+                    error={
+                      useCustomerAccounts
+                        ? errors.customerAccountCode?.message
+                        : errors.customerID?.message
+                    }
                     placeholder="ابحث عن عميل بالاسم"
                   />
                 </div>
@@ -469,27 +467,7 @@ const InvoiceForm = ({
             )}
           />
 
-          <Controller
-            name="financialPeriodID"
-            control={control}
-            render={({ field }) => (
-              <NormalSelect
-                label="الفترة المالية"
-                value={field.value ?? ''}
-                onChange={field.onChange}
-                onBlur={field.onBlur}
-                error={errors.financialPeriodID?.message}
-                required
-                options={[
-                  { value: '', label: 'اختر' },
-                  ...(financialPeriods?.map((p) => ({
-                    value: String(p.financialPeriodID),
-                    label: p.nameAr || p.financialPeriodNameAr || p.nameEn,
-                  })) || []),
-                ]}
-              />
-            )}
-          />
+          <ResolvedFinancialPeriod date={watchedInvoiceDate} />
 
           {isEditMode && (
             <Controller

@@ -11,7 +11,6 @@ const cash = {
   invoiceNumber: 'EXP-2026-0001',
   invoiceDate: '2026-11-23T00:00:00',
   invoiceTypeID: 8,
-  financialPeriodID: 4,
   paymentSource: 'Cash',
   bankAccountID: null,
   referenceNumber: 'HOSP-001',
@@ -85,7 +84,6 @@ test('invalid headers, empty details and invalid detail amounts are rejected', (
   for (const change of [
     { invoiceNumber: ' ' },
     { invoiceDate: '2026-02-30' },
-    { financialPeriodID: '' },
     { paymentSource: 'Check' },
     { details: [] },
   ]) {

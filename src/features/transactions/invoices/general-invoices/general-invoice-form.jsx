@@ -1,3 +1,4 @@
+import ResolvedFinancialPeriod from '../../../accounting/financial-periods/resolved-financial-period';
 import { useEffect } from 'react';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -5,7 +6,6 @@ import FormInput from '../../../../shared/ui/input';
 import DateInput from '../../../../shared/ui/date-input';
 import SearchableSelect from '../../../../shared/ui/searchable-select';
 import { useAllBankAccounts } from '../../../banking/banks/hooks/banks.queries';
-import { useFinancialPeriods } from '../shared/hooks/invoices.queries';
 import {
   buildAllBankAccountOptions,
   normalizeCollection,
@@ -28,7 +28,6 @@ const GeneralInvoiceForm = ({
   isLoading,
   onTotalsChange,
 }) => {
-  const { data: periods = [], isError: periodsError } = useFinancialPeriods();
   const {
     data: accounts = [],
     isLoading: accountsLoading,
@@ -52,6 +51,7 @@ const GeneralInvoiceForm = ({
   const taxes = useWatch({ control, name: 'taxes' });
   const details = useWatch({ control, name: 'details' });
   const paymentSource = useWatch({ control, name: 'paymentSource' });
+  const periodDate = useWatch({ control, name: 'invoiceDate' });
   const totals = calculateGeneralInvoiceTotals(details, taxes);
 
   useEffect(() => {
@@ -114,28 +114,7 @@ const GeneralInvoiceForm = ({
               />
             )}
           />
-          <Controller
-            name="financialPeriodID"
-            control={control}
-            render={({ field }) => (
-              <SearchableSelect
-                {...field}
-                label="الفترة المالية"
-                required
-                error={
-                  errors.financialPeriodID?.message ||
-                  (periodsError ? 'تعذر تحميل الفترات المالية' : undefined)
-                }
-                options={periods.map((period) => ({
-                  value: String(period.financialPeriodID),
-                  label:
-                    period.nameAr ||
-                    period.financialPeriodNameAr ||
-                    period.nameEn,
-                }))}
-              />
-            )}
-          />
+          <ResolvedFinancialPeriod date={periodDate} />
           <Controller
             name="paymentSource"
             control={control}

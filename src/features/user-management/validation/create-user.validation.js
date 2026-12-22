@@ -3,7 +3,11 @@ import { toEnglishDigits } from '../../../shared/utils/formatters.js';
 
 const normalizePhone = (value) => toEnglishDigits(value).replace(/[ -]/g, '');
 
-export const createUserSchema = (roles, user) =>
+export const createUserSchema = (
+  roles,
+  user,
+  { allowCompanySelection = false, companies = [] } = {}
+) =>
   z
     .object({
       firstName: z.string().trim().min(1, 'أدخل الاسم الأول'),
@@ -30,6 +34,29 @@ export const createUserSchema = (roles, user) =>
           'اختر دوراً للمستخدم'
         )
         .transform(Number),
+      ...(allowCompanySelection && !user
+        ? {
+            companyID: z
+              .union([z.string(), z.number()])
+              .optional()
+              .refine(
+                (value) =>
+                  value == null ||
+                  value === '' ||
+                  (Number.isSafeInteger(Number(value)) &&
+                    Number(value) > 0 &&
+                    companies.some(
+                      (company) =>
+                        company.isActive === true &&
+                        Number(company.companyID) === Number(value)
+                    )),
+                'اختر شركة نشطة من القائمة'
+              )
+              .transform((value) =>
+                value == null || value === '' ? undefined : Number(value)
+              ),
+          }
+        : {}),
       ...(user
         ? { isActive: z.boolean() }
         : {

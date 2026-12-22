@@ -1,3 +1,7 @@
+import { getCompanies } from '../../companies/companies.api';
+import { isSuperAdmin } from '../../auth/authorization';
+import { useAuthProfile } from '../../auth/auth-profile-context';
+import { getErrorMessage } from '../../../shared/lib/toast';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Breadcrumb from '../../../shared/ui/breadcrumb';
@@ -10,6 +14,12 @@ import { useUser } from '../hooks/users.queries';
 
 const UserFormPage = () => {
   const { id } = useParams();
+  const admin = isSuperAdmin(useAuthProfile());
+  const companies = useQuery({
+    queryKey: ['companies', 'list'],
+    queryFn: ({ signal }) => getCompanies(signal),
+    enabled: admin && !id,
+  });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const user = useUser(id);
@@ -20,7 +30,7 @@ const UserFormPage = () => {
 
   const save = async (values) => {
     if (id) await updateUser(id, values);
-    else await createUser(values);
+    else await createUser(values, { allowCompanySelection: admin });
 
     void queryClient.invalidateQueries({ queryKey: ['users'] });
     navigate('/users', {
@@ -62,10 +72,31 @@ const UserFormPage = () => {
       ) : (
         <>
           <UserPageHeader user={user.data} />
+          {admin && !id && companies.isError && (
+            <p
+              role="alert"
+              className="rounded-lg bg-red-50 p-3 text-sm text-red-700"
+            >
+              {getErrorMessage(
+                companies.error,
+                'تعذر تحميل الشركات. يمكنك ترك الشركة فارغة لإنشاء المستخدم في شركتك الحالية.'
+              )}{' '}
+              <button
+                type="button"
+                className="underline"
+                onClick={() => companies.refetch()}
+              >
+                إعادة المحاولة
+              </button>
+            </p>
+          )}
           <UserForm
             key={id ?? 'new'}
             user={user.data}
             roles={roles.data}
+            allowCompanySelection={admin && !id}
+            companies={companies.data ?? []}
+            companiesLoading={companies.isFetching}
             onSave={save}
           />
         </>

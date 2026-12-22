@@ -1,3 +1,4 @@
+import { companiesRoutes } from '../../features/companies/routes';
 import { createBrowserRouter } from 'react-router-dom';
 import { lazyPage } from '../../shared/lib/lazy-page';
 import { authRoutes } from '../../features/auth/routes/routes';
@@ -50,6 +51,7 @@ export const router = createBrowserRouter([
           // reports routes
           ...reportsRoutes,
           ...userManagementRoutes,
+          ...companiesRoutes,
         ],
       },
     ],

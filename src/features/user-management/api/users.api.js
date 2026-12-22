@@ -1,3 +1,7 @@
+import {
+  buildCreateUserPayload,
+  buildUpdateUserPayload,
+} from './user-payloads';
 import { axiosInstance } from '../../../app/api/axiosInstance';
 
 export const mapUser = (user) => ({
@@ -37,7 +41,27 @@ export const getUser = async (id, signal) => {
   return user ? mapUser(user) : null;
 };
 
-export const createUser = (values) => axiosInstance.post('/users', values);
+const checkedResponse = (response) => {
+  if (response.data?.success === false)
+    throw Object.assign(
+      new Error(response.data.message || 'تعذر حفظ المستخدم'),
+      { response }
+    );
+  return response;
+};
 
-export const updateUser = (id, values) =>
-  axiosInstance.put(userPath(id), values);
+export const createUser = async (
+  values,
+  { allowCompanySelection = false } = {}
+) =>
+  checkedResponse(
+    await axiosInstance.post(
+      '/users',
+      buildCreateUserPayload(values, allowCompanySelection)
+    )
+  );
+
+export const updateUser = async (id, values) =>
+  checkedResponse(
+    await axiosInstance.put(userPath(id), buildUpdateUserPayload(values))
+  );

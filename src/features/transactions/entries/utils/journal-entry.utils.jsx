@@ -1,5 +1,8 @@
 import { buildTree } from '../../../accounting/tree/utils/buildTree';
-import { formatCurrency, formatDate } from '../../../../shared/utils/formatters';
+import {
+  formatCurrency,
+  formatDate,
+} from '../../../../shared/utils/formatters';
 import JournalEntryActions from '../components/journal-entry-actions';
 
 export const JOURNAL_TYPES = [
@@ -116,22 +119,35 @@ export const getJournalEntryStatusMeta = (entry = {}) => {
   const normalizedStatus = String(statusName).trim().toLowerCase();
 
   if (normalizedStatus.includes('مسود') || normalizedStatus === 'draft') {
-    return { badgeClass: 'bg-gray-100 text-gray-700 main-font', label: statusName };
+    return {
+      badgeClass: 'bg-gray-100 text-gray-700 main-font',
+      label: statusName,
+    };
   }
 
   if (isJournalEntryReversed(entry)) {
-    return { badgeClass: 'bg-red-100 text-red-700 main-font', label: statusName };
+    return {
+      badgeClass: 'bg-red-100 text-red-700 main-font',
+      label: statusName,
+    };
   }
 
   if (isJournalEntryPosted(entry)) {
-    return { badgeClass: 'bg-green-100 text-green-700 main-font', label: statusName };
+    return {
+      badgeClass: 'bg-green-100 text-green-700 main-font',
+      label: statusName,
+    };
   }
 
-  return { badgeClass: 'bg-yellow-100 text-yellow-700 main-font', label: statusName };
+  return {
+    badgeClass: 'bg-yellow-100 text-yellow-700 main-font',
+    label: statusName,
+  };
 };
 
 const toApiNumber = (value, defaultValue = 0) => {
-  if (value === '' || value === null || value === undefined) return defaultValue;
+  if (value === '' || value === null || value === undefined)
+    return defaultValue;
   const parsed = Number(value);
   return Number.isNaN(parsed) ? defaultValue : parsed;
 };
@@ -277,13 +293,15 @@ export const buildPartyOptions = (
     .filter(Boolean);
 };
 
-export const buildJournalEntryPayload = (formData, { isCreate = false } = {}) => {
+export const buildJournalEntryPayload = (
+  formData,
+  { isCreate = false } = {}
+) => {
   const payload = {
     entryDate: toApiDateTime(formData.entryDate),
     journalType: formData.journalType,
     description: formData.description || '',
     referenceNumber: formData.referenceNumber || '',
-    financialPeriodID: toApiNumber(formData.financialPeriodID),
     statusID: toApiNumber(formData.statusID),
     currencyID: toApiNumber(formData.currencyID),
     exchangeRate: toApiNumber(formData.exchangeRate, 1),

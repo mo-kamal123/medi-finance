@@ -30,7 +30,7 @@ const JournalEntryForm = ({
     watchedDetails,
     watchedExchangeRate,
     currencyOptions,
-    periodOptions,
+    periodDate,
     statusOptions,
     isEditMode,
     entryId,
@@ -93,7 +93,7 @@ const JournalEntryForm = ({
           control={control}
           errors={errors}
           register={register}
-          periodOptions={periodOptions}
+          periodDate={periodDate}
           statusOptions={statusOptions}
           currencyOptions={currencyOptions}
           watchedExchangeRate={watchedExchangeRate}
@@ -132,7 +132,11 @@ const JournalEntryForm = ({
         onClose={cancelSave}
         onConfirm={confirmSave}
         title="تأكيد حفظ القيد"
-        description={isEditMode ? 'هل تريد حفظ التعديلات على هذا القيد؟' : 'هل تريد حفظ هذا القيد؟'}
+        description={
+          isEditMode
+            ? 'هل تريد حفظ التعديلات على هذا القيد؟'
+            : 'هل تريد حفظ هذا القيد؟'
+        }
         confirmText="حفظ"
         loadingText="جاري الحفظ..."
         confirmClassName="bg-primary hover:bg-primary/90"

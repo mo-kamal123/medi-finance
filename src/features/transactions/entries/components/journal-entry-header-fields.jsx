@@ -1,3 +1,4 @@
+import ResolvedFinancialPeriod from '../../../accounting/financial-periods/resolved-financial-period';
 import { Controller } from 'react-hook-form';
 import FormInput from '../../../../shared/ui/input';
 import DateInput from '../../../../shared/ui/date-input';
@@ -9,7 +10,7 @@ const JournalEntryHeaderFields = ({
   control,
   errors,
   register,
-  periodOptions,
+  periodDate,
   statusOptions,
   currencyOptions,
   watchedExchangeRate,
@@ -53,7 +54,11 @@ const JournalEntryHeaderFields = ({
       )}
     />
 
-    <FormInput label="رقم المرجع" placeholder="أدخل رقم المرجع" {...register('referenceNumber')} />
+    <FormInput
+      label="رقم المرجع"
+      placeholder="أدخل رقم المرجع"
+      {...register('referenceNumber')}
+    />
 
     <Controller
       name="currencyID"
@@ -70,28 +75,7 @@ const JournalEntryHeaderFields = ({
       )}
     />
 
-    <Controller
-      name="financialPeriodID"
-      control={control}
-      render={({ field }) => (
-        <FormInput
-          as="select"
-          label="الفترة المالية"
-          placeholder="اختر الفترة المالية"
-          value={field.value ?? ''}
-          onChange={field.onChange}
-          required
-          error={errors.financialPeriodID?.message}
-        >
-          <option value="">اختر الفترة المالية</option>
-          {periodOptions.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </FormInput>
-      )}
-    />
+    <ResolvedFinancialPeriod date={periodDate} />
 
     <Controller
       name="statusID"

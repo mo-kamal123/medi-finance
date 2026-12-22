@@ -201,7 +201,7 @@ export const generalAccountReports = [
   {
     id: 'opening-balances-report',
     title: 'الأرصدة الافتتاحية',
-    resource: 'GeneralLedger',
+    resource: 'OpeningBalances',
     endpoint: '/opening-balances/report',
     fields: ['financialPeriodId', 'accountId', 'isPosted', 'isReversed'],
     primaryFields: ['financialPeriodId', 'accountId'],

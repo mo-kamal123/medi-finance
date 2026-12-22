@@ -1,3 +1,4 @@
+import { getErrorMessage } from '../../../shared/lib/toast';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowLeft, Save } from 'lucide-react';
@@ -7,7 +8,14 @@ import SearchableSelect from '../../../shared/ui/searchable-select';
 import Toggle from '../../../shared/ui/toggle';
 import { createUserSchema } from '../validation/create-user.validation';
 
-const UserForm = ({ roles, user, onSave }) => {
+const UserForm = ({
+  roles,
+  user,
+  onSave,
+  allowCompanySelection = false,
+  companies = [],
+  companiesLoading = false,
+}) => {
   const editing = Boolean(user);
   const {
     control,
@@ -16,7 +24,9 @@ const UserForm = ({ roles, user, onSave }) => {
     setError,
     formState: { errors, isSubmitting },
   } = useForm({
-    resolver: zodResolver(createUserSchema(roles, user)),
+    resolver: zodResolver(
+      createUserSchema(roles, user, { allowCompanySelection, companies })
+    ),
     mode: 'onTouched',
     defaultValues: {
       firstName: user?.firstName ?? '',
@@ -26,6 +36,7 @@ const UserForm = ({ roles, user, onSave }) => {
       isActive: user?.isActive ?? true,
       password: '',
       confirmPassword: '',
+      companyID: '',
     },
   });
 
@@ -39,10 +50,16 @@ const UserForm = ({ roles, user, onSave }) => {
         lastName,
         mobileNumber,
         ...(editing ? { isActive } : { password }),
+        ...(!editing && allowCompanySelection && values.companyID != null
+          ? { companyID: values.companyID }
+          : {}),
       });
-    } catch {
+    } catch (error) {
       setError('root', {
-        message: 'تعذر حفظ المستخدم. تحقق من البيانات وحاول مرة أخرى.',
+        message: getErrorMessage(
+          error,
+          'تعذر حفظ المستخدم. تحقق من البيانات وحاول مرة أخرى.'
+        ),
       });
     }
   };
@@ -116,6 +133,30 @@ const UserForm = ({ roles, user, onSave }) => {
               />
             )}
           />
+          {!editing && allowCompanySelection && (
+            <Controller
+              name="companyID"
+              control={control}
+              render={({ field, fieldState }) => (
+                <SearchableSelect
+                  {...field}
+                  label="الشركة"
+                  placeholder="نفس شركة المستخدم الحالي"
+                  options={[
+                    { value: '', label: 'نفس شركة المستخدم الحالي' },
+                    ...companies
+                      .filter((company) => company.isActive === true)
+                      .map((company) => ({
+                        value: String(company.companyID),
+                        label: `${company.nameAr || company.nameEn} (${company.companyCode})`,
+                      })),
+                  ]}
+                  error={fieldState.error?.message}
+                  disabled={isSubmitting || companiesLoading}
+                />
+              )}
+            />
+          )}
           {!editing && (
             <>
               {input('password', 'كلمة المرور', {

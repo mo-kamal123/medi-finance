@@ -1,3 +1,5 @@
+import { toast } from '../../shared/lib/toast';
+import { FORBIDDEN_MESSAGE } from '../../shared/lib/http-messages';
 import axios from 'axios';
 import { store } from '../store/store';
 import { clearCredentials } from '../../features/auth/store/auth-slice';
@@ -26,15 +28,21 @@ axiosInstance.interceptors.response.use(
   (error) => {
     const isLoginRequest = /\/Auth\/login\/?$/i.test(error.config?.url || '');
 
-    // A rejected login should stay on the form so its error can be displayed.
-    const isAuthorizationError =
-      error.response?.status === 401 || error.response?.status === 403;
-    if (isAuthorizationError && !isLoginRequest && !redirectingToLogin) {
+    if (error.response?.status === 403) {
+      error.message = FORBIDDEN_MESSAGE;
+      toast.error(FORBIDDEN_MESSAGE);
+    }
+    // Only an expired/invalid session clears credentials. A denied operation
+    // leaves the current session and company unchanged.
+    if (error.response?.status === 401 && !isLoginRequest) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
       store.dispatch(clearCredentials());
 
-      if (!/^\/auth(?:\/|$)/.test(window.location.pathname)) {
+      if (
+        !redirectingToLogin &&
+        !/^\/auth(?:\/|$)/.test(window.location.pathname)
+      ) {
         redirectingToLogin = true;
         window.location.replace('/auth?sessionExpired=1');
       }

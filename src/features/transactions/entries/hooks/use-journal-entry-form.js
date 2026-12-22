@@ -5,7 +5,6 @@ import { useForm, useFieldArray, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from '../../../../shared/lib/toast';
 import { useCurrencies } from '../../commercial-papers/hooks/commercial-papers.queries';
-import { useFinancialPeriods } from '../../invoices/shared/hooks/invoices.queries';
 import { journalEntrySchema } from '../validation/journal-entry.validation';
 import { calculateJournalEntryBalance } from '../utils/journal-entry-balance';
 import {
@@ -64,8 +63,10 @@ const mapEntryToForm = (entry) => {
     costCenterNameAr: d.costCenterNameAr || d.costCenterNameEn || '',
     customerID: d.customerID > 0 ? String(d.customerID) : '',
     supplierID: d.supplierID > 0 ? String(d.supplierID) : '',
-    customerNameAr: d.customerNameAr || d.customerName || d.customerNameEn || '',
-    supplierNameAr: d.supplierNameAr || d.supplierName || d.supplierNameEn || '',
+    customerNameAr:
+      d.customerNameAr || d.customerName || d.customerNameEn || '',
+    supplierNameAr:
+      d.supplierNameAr || d.supplierName || d.supplierNameEn || '',
     recordDate: toDateValue(d.recordDate),
     documentNumber: d.documentNumber ?? '',
     debitAmount: d.debitAmount != null ? String(d.debitAmount) : '',
@@ -78,9 +79,6 @@ const mapEntryToForm = (entry) => {
     journalType: entry.journalType ?? 'DailyEntry',
     description: entry.description ?? entry.descriptionAr ?? '',
     referenceNumber: entry.referenceNumber ?? '',
-    financialPeriodID: entry.financialPeriodID
-      ? String(entry.financialPeriodID)
-      : '',
     statusID: entry.statusID != null ? String(entry.statusID) : '0',
     currencyID: entry.currencyID ? String(entry.currencyID) : '',
     exchangeRate: entry.exchangeRate != null ? String(entry.exchangeRate) : '1',
@@ -90,7 +88,12 @@ const mapEntryToForm = (entry) => {
   };
 };
 
-const useJournalEntryForm = ({ defaultValues = {}, mode = 'create', viewOnly = false, initialParty }) => {
+const useJournalEntryForm = ({
+  defaultValues = {},
+  mode = 'create',
+  viewOnly = false,
+  initialParty,
+}) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const createMutation = useCreateJournalEntry();
@@ -98,7 +101,6 @@ const useJournalEntryForm = ({ defaultValues = {}, mode = 'create', viewOnly = f
   const postMutation = usePostJournalEntry();
   const reverseMutation = useReverseJournalEntry();
   const { data: currencies = [] } = useCurrencies();
-  const { data: financialPeriods = [] } = useFinancialPeriods();
   const { data: statuses = [] } = useJournalEntryStatuses();
   const isEditMode = mode === 'edit';
   const entryId = defaultValues?.journalEntryID || defaultValues?.id;
@@ -111,14 +113,6 @@ const useJournalEntryForm = ({ defaultValues = {}, mode = 'create', viewOnly = f
         label: c.currencyNameAr || c.currencyNameEn || c.currencyCode,
       })),
     [currencies]
-  );
-  const periodOptions = useMemo(
-    () =>
-      financialPeriods.map((p) => ({
-        value: String(p.financialPeriodID),
-        label: p.nameAr || p.financialPeriodNameAr || p.nameEn,
-      })),
-    [financialPeriods]
   );
   const statusOptions = useMemo(
     () => statuses.map((s) => ({ value: String(s.id), label: s.name })),
@@ -137,7 +131,10 @@ const useJournalEntryForm = ({ defaultValues = {}, mode = 'create', viewOnly = f
   } = useForm({
     defaultValues: (() => {
       const values = mapEntryToForm(defaultValues);
-      if (!isEditMode && ['customer', 'supplier'].includes(initialParty?.type)) {
+      if (
+        !isEditMode &&
+        ['customer', 'supplier'].includes(initialParty?.type)
+      ) {
         const prefix = initialParty.type;
         values.details[0][prefix + 'ID'] = initialParty.id;
         values.details[0][prefix + 'NameAr'] = initialParty.name || '';
@@ -151,9 +148,11 @@ const useJournalEntryForm = ({ defaultValues = {}, mode = 'create', viewOnly = f
     control,
     name: 'details',
   });
-  const watchedDetails = useWatch({ control, name: 'details' }) ?? EMPTY_DETAILS;
+  const watchedDetails =
+    useWatch({ control, name: 'details' }) ?? EMPTY_DETAILS;
   const watchedStatusID = useWatch({ control, name: 'statusID' });
   const watchedExchangeRate = useWatch({ control, name: 'exchangeRate' });
+  const periodDate = useWatch({ control, name: 'entryDate' });
 
   // Reset form when switching to an existing entry (reset/defaultValues intentionally excluded)
   useEffect(() => {
@@ -209,10 +208,7 @@ const useJournalEntryForm = ({ defaultValues = {}, mode = 'create', viewOnly = f
   // Mutual exclusion: selecting a customer clears supplier
   const handleCustomerChange = (index, value, entityName) => {
     setValue(`details.${index}.customerID`, value);
-    setValue(
-      `details.${index}.customerNameAr`,
-      value ? entityName || '' : ''
-    );
+    setValue(`details.${index}.customerNameAr`, value ? entityName || '' : '');
     if (value) {
       setValue(`details.${index}.supplierID`, '');
       setValue(`details.${index}.supplierNameAr`, '');
@@ -222,10 +218,7 @@ const useJournalEntryForm = ({ defaultValues = {}, mode = 'create', viewOnly = f
   // Mutual exclusion: selecting a supplier clears customer
   const handleSupplierChange = (index, value, entityName) => {
     setValue(`details.${index}.supplierID`, value);
-    setValue(
-      `details.${index}.supplierNameAr`,
-      value ? entityName || '' : ''
-    );
+    setValue(`details.${index}.supplierNameAr`, value ? entityName || '' : '');
     if (value) {
       setValue(`details.${index}.customerID`, '');
       setValue(`details.${index}.customerNameAr`, '');
@@ -234,7 +227,9 @@ const useJournalEntryForm = ({ defaultValues = {}, mode = 'create', viewOnly = f
 
   // Fetch invoice details and auto-fill the current detail row
   const handleLoadInvoiceDetails = async (index) => {
-    const invoiceNumber = String(watchedDetails[index]?.invoiceNumber || '').trim();
+    const invoiceNumber = String(
+      watchedDetails[index]?.invoiceNumber || ''
+    ).trim();
     if (!invoiceNumber) {
       toast.error('أدخل رقم الفاتورة أولاً');
       return;
@@ -254,7 +249,10 @@ const useJournalEntryForm = ({ defaultValues = {}, mode = 'create', viewOnly = f
       );
       setValue(`details.${index}.debitAmount`, String(invoice.amount ?? ''));
       setValue(`details.${index}.creditAmount`, '');
-      setValue(`details.${index}.documentNumber`, invoice.invoiceNumber || invoiceNumber);
+      setValue(
+        `details.${index}.documentNumber`,
+        invoice.invoiceNumber || invoiceNumber
+      );
 
       const customerID = invoice.customerID ?? invoice.customerId;
       const supplierID = invoice.supplierID ?? invoice.supplierId;
@@ -274,7 +272,9 @@ const useJournalEntryForm = ({ defaultValues = {}, mode = 'create', viewOnly = f
 
       toast.success('تم تحميل بيانات الفاتورة');
     } catch (error) {
-      toast.error(error?.response?.data?.message || 'فشل في جلب بيانات الفاتورة');
+      toast.error(
+        error?.response?.data?.message || 'فشل في جلب بيانات الفاتورة'
+      );
     }
   };
 
@@ -308,7 +308,13 @@ const useJournalEntryForm = ({ defaultValues = {}, mode = 'create', viewOnly = f
 
   // Build API payload, guard locked accounts, then submit
   const onSubmit = (data) => {
-    if (viewOnly || (isEditMode && isPosted) || createMutation.isPending || updateMutation.isPending) return;
+    if (
+      viewOnly ||
+      (isEditMode && isPosted) ||
+      createMutation.isPending ||
+      updateMutation.isPending
+    )
+      return;
     const getCachedAccount = (id) => queryClient.getQueryData(['account', id]);
 
     let hasLockedAccount = false;
@@ -328,11 +334,14 @@ const useJournalEntryForm = ({ defaultValues = {}, mode = 'create', viewOnly = f
       return;
     }
 
-    setPendingPayload(buildJournalEntryPayload(data, { isCreate: !isEditMode }));
+    setPendingPayload(
+      buildJournalEntryPayload(data, { isCreate: !isEditMode })
+    );
   };
 
   const confirmSave = () => {
-    if (!pendingPayload || createMutation.isPending || updateMutation.isPending) return;
+    if (!pendingPayload || createMutation.isPending || updateMutation.isPending)
+      return;
     const payload = pendingPayload;
     setPendingPayload(null);
     if (isEditMode) {
@@ -360,7 +369,10 @@ const useJournalEntryForm = ({ defaultValues = {}, mode = 'create', viewOnly = f
     cancelSave: () => setPendingPayload(null),
     confirmSave,
     submitHandler: handleSubmit(onSubmit, (validationErrors) => {
-      toast.error(validationErrors.balance?.message || 'تعذر حفظ القيد. راجع الحقول المطلوبة والأخطاء الموضحة في النموذج.');
+      toast.error(
+        validationErrors.balance?.message ||
+          'تعذر حفظ القيد. راجع الحقول المطلوبة والأخطاء الموضحة في النموذج.'
+      );
     }),
     fields,
     append,
@@ -368,7 +380,7 @@ const useJournalEntryForm = ({ defaultValues = {}, mode = 'create', viewOnly = f
     watchedDetails,
     watchedExchangeRate,
     currencyOptions,
-    periodOptions,
+    periodDate,
     statusOptions,
     isEditMode,
     entryId,

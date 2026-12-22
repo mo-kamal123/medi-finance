@@ -1,4 +1,5 @@
-﻿let toastId = 0;
+import { FORBIDDEN_MESSAGE } from './http-messages';
+let toastId = 0;
 const listeners = new Set();
 
 const DEFAULT_DURATION = 4000;
@@ -32,6 +33,7 @@ export const toast = {
 };
 
 export const getErrorMessage = (error, fallback = 'حدث خطأ غير متوقع') => {
+  if (error?.response?.status === 403) return FORBIDDEN_MESSAGE;
   return (
     error?.response?.data?.detail ||
     error?.response?.data?.message ||
