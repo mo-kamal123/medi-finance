@@ -33,7 +33,14 @@ const ClosureActionForm = ({
   const [error, setError] = useState('');
   const change = (key, value) => {
     setError('');
-    setValues((previous) => ({ ...previous, [key]: value }));
+    setValues((previous) => ({
+      ...previous,
+      [key]: value,
+      ...(key === 'financialPeriodID' &&
+      String(previous.nextFinancialPeriodID) === String(value)
+        ? { nextFinancialPeriodID: '' }
+        : {}),
+    }));
   };
   const openPeriods = periods.filter((period) => period.isClosed !== true);
   const options = openPeriods.map((period) => ({
@@ -117,6 +124,20 @@ const ClosureActionForm = ({
               }
             />
           )}
+          {operation !== 'Reopen' && (
+            <SearchableSelect
+              label="الفترة المالية الجديدة"
+              required
+              placeholder="اختر الفترة الجديدة"
+              value={values.nextFinancialPeriodID}
+              options={options.filter(
+                (option) => option.value !== String(values.financialPeriodID)
+              )}
+              onChange={(event) =>
+                change('nextFinancialPeriodID', event.target.value)
+              }
+            />
+          )}
           {operation === 'Close' && (
             <>
               <SearchableSelect
@@ -147,18 +168,6 @@ const ClosureActionForm = ({
           )}
           {operation === 'YearEnd' && (
             <>
-              <SearchableSelect
-                label="الفترة المالية الجديدة"
-                required
-                placeholder="اختر الفترة الجديدة"
-                value={values.nextFinancialPeriodID}
-                options={options.filter(
-                  (option) => option.value !== String(values.financialPeriodID)
-                )}
-                onChange={(event) =>
-                  change('nextFinancialPeriodID', event.target.value)
-                }
-              />
               <div>
                 <label className="mb-1 block text-sm font-medium text-gray-700">
                   حساب الأرباح المحتجزة <span className="text-red-600">*</span>

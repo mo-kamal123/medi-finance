@@ -333,12 +333,22 @@ const FinancialClosingsPage = () => {
           </p>
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
             {review.operation !== 'Reopen' && (
-              <div>
-                <dt className="text-gray-600">الفترة الحالية</dt>
-                <dd className="font-semibold">
-                  {review.currentPeriodName || review.payload.financialPeriodID}
-                </dd>
-              </div>
+              <>
+                <div>
+                  <dt className="text-gray-600">الفترة الحالية</dt>
+                  <dd className="font-semibold">
+                    {review.currentPeriodName ||
+                      review.payload.financialPeriodID}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-gray-600">الفترة الجديدة</dt>
+                  <dd className="font-semibold">
+                    {review.nextPeriodName ||
+                      review.payload.nextFinancialPeriodID}
+                  </dd>
+                </div>
+              </>
             )}
             {review.operation === 'Close' && (
               <>
@@ -360,13 +370,6 @@ const FinancialClosingsPage = () => {
             )}
             {review.operation === 'YearEnd' && (
               <>
-                <div>
-                  <dt className="text-gray-600">الفترة الجديدة</dt>
-                  <dd className="font-semibold">
-                    {review.nextPeriodName ||
-                      review.payload.nextFinancialPeriodID}
-                  </dd>
-                </div>
                 <div>
                   <dt className="text-gray-600">حساب الأرباح المحتجزة</dt>
                   <dd>{review.payload.retainedEarningsAccountID}</dd>

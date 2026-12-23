@@ -106,6 +106,13 @@ export const buildClosePayload = (values, periods) => {
     'الفترة المالية'
   );
   const period = getOpenPeriod(financialPeriodID, periods);
+  const nextFinancialPeriodID = positiveId(
+    values.nextFinancialPeriodID,
+    'الفترة المالية الجديدة'
+  );
+  if (financialPeriodID === nextFinancialPeriodID)
+    throw new Error('الفترة الجديدة يجب أن تختلف عن الفترة الحالية');
+  getOpenPeriod(nextFinancialPeriodID, periods);
   const fromDate = validDate(values.fromDate);
   const toDate = validDate(values.toDate);
   if (fromDate > toDate)
@@ -126,6 +133,7 @@ export const buildClosePayload = (values, periods) => {
     throw new Error('مدة الإقفال يجب أن تكون داخل الفترة المالية المختارة');
   return {
     financialPeriodID,
+    nextFinancialPeriodID,
     fromDate: `${fromDate}T00:00:00`,
     toDate: `${toDate}T00:00:00`,
     closureType: values.closureType,
