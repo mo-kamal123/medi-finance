@@ -1,11 +1,6 @@
 import Breadcrumb from '../../../../../shared/ui/breadcrumb';
 import { useMemo, useState } from 'react';
-import {
-  Download,
-  FileSearch,
-  FileX,
-  UserCheck,
-} from 'lucide-react';
+import { Download, FileSearch, FileX, UserCheck } from 'lucide-react';
 import SearchableSelect from '../../../../../shared/ui/searchable-select';
 import PageLoader from '../../../../../shared/ui/page-loader';
 import GeneralLedgerTable from './general-ledger-table';
@@ -13,6 +8,7 @@ import GeneralLedgerFilter from './general-ledger-filter';
 import { useGeneralLedger } from '../hooks/general-ledger.queries';
 import { useGeneralLedgerExport } from '../hooks/use-general-ledger-export';
 import { buildGeneralLedgerQueryParams } from '../utils/general-ledger-filters.utils';
+import { getGeneralLedgerEntries } from '../utils/general-ledger-filters.utils';
 import { DEFAULT_GENERAL_LEDGER_FILTERS } from '../utils/general-ledger-filters.utils';
 import { formatCurrency } from '../../../../../shared/utils/report-formatters';
 
@@ -36,9 +32,7 @@ const PartyAccountStatement = ({
       parties.map((party) => ({
         value: String(party[partyIdField.idKey] ?? party.id ?? ''),
         label:
-          party[partyIdField.nameArKey] ||
-          party[partyIdField.nameEnKey] ||
-          '',
+          party[partyIdField.nameArKey] || party[partyIdField.nameEnKey] || '',
       })),
     [parties, partyIdField]
   );
@@ -58,7 +52,7 @@ const PartyAccountStatement = ({
     enabled: !!selectedPartyId,
   });
 
-  const entries = data ?? [];
+  const entries = useMemo(() => getGeneralLedgerEntries(data), [data]);
 
   const totalDebit = useMemo(
     () => entries.reduce((sum, e) => sum + (Number(e.debitAmount) || 0), 0),
@@ -70,7 +64,10 @@ const PartyAccountStatement = ({
     [entries]
   );
 
-  const netBalance = useMemo(() => totalDebit - totalCredit, [totalDebit, totalCredit]);
+  const netBalance = useMemo(
+    () => totalDebit - totalCredit,
+    [totalDebit, totalCredit]
+  );
 
   const selectedParty = partyOptions.find(
     (opt) => opt.value === selectedPartyId
@@ -78,7 +75,13 @@ const PartyAccountStatement = ({
 
   return (
     <div className="space-y-6 p-6">
-      <Breadcrumb items={[{ label: 'التقارير' }, { label: 'تقارير محاسبية' }, { label: 'كشف حساب ' + partyLabel }]} />
+      <Breadcrumb
+        items={[
+          { label: 'التقارير' },
+          { label: 'تقارير محاسبية' },
+          { label: 'كشف حساب ' + partyLabel },
+        ]}
+      />
       <div className="flex items-center justify-between rounded-xl border border-gray-100 bg-white p-6 shadow-sm">
         <div className="flex items-center gap-3">
           <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -201,7 +204,13 @@ const PartyAccountStatement = ({
               </div>
             </div>
 
-            <GeneralLedgerTable data={entries} loading={isLoading} />
+            <GeneralLedgerTable
+              key={JSON.stringify(queryParams)}
+              data={entries}
+              response={data}
+              queryParams={queryParams}
+              loading={isLoading}
+            />
           </div>
         </div>
       )}

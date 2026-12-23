@@ -54,7 +54,10 @@ const GeneralLedgerReport = ({ searchParams }) => {
   );
   const { handleExport, isExporting } = useGeneralLedgerExport();
 
-  const entries = canLoad && !error ? getGeneralLedgerEntries(data) : [];
+  const entries = useMemo(
+    () => (canLoad && !error ? getGeneralLedgerEntries(data) : []),
+    [canLoad, error, data]
+  );
 
   return (
     <div className="space-y-6 p-6">

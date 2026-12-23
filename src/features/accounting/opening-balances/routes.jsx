@@ -4,7 +4,7 @@ export const openingBalanceRoutes = [
     path: '/opening-balance-batches',
     element: lazyPage(
       () => import('./opening-batches-page'),
-      'جاري تحميل دفعات الأرصدة الافتتاحية...'
+      'جاري تحميل إعداد الأرصدة الافتتاحية...'
     ),
   },
   {

@@ -5,7 +5,7 @@ import { generalLedgerKeys } from './general-ledger.keys';
 export const useGeneralLedger = (filters, options = {}) => {
   return useQuery({
     queryKey: generalLedgerKeys.list(filters),
-    queryFn: () => getGeneralLedger(filters),
+    queryFn: ({ signal }) => getGeneralLedger(filters, signal),
     ...options,
   });
 };

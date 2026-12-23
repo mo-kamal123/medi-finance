@@ -32,7 +32,7 @@ export const links = [
         { name: 'الفترات المالية', link: '/financial-periods', icon: CalendarRange, alwaysShowInSidebar: true },
         { name: 'شجرة الحسابات', link: '/accounts-tree', icon: FolderTree },
         { name: 'شجرة التكاليف', link: '/cost-tree', icon: FolderTree },
-        { name: 'دفعات الأرصدة الافتتاحية', link: '/opening-balance-batches', icon: Wallet, alwaysShowInSidebar: true },
+        { name: 'إعداد الأرصدة الافتتاحية', link: '/opening-balance-batches', icon: Wallet, alwaysShowInSidebar: true },
         { name: 'الإقفالات المالية', link: '/financial-closings', icon: FileCheck },
         // { name: 'ربط حساب بمركز تكلفة', link: '/link', icon: Link2 },
       ],

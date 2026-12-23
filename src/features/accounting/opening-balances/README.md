@@ -1,105 +1,97 @@
-# Opening balance batches
+# إعداد الأرصدة الافتتاحية
 
-The module is available under Accounting at `/opening-balance-batches`, with
-`/new` and `/:id` screens. Permissions match the backend's `OpeningBalances` resource:
+The routes remain /opening-balance-batches, /new and /:id. The sidebar label is
+إعداد الأرصدة الافتتاحية. The editor is a four-stage import/review session, not a
+chart-wide entry grid. No account catalog is fetched or rendered until the
+optional manual-line dialog opens. Posted sessions are read-only.
 
-- View pages and reports: `OpeningBalances.View`.
-- Create drafts and import aging: `OpeningBalances.Create`.
-- Validate/review: `OpeningBalances.Edit`.
-- Approve/post: `OpeningBalances.Post`.
+## Session lifecycle
 
-The former `OpeningBalanceBatches` resource and temporary `GeneralLedger` fallback
-are no longer used. The sidebar entry remains visible when access is denied.
-The backend must enforce authorization for every write operation.
+Choose a financial period and opening date. Selecting a period defaults the date
+to its start date. The session number appears only after saving. Creation uses
+POST /opening-balance-batches with financialPeriodID, openingDate and lines.
+An empty lines array creates the session before future imports; backend errors
+are surfaced if empty sessions are not yet accepted. Optional manual lines may
+be included in the initial create request. The UI checks GET
+/opening-balance-batches?financialPeriodId= both on selection and before creation,
+and directs the user to an existing session. The backend must enforce uniqueness
+per company/period atomically to cover concurrent requests.
 
-## Verified backend contracts
+Permissions remain OpeningBalances.View/Create/Edit/Post. No new chart accounts,
+journal entries, balancing lines or frontend aggregate totals are generated.
 
-Checked against the configured API's `/swagger/v1/swagger.json` on 2026-12-22.
+## Four stages
 
-| Operation                                          | Endpoint                                              |
-| -------------------------------------------------- | ----------------------------------------------------- |
-| List batches                                       | `GET /api/opening-balance-batches?financialPeriodId=` |
-| Create draft                                       | `POST /api/opening-balance-batches`                   |
-| Read batch                                         | `GET /api/opening-balance-batches/{id}`               |
-| Validate                                           | `POST /api/opening-balance-batches/{id}/validate`     |
-| Approve                                            | `POST /api/opening-balance-batches/{id}/approve`      |
-| Final accounts                                     | `GET /api/accounts/final`                             |
-| Bank accounts                                      | `GET /api/BankAccounts/list?isActive=true`            |
-| Customer account/policy mappings, loaded on expand | `GET /api/customers/{customerId}/accounts`            |
-| Supplier details, loaded on expand                 | `GET /api/suppliers/{id}`                             |
-| Outstanding cheque reference                       | `GET /api/bank-reports/outstanding-cheques?asOfDate=` |
-| Import existing batch-aging file                   | `POST /api/opening-balances/batch-aging/import`       |
+1. Trial balance: upload/template controls and preview columns for account code,
+   name, level, debit, credit, source and detail requirement. Control-account
+   metadata marks customer/supplier totals as تحتاج تفصيل.
+2. Customers/policies: import control and optional manual entry. Policies are
+   searched through GET /customers/accounts. The option label is accountNameAr
+   (accountNameEn fallback); accountID, customerID and nullable customerPolicyID
+   come from that exact record. No personal policy chart account is requested.
+3. Suppliers/batches: preview of supplier, supplier batch, value, paid, remaining,
+   opening credit and import status. Direct supplier entry requires backend
+   confirmation that no batches exist, and a backend-linked accountID.
+4. Review/posting: nine server-value cards, account differences, validation and
+   approval, journal link after posting. Unknown values show —, never zero.
 
-The aging import uses multipart fields `File` and `FinancialPeriodId`. It writes
-balances for the **financial period**, not lines in the selected draft. Its scope
-is explained and confirmed before submission. Imported amounts are never copied
-into the draft. Local direct-supplier entry is disabled after a successful import
-in the same editor session. Persistent cross-session deduplication belongs in
-backend validation.
+The manual modal supports general, customer/policy, supplier, bank and cash
+lines. General accounts must be eligible active final accounts; bank/cash mappings
+use existing backend identities. Money is nonnegative with two decimal places,
+and debit/credit exclude each other. Only selected lines enter the draft. The
+create serializer rejects duplicate identities and general/subledger overlap.
 
-The create payload uses the published `OpeningBatchRequest` and
-`OpeningBatchLineRequest` fields. The UI never creates a chart account or journal
-entry and never sums balances, calculates a difference, chooses a balancing
-account, or converts currencies.
+## Backend integration still required
 
-## Required backend work before the full requested workflow is available
+The user supplied create, read, validate and approve endpoints. These are wired.
+No session update, session posting, trial-balance upload/template, customer import,
+supplier import or reconciliation endpoint/schema has been published.
 
-1. **Update draft:** publish a batch-scoped update endpoint, allowed statuses,
-   concurrency token and request schema. Currently all saved batches are read-only;
-   validation and approval remain available when eligible. The UI does not simulate
-   updates by creating duplicate batches or modifying standalone opening balances.
-2. **Post batch:** publish a batch-scoped posting endpoint and journal response.
-   The existing `POST /opening-balances/post/{financialPeriodId}` posts a whole
-   period and is deliberately not used by a batch Post button.
-3. **Customer Excel import:** publish a nonmutating preview endpoint and an explicit
-   commit endpoint scoped to a batch/period. The file columns are `CustomerOldID`,
-   `CustomerName`, optional `PolicyID`, `OpeningDebit`, `OpeningCredit`, `Description`.
-   Preview must return valid/rejected counts, row numbers and reasons. Account
-   assignment and customer matching must happen on the server. The UI displays
-   the format and clearly marks upload/preview unavailable until these exist.
-4. **Batch-scoped lazy hierarchy and totals:** supply account/customer/policy and
-   supplier/batch endpoints with authoritative opening totals. Existing catalog
-   endpoints are used lazily only for new-draft mappings; they do not provide
-   period-scoped accounting totals. Saved lines come from the mandatory batch GET.
-   Optional `accountTotals`, `customerTotals`, `supplierTotals` are displayed only
-   when supplied. No client-side aggregate substitutes are used.
-5. **Cash and supplier mappings:** expose an explicit existing cash-account list
-   or cash metadata on final accounts; expose the linked account and explicit
-   `hasBatches`/`batchCount` information for direct supplier entry. The UI refuses
-   to infer account identities from names/codes or assume a missing batch list
-   means the supplier has no batches. Customer policy mappings similarly need
-   `accountID`, `customerID`, and nullable `customerPolicyID`.
+opening-imports.api.js is an independent transport boundary for nonmutating
+preview, explicit commit, template download and reconciliation operations. Its
+default transports are unavailable and reject explicitly. Upload/template controls
+remain visible and disabled with an explanation. No guessed URLs, local Excel
+parsing, successful fake previews or calculated reconciliation are used. Once
+backend contracts arrive, implement transports and bind upload/preview/commit
+controls to them. Saved-session manual edits also require an update endpoint;
+currently manual lines can be added only before the initial save.
 
-## Response data used by the UI
+The legacy POST /opening-balances/batch-aging/import writes to an entire financial
+period. This redesigned screen does not call it, copy its amounts into a session,
+or pretend its results are linked to the selected session. A session-scoped
+supplier-aging import is required for this workflow. Post remains disabled until
+a session-scoped posting endpoint is supplied; no period-wide posting substitute
+is used.
 
-OpenAPI declares these endpoints' responses as untyped `200` responses. Live
-financial data was not accessed. Adapters accept direct results or `data`
-envelopes. Lists accept arrays or `items`/`batches`/`accounts`/`rows` collections.
-Batch IDs accept `openingBalanceBatchID`, `batchID`, or `id` (and camel-Id variants).
+## Proposed view adapter (pending backend confirmation)
 
-Expected batch fields include `batchNumber`, `financialPeriodID`, `openingDate`,
-named `status` (`Draft`, `Validated`, `Approved`, `Posted`), `lines`, `totalDebit`,
-`totalCredit`, `difference`, audit names/dates, and optional `journalEntryID` /
-`journalEntryNumber`. Totals may also be nested in `totals`, with
-`totalOpeningDebit`/`totalOpeningCredit` aliases. Missing totals display as unknown,
-never zero. Numeric status enum values require a documented mapping before writes
-are enabled.
+GET /opening-balance-batches/:id continues to provide batchNumber, status,
+financialPeriodID, openingDate, lines, errors and journalEntryID. Optional preview
+arrays are trialBalanceLines, customerLines, supplierLines. Existing lines are
+classified for display when those arrays are absent. These are view-model names,
+not a claim about an undocumented backend response; map the published contract
+when it becomes available.
 
-Validation accepts `validationErrors` or `errors`, including problems with
-`section`, `rowNumber`, and `message`. `isValid: false` and `success: false` prevent
-approval, including HTTP-200 validation failures. Approval also requires the
-server status `Validated`, a known numeric zero difference, no validation errors,
-and no explicit `canApprove: false`. The batch is fetched again before an action.
-Posted batches have no write actions or editable inputs.
+Review reads reconciliation.trialBalanceDebit/trialBalanceCredit/difference,
+customerTrialBalance/customerDetails/customerDifference and
+supplierTrialBalance/supplierDetails/supplierDifference. Optional
+reconciliation.accountDifferences rows contain accountNameAr/accountCode,
+trialBalanceAmount, detailAmount, difference and isMatched. Explicit top-level
+trialBalanceTotalDebit/trialBalanceTotalCredit and existing server difference
+are accepted, but transaction totals are never substituted for trial-balance totals.
 
-Money input accepts nonnegative decimal values with at most two decimal places;
-a positive debit clears/disables credit and vice versa. Duplicate line identities
-and general/subledger overlap are rejected before creating the request. The
-backend remains responsible for accounting validation, authoritative status
-transitions, immutability, duplicate detection and atomic posting.
+Validate requires known totals, equal trial-balance debit/credit, zero overall,
+customer and supplier differences, no account mismatch/errors, and Draft or
+Validated status. Approve additionally requires server Validated status and no
+backend validation failure or explicit denial. Both actions fetch the latest
+session and check again before calling the endpoint. The server remains
+responsible for authoritative matching, deduplication and atomic transitions.
 
 ## Checks
 
-Run `node --test src/features/accounting/opening-balances/*.test.js` for payload,
-API, permission, validation and rendered-route checks. Run targeted ESLint and
-`npm run build` for integration validation.
+Node tests cover the real route rendering, staged previews, manual policy label
+and mapping, decimal/duplicate guards, empty-session request shape, existing
+period-session detection, unavailable imports, backend-only reconciliation and
+permission/status gates. Tests use isolated fixtures; the application supplies
+no mock import results. Run node --test --test-concurrency=1 with this folder's
+.test.js files, targeted ESLint, and npm run build.

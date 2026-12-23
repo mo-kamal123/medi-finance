@@ -5,6 +5,7 @@ import {
   batchId,
   batchStatus,
   canApproveBatch,
+  canValidateBatch,
   getOpeningBalanceAccess,
   sectionLabels,
   serverTotals,
@@ -22,7 +23,12 @@ export const StatusBadge = ({ batch }) => (
     className={`inline-flex items-center gap-1 rounded-lg px-3 py-1 text-xs font-bold ${tones[batchStatus(batch)] ?? tones.Draft}`}
   >
     {batchStatus(batch) === 'Posted' && <LockKeyhole size={12} />}
-    {batchStatus(batch) || 'غير محددة'}
+    {{
+      Draft: 'مسودة',
+      Validated: 'تم التحقق',
+      Approved: 'معتمد',
+      Posted: 'مرحل',
+    }[batchStatus(batch)] || 'غير محددة'}
   </span>
 );
 export const Amount = ({ value }) => (
@@ -80,7 +86,7 @@ export const ErrorPanel = ({ value, title = 'أخطاء المراجعة', messa
       <h2 className="font-bold">{title}</h2>
       {(message || value?.message) && <p>{message || value.message}</p>}
       {!errors.length && !message && !value?.message && (
-        <p>لم تجتز البيانات المراجعة. راجع تفاصيل الدفعة قبل الاعتماد.</p>
+        <p>لم تجتز البيانات المراجعة. راجع تفاصيل الجلسة قبل الاعتماد.</p>
       )}
       {errors.length > 0 && (
         <div className="overflow-x-auto">
@@ -99,7 +105,7 @@ export const ErrorPanel = ({ value, title = 'أخطاء المراجعة', messa
                     {sectionLabels[error.section] ??
                       error.sectionName ??
                       error.section ??
-                      'الدفعة'}
+                      'الجلسة'}
                   </td>
                   <td className="p-2">
                     {error.rowNumber ?? error.lineNumber ?? error.row ?? '—'}
@@ -138,12 +144,14 @@ export const BatchActions = ({
       {['Draft', 'Validated'].includes(status) && (
         <button
           type="button"
-          disabled={!access.canEdit || !id || busy || dirty}
+          disabled={
+            !access.canEdit || !id || busy || !canValidateBatch(batch, dirty)
+          }
           onClick={() => onAction('validate')}
           className="inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-white px-3 py-2 text-sm text-primary disabled:opacity-40"
         >
           <FileCheck2 size={15} />
-          Validate
+          التحقق
         </button>
       )}
       {status !== 'Posted' && (
@@ -158,17 +166,17 @@ export const BatchActions = ({
           className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-3 py-2 text-sm text-white disabled:opacity-40"
         >
           <CheckCircle2 size={15} />
-          Approve
+          اعتماد
         </button>
       )}
       {status !== 'Posted' && (
         <button
           type="button"
           disabled
-          title="ترحيل الدفعات غير متاح حاليًا"
+          title="ترحيل الجلسة ينتظر واجهة الخادم"
           className="rounded-lg bg-primary px-3 py-2 text-sm text-white opacity-40"
         >
-          Post
+          ترحيل
         </button>
       )}
       {journalId != null && (

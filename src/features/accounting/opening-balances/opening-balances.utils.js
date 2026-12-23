@@ -83,9 +83,10 @@ export const validationErrors = (value) => {
   return typeof errors === 'string' ? [{ message: errors }] : [];
 };
 export const canApproveBatch = (batch, dirty = false, validation) => {
-  const difference = serverTotals(batch).difference;
+  const difference = reconciliationTotals(batch).difference;
   return (
     !dirty &&
+    reconciliationReady(batch) &&
     batchStatus(batch) === 'Validated' &&
     batch?.canApprove !== false &&
     ['string', 'number'].includes(typeof difference) &&
@@ -157,7 +158,11 @@ export const isGeneralAccount = (account) => {
     account.isBankAccount !== true
   );
 };
-export const createBatchPayload = (form, draftLines) => {
+export const createBatchPayload = (
+  form,
+  draftLines,
+  { allowEmpty = false } = {}
+) => {
   const period = Number(form.financialPeriodID);
   if (!Number.isSafeInteger(period) || period <= 0)
     throw new Error('اختر الفترة المالية');
@@ -234,7 +239,8 @@ export const createBatchPayload = (form, draftLines) => {
       );
     return [result];
   });
-  if (!lines.length) throw new Error('أدخل رصيدًا افتتاحيًا واحدًا على الأقل');
+  if (!lines.length && !allowEmpty)
+    throw new Error('أدخل رصيدًا افتتاحيًا واحدًا على الأقل');
   if ([...generalAccounts].some((id) => specialAccounts.has(id)))
     throw new Error('لا تدخل رصيد الحساب الفرعي مرة أخرى في الحسابات العامة');
   return { financialPeriodID: period, openingDate: `${date}T00:00:00`, lines };
@@ -250,3 +256,55 @@ export const getOpeningBalanceAccess = (permissions) => {
     canPost: canView && resource?.Post === true,
   };
 };
+
+// These are server values, never aggregates derived from the displayed lines.
+export const reconciliationTotals = (batch) => {
+  const r = batch?.reconciliation ?? {};
+  return {
+    debit: r.trialBalanceDebit ?? batch?.trialBalanceTotalDebit,
+    credit: r.trialBalanceCredit ?? batch?.trialBalanceTotalCredit,
+    difference: r.difference ?? serverTotals(batch).difference,
+    customerBalance: r.customerTrialBalance,
+    customerDetails: r.customerDetails,
+    customerDifference: r.customerDifference,
+    supplierBalance: r.supplierTrialBalance,
+    supplierDetails: r.supplierDetails,
+    supplierDifference: r.supplierDifference,
+  };
+};
+const knownNumber = (value) =>
+  ['string', 'number'].includes(typeof value) &&
+  String(value).trim() !== '' &&
+  Number.isFinite(Number(value));
+export const reconciliationReady = (batch) => {
+  const totals = reconciliationTotals(batch);
+  const rows = batch?.reconciliation?.accountDifferences ?? [];
+  if (!Array.isArray(rows)) return false;
+  return (
+    Object.values(totals).every(knownNumber) &&
+    Number(totals.debit) === Number(totals.credit) &&
+    ['difference', 'customerDifference', 'supplierDifference'].every(
+      (key) => Number(totals[key]) === 0
+    ) &&
+    !rows.some(
+      (row) =>
+        !knownNumber(row.difference) ||
+        Number(row.difference) !== 0 ||
+        row.isMatched === false
+    ) &&
+    batch?.reconciliation?.isMatched !== false
+  );
+};
+export const canValidateBatch = (batch, dirty = false) =>
+  !dirty &&
+  ['Draft', 'Validated'].includes(batchStatus(batch)) &&
+  batch?.canValidate !== false &&
+  reconciliationReady(batch) &&
+  !validationErrors(batch).length;
+
+export const openingSteps = [
+  'ميزان المراجعة',
+  'العملاء والبوالص',
+  'الموردون والباتشات',
+  'المراجعة والترحيل',
+];

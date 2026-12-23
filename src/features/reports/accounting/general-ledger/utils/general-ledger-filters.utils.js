@@ -59,7 +59,7 @@ export const countActiveGeneralLedgerFilters = (
 
 // Keep the account information on each movement when responses group their
 // entries under account sections instead of returning the original flat list.
-export const getGeneralLedgerEntries = (response) => {
+export const getGeneralLedgerEntries = (response, context = {}) => {
   const collect = (value, account = {}) => {
     if (!value || typeof value !== 'object') return [];
     if (Array.isArray(value))
@@ -77,12 +77,34 @@ export const getGeneralLedgerEntries = (response) => {
         return collect(children, { ...account, ...metadata });
       }
     }
-    const row = { ...account, ...value };
+    if (
+      context.accountID != null &&
+      ![
+        'debitAmount',
+        'creditAmount',
+        'runningBalance',
+        'entryDate',
+        'journalEntryID',
+        'journalEntryDetailID',
+      ].some((key) => Object.hasOwn(value, key))
+    )
+      return [];
+    const row = {
+      ...account,
+      ...value,
+      accountID:
+        value.accountID ??
+        value.accountId ??
+        value.AccountID ??
+        account.accountID ??
+        account.accountId ??
+        account.AccountID,
+    };
     if (row.accountID == null && row.accountId == null && row.AccountID == null)
       return [];
     return [
       { ...row, accountID: row.accountID ?? row.accountId ?? row.AccountID },
     ];
   };
-  return collect(response);
+  return collect(response, context);
 };

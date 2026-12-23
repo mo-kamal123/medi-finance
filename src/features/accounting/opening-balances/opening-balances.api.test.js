@@ -42,6 +42,17 @@ test('batch API preserves the verified routes, payload, scope and validation fai
     await api.createOpeningBatch(payload);
     assert.equal(requests.at(-1).method, 'post');
     assert.deepEqual(JSON.parse(requests.at(-1).data), payload);
+    response = { data: { items: [{ batchID: 7 }] } };
+    let before = requests.length;
+    await assert.rejects(api.createOpeningSession(payload), /توجد جلسة/);
+    assert.equal(requests.length, before + 1);
+    assert.equal(requests.at(-1).method, 'get');
+    response = { data: [] };
+    before = requests.length;
+    await api.createOpeningSession(payload);
+    assert.equal(requests.length, before + 2);
+    assert.equal(requests.at(-2).params.financialPeriodId, 4);
+    assert.equal(requests.at(-1).method, 'post');
     response = {
       success: false,
       isValid: false,

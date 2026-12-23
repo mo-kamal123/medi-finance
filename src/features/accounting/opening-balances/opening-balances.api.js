@@ -66,3 +66,18 @@ export const importBatchAging = async (file, financialPeriodId) => {
   );
   return result(data);
 };
+
+// The backend must also enforce one session per company/period atomically.
+export const createOpeningSession = async (payload) => {
+  if (
+    !Number.isSafeInteger(Number(payload.financialPeriodID)) ||
+    Number(payload.financialPeriodID) <= 0
+  )
+    throw new Error('اختر الفترة المالية');
+  const sessions = await getOpeningBatches(payload.financialPeriodID);
+  if (sessions.length)
+    throw new Error(
+      'توجد جلسة لهذه الفترة بالفعل. افتح الجلسة الموجودة بدل إنشاء أرصدة مكررة.'
+    );
+  return createOpeningBatch(payload);
+};

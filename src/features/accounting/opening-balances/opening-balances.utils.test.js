@@ -131,7 +131,20 @@ test('duplicate accounts and subledger amounts cannot be entered twice', () => {
 });
 
 test('approval fails closed for nonzero or unknown differences, errors and posted batches', () => {
-  const batch = { status: 'Validated', difference: '0.00' };
+  const batch = {
+    status: 'Validated',
+    difference: '0.00',
+    reconciliation: {
+      trialBalanceDebit: 100,
+      trialBalanceCredit: 100,
+      customerTrialBalance: 20,
+      customerDetails: 20,
+      customerDifference: 0,
+      supplierTrialBalance: 30,
+      supplierDetails: 30,
+      supplierDifference: 0,
+    },
+  };
   assert.equal(canApproveBatch(batch), true);
   for (const status of ['Draft', 'Approved', 'Posted', 'Unknown', 1, null])
     assert.equal(canApproveBatch({ ...batch, status }), false);

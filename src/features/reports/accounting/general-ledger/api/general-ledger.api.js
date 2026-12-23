@@ -1,6 +1,6 @@
 import { axiosInstance } from '../../../../../app/api/axiosInstance';
 
-export const getGeneralLedger = async (filters) => {
+export const getGeneralLedger = async (filters, signal) => {
   const cleanedParams = Object.fromEntries(
     Object.entries(filters || {}).filter(
       ([, value]) => value !== '' && value !== null && value !== undefined
@@ -9,6 +9,7 @@ export const getGeneralLedger = async (filters) => {
 
   const { data } = await axiosInstance.get('/general-ledger/report', {
     params: cleanedParams,
+    signal,
   });
 
   if (data?.success === false)

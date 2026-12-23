@@ -21,6 +21,7 @@ import {
   batchId,
   batchStatus,
   canApproveBatch,
+  canValidateBatch,
   getOpeningBalanceAccess,
   serverTotals,
 } from './opening-balances.utils';
@@ -48,9 +49,14 @@ const OpeningBatchesPage = () => {
     mutationFn: async ({ batch, operation }) => {
       if (operation === 'validate' ? !access.canEdit : !access.canPost)
         throw new Error('ليس لديك صلاحية لتنفيذ هذه العملية');
-      const current = await getOpeningBatch(batchId(batch));
+      const response = await getOpeningBatch(batchId(batch));
+      const current = response?.batch ?? response;
       if (batchStatus(current) === 'Posted')
         throw new Error('لا يمكن تغيير دفعة مرحّلة');
+      if (operation === 'validate' && !canValidateBatch(current))
+        throw new Error(
+          'التحقق يتطلب مطابقة الميزان وتفاصيل العملاء والموردين من الخادم'
+        );
       if (
         operation === 'approve' &&
         !canApproveBatch(
@@ -77,7 +83,7 @@ const OpeningBatchesPage = () => {
   });
   const columns = [
     {
-      header: 'رقم الدفعة',
+      header: 'رقم الجلسة',
       key: 'batchNumber',
       type: 'custom',
       render: (row) => (
@@ -194,13 +200,13 @@ const OpeningBatchesPage = () => {
   return (
     <div className="space-y-6 p-6" dir="rtl">
       <Breadcrumb
-        items={[{ label: 'المحاسبة' }, { label: 'دفعات الأرصدة الافتتاحية' }]}
+        items={[{ label: 'المحاسبة' }, { label: 'إعداد الأرصدة الافتتاحية' }]}
       />
       <header className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-gray-200 bg-white p-6">
         <div>
-          <h1 className="text-2xl font-bold">دفعات الأرصدة الافتتاحية</h1>
+          <h1 className="text-2xl font-bold">إعداد الأرصدة الافتتاحية</h1>
           <p className="mt-1 text-sm text-gray-500">
-            إدخال أرصدة بداية الفترة ومراجعتها واعتمادها
+            جلسات استيراد أرصدة بداية الفترة ومراجعتها واعتمادها
           </p>
         </div>
         {access.canCreate && (
@@ -209,7 +215,7 @@ const OpeningBatchesPage = () => {
             className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-white"
           >
             <Plus size={18} />
-            دفعة جديدة
+            جلسة جديدة
           </Link>
         )}
       </header>
@@ -257,12 +263,12 @@ const OpeningBatchesPage = () => {
         <Table
           columns={columns}
           data={list.data ?? []}
-          emptyMessage="لا توجد دفعات لهذه الفترة المالية"
+          emptyMessage="لا توجد جلسات لهذه الفترة المالية"
         />
       </QueryState>
       <p className="text-sm text-gray-500">
-        الدفعات المرحّلة للعرض فقط. ترحيل الدفعات وتحديث المسودات المحفوظة غير
-        متاحين حاليًا.
+        الجلسات المرحّلة للعرض فقط. استيراد الملفات وترحيل الجلسات وتحديث السطور
+        المحفوظة غير متاحين حاليًا.
       </p>
     </div>
   );
