@@ -1,40 +1,27 @@
-# Ledger and account-statement entry display
+# General ledger table
 
-GeneralLedgerTable is shared by the general ledger and customer/supplier account
-statements. Cards start closed. A toolbar immediately above the results provides
-عرض كل القيود and, while any account is open, طي الكل. Each card also has
-عرض كل قيود الحساب / طي قيود الحساب and a persistent entry count.
+The general ledger and customer/supplier statements share a single flat table.
+Every movement displays its account code/name, date, debit, credit, running balance,
+description, cost center, party, reference, financial period, currency, source and
+linked journal number directly as columns. No account cards, expand controls,
+hidden details or column picker are required. The table scrolls horizontally.
 
-Opening a complete, unpaginated result uses the already loaded rows. For paginated
-responses, expansion loads account-scoped pages from /general-ledger/report with
-the original applied filters plus accountId, pageNumber and pageSize (100).
-Pagination recognizes hasNextPage, totalPages and totalCount, including data and
-pagination envelopes and account-level collections. Partial global pages are not
-mistaken for complete account histories: account requests start at page one.
+Transactions stay grouped by account, with a subtotal row per account and a final
+debit/credit total. Running balances remain account-specific and are never summed
+across accounts. Totals are calculated from loaded movement rows, excluding the
+subtotal rows, and are labeled as partial until loading completes. Balance mode
+uses one table with all available business fields as columns.
 
-At most two account page requests run at once; accounts share a fair queue.
-Loaded pages remain in the table session on individual/global collapse. Collapse
-stops queuing later pages; in-flight results may finish into the cache. Reopening
-resumes the next page, or uses completed entries without another request. Filter
-changes remount the table and cancel old requests; late canceled responses are
-ignored. Individual failures preserve loaded rows and provide a retry button.
-Repeated pages or wrong-account rows produce an error rather than an endless loop
-or silently reporting completeness. Stable detail IDs deduplicate overlapping
-pages without conflating multiple lines of the same journal entry.
+Account pages load automatically using the existing bounded two-request loader.
+Original filters are preserved together with accountId, pageNumber and pageSize.
+Existing rows remain visible during loading and failures; errors identify the
+account and provide retry. Filter changes remount the table and cancel stale work.
+The main ledger passes its response metadata and applied filters to the loader.
 
-Loading/progress is visible globally and inside each open account. Collapsed
-accounts do not mount their entry tables. Existing header totals/balances and
-table footer values continue using the original report result; expanding entries
-does not recalculate report figures or update applied filters. Counts use explicit
-account totals when supplied; otherwise the loaded count is marked until complete.
+The loader relies on server pagination metadata to detect incomplete results.
+Plain arrays without pagination metadata are treated as complete responses.
+No live financial records are fetched by the tests.
 
-Server Swagger returned HTTP 500 during this change. Paging uses the existing
-report path/account filter and conventional pageNumber/pageSize parameters. The
-application relies on server paging metadata; a plain array is treated as a full
-unpaginated result. If the server silently truncates an array without pagination
-metadata, it must publish that metadata to make completeness discoverable.
-No live financial records were fetched for testing.
-
-Node tests cover bounded/fair scheduling, multiple pages, single-account loading,
-collapse/resume without refetch, retries, repeated pages, cancellation, duplicate
-identities, default collapsed rendering, unchanged source rows and API filters.
+Tests cover flat rendering, all detail columns, account subtotals, balance mode,
+journal links, API filters, bounded scheduling, multiple pages, caching, retries,
+cancellation and duplicate entry identities.

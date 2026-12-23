@@ -4,7 +4,6 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { BookOpen, Download } from 'lucide-react';
 import SearchableSelect from '../../../../../shared/ui/searchable-select';
-import ReportResults from '../../../general-accounts/report-results';
 import {
   generalAccountReports,
   getInitialReportFilters,
@@ -75,7 +74,7 @@ const GeneralLedgerReport = ({ searchParams }) => {
               دفتر الأستاذ العام
             </h1>
             <p className="mt-1 text-sm text-gray-600">
-              عرض الحركات المحاسبية مجمعة حسب الحساب مع الرصيد
+              جميع الحركات وتفاصيل الحسابات والأرصدة في جدول واحد
             </p>
           </PageHeading>
         </div>
@@ -139,12 +138,12 @@ const GeneralLedgerReport = ({ searchParams }) => {
                 إعادة المحاولة
               </button>
             </div>
-          ) : filters.viewMode === 'Balances' && !isLoading ? (
-            <ReportResults value={data} />
           ) : (
             <GeneralLedgerTable
               key={JSON.stringify(queryParams)}
               data={entries}
+              response={data}
+              queryParams={queryParams}
               loading={isLoading}
             />
           )

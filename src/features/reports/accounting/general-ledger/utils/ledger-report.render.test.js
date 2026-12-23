@@ -4,7 +4,7 @@ import { createServer } from 'vite';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
-test('ledger cards default to closed with global and account controls and do not render hidden entry tables', async () => {
+test('ledger shows all accounts and details in one table without expanding cards or rows', async () => {
   const prior = globalThis.localStorage;
   globalThis.localStorage = { getItem: () => null };
   const server = await createServer({
@@ -39,10 +39,17 @@ test('ledger cards default to closed with global and account controls and do not
       {
         accountID: 1,
         accountNameAr: 'حساب أول',
+        accountCode: '1101',
         debitAmount: 70,
         creditAmount: 20,
         runningBalance: 50,
-        descriptionAr: 'Hidden entry description',
+        descriptionAr: 'Visible entry description',
+        costCenterNameAr: 'مركز رئيسي',
+        financialPeriodNameAr: 'الفترة الحالية',
+        referenceNumber: 'REF-11',
+        sourceType: 'Manual',
+        journalEntryID: 91,
+        journalEntryNumber: 'JE-91',
       },
       {
         accountID: 2,
@@ -64,15 +71,48 @@ test('ledger cards default to closed with global and account controls and do not
         })
       )
     );
-    assert.match(html, /عرض كل القيود/);
-    assert.match(html, /عرض كل قيود الحساب/);
-    assert.match(html, /عدد القيود:/);
+    assert.equal((html.match(/<table\b/g) || []).length, 1);
+    assert.match(html, /كود الحساب/);
+    assert.match(html, /اسم الحساب/);
+    assert.match(html, /مركز التكلفة/);
+    assert.match(html, /الفترة المالية/);
+    assert.match(html, /نوع المصدر/);
+    assert.match(html, /Visible entry description/);
+    assert.match(html, /مركز رئيسي/);
+    assert.match(html, /الفترة الحالية/);
+    assert.match(html, /REF-11/);
+    assert.match(html, /JE-91/);
+    assert.match(html, /href="\/entries\/91"/);
+    assert.equal((html.match(/إجمالي الحساب/g) || []).length, 2);
     assert.match(html, /حساب أول/);
     assert.match(html, /حساب ثان/);
     assert.doesNotMatch(
       html,
-      /aria-expanded="true"|طي الكل|Hidden entry description|<table/
+      /aria-expanded|طي الكل|عرض كل قيود الحساب|<details|عرض التفاصيل|الأعمدة/
     );
+    const balances = renderToStaticMarkup(
+      createElement(
+        MemoryRouter,
+        null,
+        createElement(Table, {
+          data: [
+            {
+              accountID: 1,
+              accountCode: '1101',
+              accountNameAr: 'حساب أول',
+              openingBalance: 12,
+              closingBalance: 62,
+            },
+          ],
+          queryParams: { viewMode: 'Balances' },
+        })
+      )
+    );
+    assert.equal((balances.match(/<table\b/g) || []).length, 1);
+    assert.match(balances, /الرصيد الافتتاحي/);
+    assert.match(balances, /الرصيد الختامي/);
+    assert.match(balances, /1101/);
+    assert.doesNotMatch(balances, /<details|عرض التفاصيل/);
     assert.equal(requests.length, 0);
     const params = {
       fromDate: '2027-01-01',
