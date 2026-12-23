@@ -34,10 +34,11 @@ export const useCheque = (id) => {
   });
 };
 
-export const useChequeStatuses = (type) => {
+export const useChequeStatuses = (type, enabled = true) => {
   return useQuery({
     queryKey: chequesKeys.statuses(type),
     queryFn: () => getChequeStatuses(type),
+    enabled,
   });
 };
 

@@ -12,9 +12,10 @@ import {
 } from 'lucide-react';
 import PageLoader from '../../../../shared/ui/page-loader';
 import Dropdown from '../../../../shared/ui/dropdown';
+import NormalSelect from '../../../../shared/ui/NormalSelect';
 import {
-  getNextChequeStatus,
   getChequeStatusAction,
+  getChequeStatusClass,
 } from '../utils/cheque-status';
 import Breadcrumb from '../../../../shared/ui/breadcrumb';
 import ChequeForm from '../components/cheque-form';
@@ -32,23 +33,6 @@ const TABS = [
   { key: 'info', label: 'بيانات الشيك', icon: FileText },
   { key: 'settings', label: 'الخصائص والملاحظات', icon: Settings },
 ];
-
-const statusClass = (statusName) => {
-  const normalized = String(statusName || '')
-    .trim()
-    .replace(/[أإآ]/g, 'ا')
-    .replace(/\s+/g, ' ');
-  const colors = {
-    'تم الاستلام': 'bg-sky-100 text-sky-800',
-    'تحت التحصيل': 'bg-amber-100 text-amber-800',
-    'تم التحصيل': 'bg-emerald-100 text-emerald-800',
-    'تم الاصدار': 'bg-violet-100 text-violet-800',
-    'تم الصرف': 'bg-blue-100 text-blue-800',
-    مرفوض: 'bg-red-100 text-red-800',
-    مرتد: 'bg-orange-100 text-orange-800',
-  };
-  return colors[normalized] || 'bg-gray-100 text-gray-800';
-};
 
 const relatedEntries = (cheque) => {
   const defs = [
@@ -149,9 +133,15 @@ const EntriesModal = ({ open, onClose, entries }) => {
 const ChequeDetails = () => {
   const { id } = useParams();
   const { data, isLoading, refetch } = useCheque(id);
-  const rawType = String(data?.transactionType ?? '');
+  const rawType = String(
+    data?.transactionType ?? data?.type ?? data?.chequeType ?? ''
+  );
   const chequeType = rawType === 'PAYMENT' || rawType === '1' ? 1 : 0;
-  const { data: statuses = [] } = useChequeStatuses(chequeType);
+  const {
+    data: statuses = [],
+    isLoading: isStatusesLoading,
+    isError: isStatusesError,
+  } = useChequeStatuses(chequeType, Boolean(data));
   const { mutate: updateCheque, isPending } = useUpdateCheque();
   const { mutate: updateStatus, isPending: isStatusUpdating } =
     useUpdateChequeStatus();
@@ -159,6 +149,7 @@ const ChequeDetails = () => {
   const [entriesOpen, setEntriesOpen] = useState(false);
   const [attachmentOpen, setAttachmentOpen] = useState(false);
   const [returnOpen, setReturnOpen] = useState(false);
+  const [returnStatus, setReturnStatus] = useState(null);
   const [returnReason, setReturnReason] = useState('');
   const [voidOpen, setVoidOpen] = useState(false);
   const voidMutation = useVoidCheque();
@@ -166,10 +157,15 @@ const ChequeDetails = () => {
 
   const statusOptions = useMemo(
     () =>
-      (Array.isArray(statuses) ? statuses : []).map((s) => ({
-        value: String(s.id ?? s.Id ?? s.statusID ?? s.statusId),
-        label: s.NameAr || s.nameAr || s.Name || s.name || '',
-      })),
+      (Array.isArray(statuses) ? statuses : [])
+        .map((s) => ({
+          value: String(s.id ?? s.Id ?? s.statusID ?? s.statusId),
+          label: s.NameAr || s.nameAr || s.Name || s.name || '',
+        }))
+        .filter(
+          (option) =>
+            Number.isInteger(Number(option.value)) && Number(option.value) > 0
+        ),
     [statuses]
   );
 
@@ -182,39 +178,53 @@ const ChequeDetails = () => {
     data?.statusNameAr ||
     data?.status ||
     'حالة غير معروفة';
-  const nextStatus = getNextChequeStatus(statusOptions, data, chequeType);
+  const currentStatusValue =
+    statusOptions.find(
+      (option) =>
+        option.value ===
+          String(data?.statusID ?? data?.statusId ?? data?.status) ||
+        option.label === currentStatusLabel
+    )?.value || '';
   const isVoided = isChequeVoided({
     ...data,
     statusNameAr: currentStatusLabel,
   });
   const requiresReason =
-    nextStatus &&
-    ['إرجاع', 'رفض'].includes(getChequeStatusAction(nextStatus.label));
+    returnStatus &&
+    ['إرجاع', 'رفض'].includes(getChequeStatusAction(returnStatus.label));
   const isRejectAction =
-    nextStatus && getChequeStatusAction(nextStatus.label) === 'رفض';
+    returnStatus && getChequeStatusAction(returnStatus.label) === 'رفض';
 
   const entries = useMemo(() => (data ? relatedEntries(data) : []), [data]);
 
   const handleStatusChange = useCallback(
     (statusID, reason) => {
+      const targetStatus = statusOptions.find(
+        (option) => option.value === String(statusID)
+      );
       if (
-        !statusID ||
+        !targetStatus ||
+        targetStatus.value === currentStatusValue ||
         isStatusUpdating ||
         isPending ||
         voidMutation.isPending ||
         isVoided
       )
         return;
-      if (requiresReason && !reason?.trim()) return;
+      const needsReason = ['إرجاع', 'رفض'].includes(
+        getChequeStatusAction(targetStatus.label)
+      );
+      if (needsReason && !reason?.trim()) return;
       updateStatus(
         {
           id: Number(id),
           statusID: Number(statusID),
-          ...(requiresReason ? { returnReason: reason.trim() } : {}),
+          ...(needsReason ? { returnReason: reason.trim() } : {}),
         },
         {
           onSuccess: () => {
             setReturnOpen(false);
+            setReturnStatus(null);
             setReturnReason('');
             refetch();
           },
@@ -229,7 +239,8 @@ const ChequeDetails = () => {
       isPending,
       voidMutation.isPending,
       isVoided,
-      requiresReason,
+      statusOptions,
+      currentStatusValue,
     ]
   );
 
@@ -263,72 +274,127 @@ const ChequeDetails = () => {
       />
 
       {/* Header */}
-      <div className="overflow-hidden rounded-2xl">
-        <div className="bg-linear-to-r from-primary to-primary/80 px-6 py-6">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-white/20 text-white">
-                <CreditCard size={26} />
+      <div className="overflow-hidden rounded-2xl bg-linear-to-r from-primary to-primary/80">
+        <div className="px-4 py-3 sm:px-5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/20 text-white">
+                <CreditCard size={20} />
               </div>
-              <div className="text-white">
-                <div className="flex flex-wrap items-center gap-3">
-                  <h1 className="text-2xl font-bold">{title}</h1>
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={
-                        'inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-bold ' +
-                        statusClass(currentStatusLabel)
-                      }
-                    >
-                      {currentStatusLabel}
-                    </span>
+              <div className="min-w-0">
+                <h1 className="break-words text-xl font-bold text-white">
+                  {title}
+                </h1>
+                {(partyName || subtitleParts.length > 0) && (
+                  <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-white/80">
+                    {[partyName, ...subtitleParts]
+                      .filter(Boolean)
+                      .map((part, index) => (
+                        <span
+                          key={index}
+                          className="inline-flex min-w-0 items-center gap-2"
+                        >
+                          {index > 0 && (
+                            <span aria-hidden="true" className="text-white/40">
+                              •
+                            </span>
+                          )}
+                          <span className="break-words">{part}</span>
+                        </span>
+                      ))}
                   </div>
-                </div>
-                <p className="mt-1 text-white/80 flex flex-wrap items-center gap-x-2">
-                  {partyName ? (
-                    <span className="font-medium">{partyName}</span>
-                  ) : null}
-                  {subtitleParts.map((part) => (
-                    <span key={part} className="flex items-center gap-1">
-                      <span className="text-white/40">•</span>
-                      {part}
-                    </span>
-                  ))}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex max-w-full items-center gap-3 overflow-x-auto whitespace-nowrap py-1">
-              <div className="flex shrink-0 items-center gap-3">
-                {nextStatus && !isVoided && (
-                  <button
-                    type="button"
-                    ref={returnButtonRef}
-                    onClick={() =>
-                      requiresReason
-                        ? setReturnOpen((open) => !open)
-                        : handleStatusChange(nextStatus.value)
-                    }
-                    aria-expanded={requiresReason ? returnOpen : undefined}
-                    disabled={
-                      isStatusUpdating || isPending || voidMutation.isPending
-                    }
-                    aria-label={'تغيير الحالة إلى ' + nextStatus.label}
-                    className={
-                      'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition-colors hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-60 ' +
-                      statusClass(nextStatus.label)
-                    }
-                  >
-                    {isStatusUpdating
-                      ? 'جاري تغيير الحالة...'
-                      : getChequeStatusAction(nextStatus.label)}
-                    {isStatusUpdating && (
-                      <RefreshCw size={16} className="animate-spin" />
-                    )}
-                  </button>
                 )}
               </div>
-              {!isVoided && (
+            </div>
+            <span
+              className={
+                'inline-flex max-w-[45%] shrink-0 items-center rounded-full px-2.5 py-1 text-center text-xs font-semibold ' +
+                getChequeStatusClass(currentStatusLabel)
+              }
+            >
+              {currentStatusLabel}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 border-t border-white/20 px-4 py-2.5 sm:px-5">
+          {!isVoided && (
+            <div
+              className="flex w-full items-center gap-2 sm:w-auto"
+              ref={returnButtonRef}
+            >
+              <span className="shrink-0 text-xs font-medium text-white">
+                حالة الشيك
+              </span>
+              <NormalSelect
+                containerClass="min-w-0 flex-1 sm:w-48 sm:flex-none"
+                inputClass="min-h-10 py-1.5"
+                aria-label="حالة الشيك"
+                value={currentStatusValue}
+                options={statusOptions}
+                placeholder={
+                  isStatusesLoading
+                    ? 'جاري تحميل الحالات...'
+                    : currentStatusLabel
+                }
+                onChange={(event) => {
+                  const selected = statusOptions.find(
+                    (option) => option.value === event.target.value
+                  );
+                  if (!selected || selected.value === currentStatusValue)
+                    return;
+                  setReturnReason('');
+                  if (
+                    ['إرجاع', 'رفض'].includes(
+                      getChequeStatusAction(selected.label)
+                    )
+                  ) {
+                    setReturnStatus(selected);
+                    setReturnOpen(true);
+                  } else {
+                    setReturnOpen(false);
+                    setReturnStatus(null);
+                    handleStatusChange(selected.value);
+                  }
+                }}
+                disabled={
+                  isStatusesLoading ||
+                  isStatusesError ||
+                  !statusOptions.length ||
+                  isStatusUpdating ||
+                  isPending ||
+                  voidMutation.isPending
+                }
+                error={isStatusesError ? 'تعذر تحميل حالات الشيك' : undefined}
+              />
+            </div>
+          )}
+          <div className="flex flex-wrap items-center gap-2 sm:ms-auto">
+            <button
+              type="button"
+              onClick={() => setAttachmentOpen(true)}
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              <Paperclip size={16} />
+              المرفقات
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-md bg-white/15 px-1 text-xs tabular-nums">
+                {data.attachment ? 1 : 0}
+              </span>
+            </button>
+            {/* Entries button */}
+            <button
+              type="button"
+              onClick={() => setEntriesOpen(true)}
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              <ListChecks size={16} />
+              القيود
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-md bg-white/15 px-1 text-xs tabular-nums">
+                {entries.length}
+              </span>
+            </button>
+            {!isVoided && (
+              <div className="sm:ms-1 sm:border-s sm:border-white/20 sm:ps-3">
                 <button
                   type="button"
                   disabled={
@@ -339,37 +405,13 @@ const ChequeDetails = () => {
                     voidMutation.reset();
                     setVoidOpen(true);
                   }}
-                  className="shrink-0 rounded-xl border border-red-200 bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-700 disabled:opacity-50"
+                  className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-600 px-3 py-1.5 text-sm font-bold text-white transition-colors hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-50"
                 >
+                  <X size={16} />
                   إلغاء الشيك
                 </button>
-              )}
-              <div className="flex shrink-0 items-center gap-2 border-s border-white/20 ps-3">
-                <button
-                  type="button"
-                  onClick={() => setAttachmentOpen(true)}
-                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                >
-                  <Paperclip size={16} />
-                  المرفقات
-                  <span className="flex h-5 min-w-5 items-center justify-center rounded-md bg-white/15 px-1 text-xs tabular-nums">
-                    {data.attachment ? 1 : 0}
-                  </span>
-                </button>
-                {/* Entries button */}
-                <button
-                  type="button"
-                  onClick={() => setEntriesOpen(true)}
-                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                >
-                  <ListChecks size={16} />
-                  القيود
-                  <span className="flex h-5 min-w-5 items-center justify-center rounded-md bg-white/15 px-1 text-xs tabular-nums">
-                    {entries.length}
-                  </span>
-                </button>
               </div>
-            </div>
+            )}
           </div>
         </div>
       </div>
@@ -386,7 +428,7 @@ const ChequeDetails = () => {
           className="space-y-4 p-3"
           onSubmit={(event) => {
             event.preventDefault();
-            handleStatusChange(nextStatus?.value, returnReason);
+            handleStatusChange(returnStatus?.value, returnReason);
           }}
         >
           <div>
