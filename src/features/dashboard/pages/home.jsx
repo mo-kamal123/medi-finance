@@ -6,14 +6,27 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   Wallet,
+  LayoutGrid,
 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { useOutletContext } from 'react-router-dom';
 import WelcomeSection from '../components/welcome-section';
 import StatisticsCard from '../components/statistics-card';
 import QuickActionsSection from '../components/quick-actions-section';
 import RecentActivitySection from '../components/recent-activity-section';
-import { useOutletContext } from 'react-router-dom';
+import { getHomeDashboard } from '../dashboard.api';
+import { formatChange, formatNumber } from '../dashboard-format';
 import { canViewRoute, filterNavigation } from '../../auth/route-permissions';
 import { links } from '../../../shared/utils/sidebar-data';
+import { getErrorMessage } from '../../../shared/lib/toast';
+import PageLoader from '../../../shared/ui/page-loader';
+
+const actionIcons = {
+  '/accounts-tree': FolderTree,
+  '/entries': FileText,
+  '/trial-balance': BarChart3,
+  '/customers-invoices': Calculator,
+};
 
 const getModuleShortcuts = (items) =>
   items.flatMap(({ name, link, icon, sub }) =>
@@ -26,9 +39,15 @@ const getModuleShortcuts = (items) =>
 
 const Home = () => {
   const permissions = useOutletContext();
-  if (permissions?.Dashboard?.View !== true) {
-    const modules = getModuleShortcuts(filterNavigation(links, permissions));
+  const canViewDashboard = permissions?.Dashboard?.View === true;
+  const dashboard = useQuery({
+    queryKey: ['dashboard', 'home'],
+    queryFn: ({ signal }) => getHomeDashboard(signal),
+    enabled: canViewDashboard,
+  });
 
+  if (!canViewDashboard) {
+    const modules = getModuleShortcuts(filterNavigation(links, permissions));
     return (
       <div className="space-y-6">
         <WelcomeSection isDashboard={false} />
@@ -48,113 +67,110 @@ const Home = () => {
       </div>
     );
   }
-  // Sample data - replace with real data from your API
+
+  if (dashboard.isPending) {
+    return (
+      <div role="status" aria-busy="true">
+        <PageLoader label="جاري تحميل لوحة التحكم..." />
+      </div>
+    );
+  }
+
+  if (dashboard.isError) {
+    return (
+      <div role="alert" className="rounded-xl bg-red-50 p-6 text-red-700">
+        {getErrorMessage(dashboard.error, 'تعذر تحميل لوحة التحكم.')}
+        <button
+          type="button"
+          onClick={() => void dashboard.refetch()}
+          className="mx-3 underline"
+        >
+          إعادة المحاولة
+        </button>
+      </div>
+    );
+  }
+
+  const data = dashboard.data;
   const stats = [
     {
       title: 'إجمالي الإيرادات',
-      value: '125,430',
-      currency: 'ج.م',
-      change: '+12.5%',
-      trend: 'up',
+      metric: data.totalRevenue,
       icon: ArrowDownLeft,
       tone: 'bg-teal-50 text-teal-700',
     },
     {
       title: 'إجمالي المصروفات',
-      value: '89,200',
-      currency: 'ج.م',
-      change: '-5.2%',
-      trend: 'down',
+      metric: data.totalExpenses,
+      lowerIsBetter: true,
       icon: ArrowUpRight,
       tone: 'bg-red-50 text-red-700',
     },
     {
       title: 'صافي الربح',
-      value: '36,230',
-      currency: 'ج.م',
-      change: '+18.3%',
-      trend: 'up',
+      metric: data.netProfit,
       icon: Wallet,
       tone: 'bg-emerald-50 text-emerald-700',
     },
-    {
-      title: 'عدد الحسابات',
-      value: '1,247',
-      change: '+24',
-      trend: 'up',
-      icon: FolderTree,
-      tone: 'bg-sky-50 text-sky-700',
-    },
-  ];
+  ].map(({ metric, lowerIsBetter = false, ...stat }) => {
+    const change = metric?.changePercentage;
+    return {
+      ...stat,
+      value: formatNumber(metric?.value),
+      previousValue: formatNumber(metric?.previousValue),
+      currency: 'ج.م',
+      change: formatChange(change),
+      trend: change > 0 ? 'up' : change < 0 ? 'down' : 'neutral',
+      positive: lowerIsBetter ? change < 0 : change > 0,
+    };
+  });
+  stats.push({
+    title: 'عدد الحسابات',
+    value: formatNumber(data.accounts?.total),
+    change: formatChange(data.accounts?.createdInPeriod, false),
+    changeLabel: 'حسابات أُنشئت خلال الفترة',
+    trend: data.accounts?.createdInPeriod > 0 ? 'up' : 'neutral',
+    positive: true,
+    icon: FolderTree,
+    tone: 'bg-sky-50 text-sky-700',
+  });
 
-  const quickActions = [
-    {
-      title: 'شجرة الحسابات',
-      description: 'إدارة الحسابات والتصنيفات',
-      icon: FolderTree,
-      link: '/accounts-tree',
-    },
-    {
-      title: 'القيود اليومية',
-      description: 'عرض القيود المحاسبية',
-      icon: FileText,
-      link: '/entries',
-    },
-    {
-      title: 'ميزان المراجعة',
-      description: 'عرض تقرير ميزان المراجعة',
-      icon: BarChart3,
-      link: '/trial-balance',
-    },
-    {
-      title: 'فواتير العملاء',
-      description: 'عرض فواتير العملاء',
-      icon: Calculator,
-      link: '/customers-invoices',
-    },
-  ].filter(({ link }) => canViewRoute(permissions, link));
-
-  const recentActivity = [
-    {
-      id: 1,
-      type: 'قيد',
-      description: 'قيد يومي جديد - رقم 001',
-      time: 'منذ ساعتين',
-    },
-    {
-      id: 2,
-      type: 'حساب',
-      description: 'تم إنشاء حساب جديد',
-      time: 'منذ 4 ساعات',
-    },
-    {
-      id: 3,
-      type: 'تقرير',
-      description: 'تقرير مالي تم إنشاؤه',
-      time: 'منذ يوم',
-    },
-  ];
+  const quickActions = (data.quickActions ?? [])
+    .filter(
+      ({ url }) =>
+        typeof url === 'string' &&
+        /^\/(?!\/)/.test(url) &&
+        canViewRoute(permissions, url)
+    )
+    .map(({ name, description, url }) => ({
+      title: name,
+      description,
+      link: url,
+      icon: actionIcons[url] ?? LayoutGrid,
+    }));
+  const canViewActivities = data.canViewActivities === true;
 
   return (
     <div className="space-y-6">
-      {/* Welcome Section */}
-      <WelcomeSection />
-
+      <WelcomeSection dashboard={data} />
       <dl className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((stat) => (
           <StatisticsCard key={stat.title} stat={stat} />
         ))}
       </dl>
-
       <div
         className={
-          quickActions.length ? 'grid gap-6 lg:grid-cols-3' : undefined
+          quickActions.length && canViewActivities
+            ? 'grid gap-6 lg:grid-cols-3'
+            : 'space-y-6'
         }
       >
         {quickActions.length > 0 && (
           <QuickActionsSection quickActions={quickActions} />
         )}
-        <RecentActivitySection recentActivity={recentActivity} />
+        {canViewActivities && (
+          <RecentActivitySection recentActivity={data.recentActivities ?? []} />
+        )}
       </div>
     </div>
   );

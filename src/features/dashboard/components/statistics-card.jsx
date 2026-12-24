@@ -1,8 +1,13 @@
-import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react';
 
 const StatisticsCard = ({ stat }) => {
   const MetricIcon = stat.icon;
-  const TrendIcon = stat.trend === 'up' ? ArrowUpRight : ArrowDownRight;
+  const TrendIcon =
+    stat.trend === 'up'
+      ? ArrowUpRight
+      : stat.trend === 'down'
+        ? ArrowDownRight
+        : Minus;
   return (
     <div className="flex min-w-0 flex-col rounded-2xl border border-gray-200 bg-white p-5">
       <dt className="flex items-center gap-2 text-sm font-semibold text-gray-700">
@@ -14,7 +19,8 @@ const StatisticsCard = ({ stat }) => {
         <span className="min-w-0 flex-1">{stat.title}</span>
         <span
           dir="ltr"
-          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold tabular-nums ${stat.trend === 'up' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}
+          title={stat.changeLabel || 'التغير مقارنة بالفترة السابقة'}
+          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold tabular-nums ${stat.trend === 'neutral' ? 'bg-gray-100 text-gray-600' : stat.positive ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}
         >
           <TrendIcon size={14} aria-hidden="true" />
           {stat.change}
@@ -30,6 +36,14 @@ const StatisticsCard = ({ stat }) => {
           </span>
         )}
       </dd>
+      {stat.previousValue !== undefined && (
+        <dd className="mt-3 text-xs text-gray-500">
+          الفترة السابقة: <bdi>{stat.previousValue}</bdi> {stat.currency}
+        </dd>
+      )}
+      {stat.changeLabel && (
+        <dd className="mt-3 text-xs text-gray-500">{stat.changeLabel}</dd>
+      )}
     </div>
   );
 };
