@@ -49,9 +49,17 @@ const AuthLayout = () => {
             aria-label="مظهر الواجهة"
           >
             {[
-              { mode: 'light', label: 'الوضع الفاتح', Icon: Sun },
-              { mode: 'dark', label: 'الوضع الداكن', Icon: Moon },
-            ].map(({ mode, label, Icon }) => (
+              {
+                mode: 'light',
+                label: 'الوضع الفاتح',
+                icon: <Sun size={17} aria-hidden="true" />,
+              },
+              {
+                mode: 'dark',
+                label: 'الوضع الداكن',
+                icon: <Moon size={17} aria-hidden="true" />,
+              },
+            ].map(({ mode, label, icon }) => (
               <button
                 key={mode}
                 type="button"
@@ -63,7 +71,7 @@ const AuthLayout = () => {
                   setColorMode(mode);
                 }}
               >
-                <Icon size={17} aria-hidden="true" />
+                {icon}
               </button>
             ))}
           </div>

@@ -20,7 +20,13 @@ const localizedNode = (node, field) => {
   return node;
 };
 
-const ReportTable = ({ columns = [], data = [], footer, ...props }) => {
+const ReportTable = ({
+  columns = [],
+  data = [],
+  footer,
+  showAllColumns = false,
+  ...props
+}) => {
   const usable = columns.filter(
     (column) => !isTechnicalReportField(column.key, data[0])
   );
@@ -34,7 +40,7 @@ const ReportTable = ({ columns = [], data = [], footer, ...props }) => {
       ? localizedNode(column.render(row, index, extra), column.key)
       : arabicReportValue(row[column.key], column.key);
   const shown = (
-    fixedFooter
+    fixedFooter || showAllColumns
       ? usable
       : usable.filter((column) => primary.includes(column.key))
   ).map((column) => ({
@@ -43,13 +49,16 @@ const ReportTable = ({ columns = [], data = [], footer, ...props }) => {
     type: 'custom',
     render: (row, index, extra) => renderValue(column, row, index, extra),
   }));
-  if (!fixedFooter && secondary.length)
+  if (!fixedFooter && !showAllColumns && secondary.length)
     shown.push({
       key: 'reportDetails',
       header: 'التفاصيل',
       type: 'custom',
       render: (row, index, extra) => (
-        <details className="min-w-56 text-start" onClick={(event) => event.stopPropagation()}>
+        <details
+          className="min-w-56 text-start"
+          onClick={(event) => event.stopPropagation()}
+        >
           <summary className="cursor-pointer font-medium text-primary">
             عرض التفاصيل
           </summary>
