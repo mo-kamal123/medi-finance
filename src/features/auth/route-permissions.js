@@ -63,6 +63,8 @@ export const canViewRoute = (permissions, pathname, profile) => {
   if (pathname === '/') return true;
   const section = pathname.replace(/^\/+/, '').split('/')[0].toLowerCase();
   if (section === 'companies') return isSuperAdmin(profile);
+  if (section === 'company-account-settings')
+    return isSuperAdmin(profile) || permissions?.Accounts?.View === true;
   const resource = routeResources.get(section);
   const resources = Array.isArray(resource) ? resource : [resource];
   return resources.some((item) => {

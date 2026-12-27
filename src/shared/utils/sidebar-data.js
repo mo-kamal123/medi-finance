@@ -17,6 +17,7 @@ import {
     Wallet,
     Link2,
     ShieldCheck,
+    Settings,
   } from 'lucide-react';
 import { generalAccountReports } from '../../features/reports/general-accounts/report-catalog';
 import { supplierReports } from '../../features/reports/suppliers/report-catalog';
@@ -151,4 +152,5 @@ export const links = [
         },
       ],
     },
+    { name: 'الإعدادات المحاسبية', link: '/company-account-settings', icon: Settings },
   ];
