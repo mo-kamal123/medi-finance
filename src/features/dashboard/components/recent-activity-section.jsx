@@ -1,25 +1,34 @@
+import { Activity, Clock3, Inbox } from 'lucide-react';
 import { formatDate } from '../dashboard-format';
 
-const RecentActivitySection = ({ recentActivity = [] }) => {
-  return (
-    <div className="bg-white rounded-xl p-6 border border-gray-200">
-      <h2 className="text-lg font-semibold text-gray-900 mb-4">
-        النشاط الأخير
-      </h2>
-      <div className="space-y-4">
-        {recentActivity.length === 0 && (
-          <p className="text-sm text-gray-500">
-            لا توجد أنشطة خلال هذه الفترة.
-          </p>
-        )}
+const RecentActivitySection = ({ recentActivity = [] }) => (
+  <section className="dash-panel dash-activity">
+    <header className="dash-section-heading">
+      <div>
+        <h2>
+          <Activity size={19} aria-hidden="true" />
+          النشاط الأخير
+        </h2>
+      </div>
+      <span className="dash-count">{recentActivity.length}</span>
+    </header>
+    {recentActivity.length === 0 ? (
+      <div className="dash-empty">
+        <Inbox size={30} strokeWidth={1.3} aria-hidden="true" />
+        <p>لا توجد أنشطة خلال هذه الفترة.</p>
+      </div>
+    ) : (
+      <ol className="dash-timeline">
         {recentActivity.map((activity) => (
-          <div
-            key={activity.id}
-            className="flex items-start gap-3 pb-4 border-b border-gray-100 last:border-0 last:pb-0"
-          >
-            <div className="w-2 h-2 rounded-full bg-primary mt-2 flex-shrink-0" />
-            <div className="flex-1">
-              <p className="text-sm text-gray-900 font-medium">
+          <li key={activity.id}>
+            <span className="dash-avatar" aria-hidden="true">
+              {Array.from(activity.actorName || 'م')[0]}
+            </span>
+            <div className="dash-activity-body">
+              <span className="dash-activity-type">
+                {activity.entityName || activity.entityType}
+              </span>
+              <p>
                 {activity.message ||
                   [
                     activity.actorName,
@@ -30,24 +39,16 @@ const RecentActivitySection = ({ recentActivity = [] }) => {
                     .filter(Boolean)
                     .join(' ')}
               </p>
-              <div className="flex items-center gap-2 mt-1">
-                <span className="text-xs text-primary font-medium">
-                  {activity.entityName || activity.entityType}
-                </span>
-                <span className="text-xs text-gray-500">•</span>
-                <time
-                  dateTime={activity.createdAt}
-                  className="text-xs text-gray-500"
-                >
-                  {formatDate(activity.createdAt, true)}
-                </time>
-              </div>
+              <time dateTime={activity.createdAt}>
+                <Clock3 size={12} aria-hidden="true" />
+                {formatDate(activity.createdAt, true)}
+              </time>
             </div>
-          </div>
+          </li>
         ))}
-      </div>
-    </div>
-  );
-};
+      </ol>
+    )}
+  </section>
+);
 
 export default RecentActivitySection;

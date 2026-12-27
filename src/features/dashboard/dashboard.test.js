@@ -156,6 +156,13 @@ test('home dashboard API and rendering respect the response and permissions', as
     assert.match(html, /href="\/accounts-tree"/);
     assert.doesNotMatch(html, /href="\/entries"|example\.com/);
     assert.match(html, /مقارنة بالفترة/);
+    assert.match(html, /28\.88%/);
+    assert.match(html, /طريقة عرض الأداء المالي/);
+    assert.equal(
+      (html.match(/<rect\b[^>]*class="dash-chart-(?:current|previous)"/g) ?? [])
+        .length,
+      6
+    );
     const expenses = html.slice(
       html.indexOf('إجمالي المصروفات'),
       html.indexOf('صافي الربح')
@@ -174,6 +181,14 @@ test('home dashboard API and rendering respect the response and permissions', as
     assert.match(empty, /لا توجد أنشطة/);
     assert.match(empty, /0%/);
     assert.doesNotMatch(empty, /الإجراءات السريعة|125,430/);
+    assert.doesNotMatch(empty, /NaN|Infinity/);
+    client.setQueryData(key, {
+      ...payload,
+      netProfit: { value: -500, previousValue: -1000, changePercentage: 50 },
+    });
+    const loss = render();
+    assert.match(loss, /-500/);
+    assert.doesNotMatch(loss, /NaN|Infinity|height="-/);
 
     client.setQueryData(key, payload);
     const restricted = render({

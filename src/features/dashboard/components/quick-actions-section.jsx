@@ -6,44 +6,41 @@ const QuickActionsSection = ({
   title = 'الإجراءات السريعة',
   fourColumns = false,
 }) => (
-  <section className="rounded-2xl border border-gray-200 bg-gray-50/70 p-4 sm:p-6 lg:col-span-2">
-    <div className="mb-4 flex items-center gap-3">
-      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
-        <LayoutGrid size={18} aria-hidden="true" />
+  <section className="dash-panel dash-actions">
+    <header className="dash-section-heading">
+      <div>
+        <h2>
+          <LayoutGrid size={19} aria-hidden="true" />
+          {title}
+        </h2>
+        <p>انتقل مباشرة إلى القسم الذي تريد العمل عليه.</p>
+      </div>
+      <span className="dash-count">
+        {quickActions.length} <span>أقسام</span>
       </span>
-      <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
-      <span
-        aria-label={`عدد العناصر: ${quickActions.length}`}
-        className="rounded-full border border-gray-200 bg-white px-2.5 py-0.5 text-xs font-semibold text-gray-600"
-      >
-        {quickActions.length}
-      </span>
-    </div>
+    </header>
     <div
-      className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${fourColumns ? 'lg:grid-cols-4' : ''}`}
+      className={`dash-actions-grid ${fourColumns ? 'dash-actions-four' : ''}`}
     >
-      {quickActions.map((action) => {
+      {quickActions.map((action, index) => {
         const Icon = action.icon;
         return (
           <NavLink
             key={action.link}
             to={action.link}
-            className="group flex min-h-20 items-center gap-3 rounded-xl border border-gray-200 bg-white p-4 transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="dash-action"
+            data-tone={index % 4}
           >
-            <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-              <Icon size={19} aria-hidden="true" />
+            <span className="dash-action-icon">
+              <Icon size={22} strokeWidth={1.6} aria-hidden="true" />
             </span>
-            <div className="min-w-0 flex-1">
-              <h3 className="text-sm leading-6 font-semibold text-gray-900 group-hover:text-primary">
-                {action.title}
-              </h3>
-              {action.description && (
-                <p className="text-xs text-gray-600">{action.description}</p>
-              )}
+            <div className="dash-action-text">
+              <h3>{action.title}</h3>
+              {action.description && <p>{action.description}</p>}
             </div>
             <ArrowLeft
-              size={16}
-              className="shrink-0 text-gray-400 group-hover:text-primary"
+              size={18}
+              className="dash-action-arrow"
               aria-hidden="true"
             />
           </NavLink>

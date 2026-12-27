@@ -14,6 +14,9 @@ import WelcomeSection from '../components/welcome-section';
 import StatisticsCard from '../components/statistics-card';
 import QuickActionsSection from '../components/quick-actions-section';
 import RecentActivitySection from '../components/recent-activity-section';
+import FinancialComparison from '../components/financial-comparison';
+import PeriodSummary from '../components/period-summary';
+import '../dashboard.css';
 import { getHomeDashboard } from '../dashboard.api';
 import { formatChange, formatNumber } from '../dashboard-format';
 import { canViewRoute, filterNavigation } from '../../auth/route-permissions';
@@ -49,7 +52,7 @@ const Home = () => {
   if (!canViewDashboard) {
     const modules = getModuleShortcuts(filterNavigation(links, permissions));
     return (
-      <div className="space-y-6">
+      <div className="dash-home" dir="rtl">
         <WelcomeSection isDashboard={false} />
         {modules.length > 0 ? (
           <QuickActionsSection
@@ -108,6 +111,7 @@ const Home = () => {
     },
     {
       title: 'صافي الربح',
+      featured: true,
       metric: data.netProfit,
       icon: Wallet,
       tone: 'bg-emerald-50 text-emerald-700',
@@ -151,19 +155,19 @@ const Home = () => {
   const canViewActivities = data.canViewActivities === true;
 
   return (
-    <div className="space-y-6">
+    <div className="dash-home" dir="rtl">
       <WelcomeSection dashboard={data} />
-      <dl className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <dl className="dash-stats">
         {stats.map((stat) => (
           <StatisticsCard key={stat.title} stat={stat} />
         ))}
       </dl>
+      <div className="dash-analytics-grid">
+        <FinancialComparison dashboard={data} />
+        <PeriodSummary dashboard={data} />
+      </div>
       <div
-        className={
-          quickActions.length && canViewActivities
-            ? 'grid gap-6 lg:grid-cols-3'
-            : 'space-y-6'
-        }
+        className={`dash-details ${canViewActivities && quickActions.length > 0 ? 'dash-details-with-activity' : ''}`}
       >
         {quickActions.length > 0 && (
           <QuickActionsSection quickActions={quickActions} />

@@ -1,4 +1,4 @@
-import { BarChart3 } from 'lucide-react';
+import { Building2, CalendarDays, LayoutDashboard } from 'lucide-react';
 import { formatDate } from '../dashboard-format';
 
 const WelcomeSection = ({ isDashboard = true, dashboard }) => {
@@ -6,41 +6,63 @@ const WelcomeSection = ({ isDashboard = true, dashboard }) => {
   const company = dashboard?.companyName || dashboard?.companyNameEn;
   const period = dashboard?.period;
   return (
-    <div className="bg-gradient-to-r from-primary to-primary/80 rounded-2xl p-6 sm:p-8 text-white shadow-lg">
-      <div className="flex items-center justify-between flex-wrap gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold mb-2">
-            {dashboard
-              ? `${dashboard.greetingAr || dashboard.greeting || 'مرحباً'}${name ? `، ${name}` : ''}`
-              : 'مرحباً بك في Medi Finance'}
-          </h1>
-          <p className="text-white/90 text-sm sm:text-base">
-            {company ||
-              (isDashboard
-                ? 'نظام محاسبي متكامل لإدارة شؤونك المالية بكفاءة'
-                : 'اختر القسم الذي تريد فتحه من الأقسام المتاحة لحسابك.')}
-          </p>
-          {period && (
-            <div className="mt-3 space-y-1 text-sm text-white/90">
-              <p>
-                الفترة: {formatDate(period.fromDate)} —{' '}
-                {formatDate(period.toDate)}
-              </p>
-              <p>
-                مقارنة بالفترة: {formatDate(period.previousFromDate)} —{' '}
-                {formatDate(period.previousToDate)}
-              </p>
-            </div>
-          )}
-        </div>
-        {isDashboard && (
-          <div className="flex items-center gap-2 bg-white/20 backdrop-blur-sm rounded-xl px-4 py-2">
-            <BarChart3 size={24} />
-            <span className="font-semibold">لوحة التحكم</span>
+    <header className="dash-welcome">
+      <div className="dash-welcome-top">
+        <div className="dash-welcome-main">
+          <div className="dash-eyebrow">
+            الرئيسية <span>/</span>{' '}
+            {isDashboard ? 'لوحة التحكم' : 'مساحة العمل'}
           </div>
+          <div className="dash-header-title">
+            <span className="dash-header-icon">
+              <LayoutDashboard size={20} aria-hidden="true" />
+            </span>
+          <h1>{isDashboard ? 'لوحة الأداء المالي' : 'مساحة العمل'}</h1>
+          </div>
+        </div>
+        <p className="dash-greeting">
+          {dashboard
+            ? `${dashboard.greetingAr || dashboard.greeting || 'مرحباً'}${name ? `، ${name}` : ''}`
+            : 'مرحباً بك في Medi Finance'}
+        </p>
+      </div>
+      <div className="dash-header-details">
+        <div className="dash-company">
+          <Building2 size={16} aria-hidden="true" />
+          <span>الشركة:</span>
+          <strong>{company || 'Medi Finance'}</strong>
+        </div>
+        {period && (
+          <>
+            <div className="dash-period">
+              <span className="dash-period-label">
+                <CalendarDays size={16} aria-hidden="true" />
+                الفترة المالية:
+              </span>
+              <span className="dash-period-value">
+                <time dateTime={period.fromDate}>
+                  {formatDate(period.fromDate)}
+                </time>
+                <span>—</span>
+                <time dateTime={period.toDate}>
+                  {formatDate(period.toDate)}
+                </time>
+              </span>
+            </div>
+            <div className="dash-period-comparison">
+              <span>مقارنة بالفترة:</span>
+              <span>
+                {formatDate(period.previousFromDate)} —{' '}
+                {formatDate(period.previousToDate)}
+              </span>
+            </div>
+          </>
         )}
       </div>
-    </div>
+      {!isDashboard && (
+        <p>اختر القسم الذي تريد فتحه من الأقسام المتاحة لحسابك.</p>
+      )}
+    </header>
   );
 };
 
