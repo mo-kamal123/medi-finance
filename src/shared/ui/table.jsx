@@ -3,7 +3,11 @@ import { Trash2, Columns3, Check, RotateCcw } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import Spinner from './spinner';
 import SearchableSelect from './searchable-select';
+import TableScrollArea from './table-scroll-area';
 import { formatDisplayValue } from '../utils/formatters';
+import ColumnResizeHandle, {
+  DEFAULT_COLUMN_WIDTH,
+} from './column-resize-handle';
 
 const Table = ({
   columns = [],
@@ -17,7 +21,10 @@ const Table = ({
   extraRenderArg,
   showColumnPicker = true,
   tableClassName = '',
+  resizableColumns = false,
+  showTopScrollbar = false,
 }) => {
+  const [columnWidths, setColumnWidths] = useState({});
   const [showColPicker, setShowColPicker] = useState(false);
   const pickerBtnRef = useRef(null);
   const [dropdownStyle, setDropdownStyle] = useState(null);
@@ -34,8 +41,20 @@ const Table = ({
       const raw = localStorage.getItem(storageKey);
       if (raw) {
         const saved = JSON.parse(raw);
-        const hidden = new Set(Array.isArray(saved) ? saved.filter((index) => Number.isInteger(index) && index >= 0 && index < nonActionColumns.length) : []);
-        if (nonActionColumns.length > 0 && nonActionColumns.every((_, index) => hidden.has(index))) {
+        const hidden = new Set(
+          Array.isArray(saved)
+            ? saved.filter(
+                (index) =>
+                  Number.isInteger(index) &&
+                  index >= 0 &&
+                  index < nonActionColumns.length
+              )
+            : []
+        );
+        if (
+          nonActionColumns.length > 0 &&
+          nonActionColumns.every((_, index) => hidden.has(index))
+        ) {
           hidden.delete(0);
         }
         return hidden;
@@ -46,11 +65,22 @@ const Table = ({
     return new Set();
   });
 
-  const visibleSelectableCount = nonActionColumns.filter((_, index) => !hiddenCols.has(index)).length;
+  const visibleSelectableCount = nonActionColumns.filter(
+    (_, index) => !hiddenCols.has(index)
+  ).length;
   const visibleColumns = columns.filter(
-    (_, i) => !showColumnPicker || !hiddenCols.has(i) || (hasActions && i === columns.length - 1)
+    (_, i) =>
+      !showColumnPicker ||
+      !hiddenCols.has(i) ||
+      (hasActions && i === columns.length - 1)
   );
   const colSpan = visibleColumns.length + (hasActions ? 1 : 0);
+  const widthOf = (column, index) =>
+    columnWidths[column.key ?? index] ?? DEFAULT_COLUMN_WIDTH;
+  const tableWidth = visibleColumns.reduce(
+    (total, column, index) => total + widthOf(column, index),
+    hasActions ? 48 : 0
+  );
 
   const toggleCol = (index) => {
     setHiddenCols((prev) => {
@@ -58,7 +88,11 @@ const Table = ({
       if (next.has(index)) {
         next.delete(index);
       } else {
-        if (nonActionColumns.filter((_, columnIndex) => !prev.has(columnIndex)).length <= 1) return prev;
+        if (
+          nonActionColumns.filter((_, columnIndex) => !prev.has(columnIndex))
+            .length <= 1
+        )
+          return prev;
         next.add(index);
       }
       try {
@@ -102,34 +136,31 @@ const Table = ({
 
   return (
     <div className="relative space-y-2 ">
-      {showColumnPicker && <div className="flex justify-end">
-        <button
-          ref={pickerBtnRef}
-          type="button"
-          onClick={() => (showColPicker ? closePicker() : openPicker())}
-          className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm text-gray-600 transition-colors hover:border-primary/40 hover:text-primary"
-          title="إظهار/إخفاء الأعمدة"
-        >
-          <Columns3 size={16} />
-          <span>الأعمدة</span>
-        </button>
-      </div>}
+      {showColumnPicker && (
+        <div className="flex justify-end">
+          <button
+            ref={pickerBtnRef}
+            type="button"
+            onClick={() => (showColPicker ? closePicker() : openPicker())}
+            className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm text-gray-600 transition-colors hover:border-primary/40 hover:text-primary"
+            title="إظهار/إخفاء الأعمدة"
+          >
+            <Columns3 size={16} />
+            <span>الأعمدة</span>
+          </button>
+        </div>
+      )}
 
       {showColumnPicker && showColPicker && dropdownStyle
         ? createPortal(
             <>
-              <div
-                className="fixed inset-0 z-9998"
-                onClick={closePicker}
-              />
+              <div className="fixed inset-0 z-9998" onClick={closePicker} />
               <div
                 style={dropdownStyle}
                 className="w-64 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl"
               >
                 <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
-                  <p className="text-sm font-semibold text-gray-800">
-                    الأعمدة
-                  </p>
+                  <p className="text-sm font-semibold text-gray-800">الأعمدة</p>
                   <button
                     type="button"
                     onClick={resetColumns}
@@ -178,86 +209,140 @@ const Table = ({
           )
         : null}
 
-      <div className="overflow-x-auto rounded-xl  bg-white">
-        <table className={`w-full table-auto overflow-x-auto rounded-xl border-collapse text-sm ${tableClassName}`}>
-        <thead className="bg-primary text-white">
-          <tr>
-            {visibleColumns.map((col, index) => (
-              <th key={index} className="p-3 text-center font-semibold">
-                {col.header}
-              </th>
-            ))}
-            {hasActions ? <th className="border border-gray-200" /> : null}
-          </tr>
-        </thead>
-        <tbody className='sub-font'>
-          {loading ? (
-            <tr>
-              <td colSpan={colSpan} className="border border-gray-200 p-6">
-                <div className="flex items-center justify-center gap-3 text-gray-500">
-                  <Spinner size="md" />
-                  <span className="font-medium">جاري تحميل البيانات...</span>
-                </div>
-              </td>
-            </tr>
-          ) : data.length > 0 ? (
-            data.map((row, rowIndex) => (
-              <tr
-                key={rowIndex}
-                onClick={(event) => {
-                  // Action buttons (view/delete/...) inside the row handle
-                  // their own clicks — don't also trigger row navigation.
-                  if (event.target.closest?.('button, a')) return;
-                  onRowClick?.(row);
-                }}
-                className={`even:bg-gray-50/40 transition-colors hover:bg-gray-50 ${onRowClick ? 'cursor-pointer' : ''}`}
-              >
-                {visibleColumns.map((col, colIndex) => {
-                  return (
-                    <td
-                      key={colIndex}
-                      className="border border-gray-200 p-3 align-middle text-center"
-                    >
-                      {withEmptyCellPlaceholder(renderCell(col, row, rowIndex, onChange, extraRenderArg))}
-                    </td>
-                  );
-                })}
-
-                {onDelete ? (
-                  <td className="border border-gray-200 p-3 text-center">
-                    <button
-                      type="button"
-                      onClick={() => onDelete(rowIndex)}
-                      className="text-red-500 transition-colors hover:text-red-700"
-                    >
-                      <Trash2 size={18} />
-                    </button>
-                  </td>
-                ) : null}
-              </tr>
-            ))
-          ) : (
-            <tr>
-              <td
-                colSpan={colSpan}
-                className="border border-gray-200 p-6 text-center text-gray-400"
-              >
-                {emptyMessage}
-              </td>
-            </tr>
+      <TableScrollArea showTopScrollbar={showTopScrollbar}>
+        <table
+          style={
+            resizableColumns
+              ? { tableLayout: 'fixed', width: tableWidth }
+              : undefined
+          }
+          className={`w-full table-auto overflow-x-auto rounded-xl border-collapse text-sm ${tableClassName}`}
+        >
+          {resizableColumns && (
+            <colgroup>
+              {visibleColumns.map((column, index) => (
+                <col
+                  key={column.key ?? index}
+                  style={{ width: widthOf(column, index) }}
+                />
+              ))}
+              {hasActions && <col style={{ width: 48 }} />}
+            </colgroup>
           )}
+          <thead className="bg-primary text-white">
+            <tr>
+              {visibleColumns.map((col, index) => (
+                <th
+                  key={index}
+                  scope="col"
+                  className={`p-3 text-center font-semibold ${resizableColumns ? 'relative border border-gray-200' : ''}`}
+                >
+                  {resizableColumns ? (
+                    <>
+                      <span className="block truncate px-2">{col.header}</span>
+                      <ColumnResizeHandle
+                        label={
+                          typeof col.header === 'string'
+                            ? col.header
+                            : index + 1
+                        }
+                        width={widthOf(col, index)}
+                        onResize={(width) =>
+                          setColumnWidths((previous) => ({
+                            ...previous,
+                            [col.key ?? index]: width,
+                          }))
+                        }
+                      />
+                    </>
+                  ) : (
+                    col.header
+                  )}
+                </th>
+              ))}
+              {hasActions ? <th className="border border-gray-200" /> : null}
+            </tr>
+          </thead>
+          <tbody className="sub-font">
+            {loading ? (
+              <tr>
+                <td colSpan={colSpan} className="border border-gray-200 p-6">
+                  <div className="flex items-center justify-center gap-3 text-gray-500">
+                    <Spinner size="md" />
+                    <span className="font-medium">جاري تحميل البيانات...</span>
+                  </div>
+                </td>
+              </tr>
+            ) : data.length > 0 ? (
+              data.map((row, rowIndex) => (
+                <tr
+                  key={rowIndex}
+                  onClick={(event) => {
+                    // Action buttons (view/delete/...) inside the row handle
+                    // their own clicks — don't also trigger row navigation.
+                    if (event.target.closest?.('button, a')) return;
+                    onRowClick?.(row);
+                  }}
+                  className={`even:bg-gray-50/40 transition-colors hover:bg-gray-50 ${onRowClick ? 'cursor-pointer' : ''}`}
+                >
+                  {visibleColumns.map((col, colIndex) => {
+                    return (
+                      <td
+                        key={colIndex}
+                        className={`border border-gray-200 p-3 align-middle text-center ${resizableColumns ? 'overflow-hidden text-ellipsis' : ''}`}
+                      >
+                        {withEmptyCellPlaceholder(
+                          renderCell(
+                            col,
+                            row,
+                            rowIndex,
+                            onChange,
+                            extraRenderArg
+                          )
+                        )}
+                      </td>
+                    );
+                  })}
+
+                  {onDelete ? (
+                    <td className="border border-gray-200 p-3 text-center">
+                      <button
+                        type="button"
+                        onClick={() => onDelete(rowIndex)}
+                        className="text-red-500 transition-colors hover:text-red-700"
+                      >
+                        <Trash2 size={18} />
+                      </button>
+                    </td>
+                  ) : null}
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td
+                  colSpan={colSpan}
+                  className="border border-gray-200 p-6 text-center text-gray-400"
+                >
+                  {emptyMessage}
+                </td>
+              </tr>
+            )}
           </tbody>
-        {footerContent ? (
-          <tfoot className="bg-gray-50 font-semibold">{footerContent}</tfoot>
-        ) : null}
-      </table>
-      </div>
+          {footerContent ? (
+            <tfoot className="bg-gray-50 font-semibold">{footerContent}</tfoot>
+          ) : null}
+        </table>
+      </TableScrollArea>
     </div>
   );
 };
 
 const withEmptyCellPlaceholder = (content) => {
-  if (content == null || typeof content === 'boolean' || (typeof content === 'string' && content.trim() === '')) {
+  if (
+    content == null ||
+    typeof content === 'boolean' ||
+    (typeof content === 'string' && content.trim() === '')
+  ) {
     return '-';
   }
   return content;

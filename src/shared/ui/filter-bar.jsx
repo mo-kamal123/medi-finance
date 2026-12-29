@@ -13,8 +13,37 @@ const FilterBar = ({
   className,
   gridClassName,
   extraLayout = 'dropdown',
+  singleRow = false,
 }) => {
   const [showExtra, setShowExtra] = useState(false);
+
+  if (singleRow) {
+    const filters = [...primaryFilters, ...extraFilters];
+    return (
+      <div
+        className={cn(
+          'relative rounded-xl border border-gray-200 bg-white p-4',
+          className
+        )}
+      >
+        <div className="flex items-end gap-2">
+          <div
+            className="grid min-w-0 flex-1 grid-cols-2 items-end gap-2 md:grid-cols-4 xl:grid-cols-[repeat(var(--filter-count),minmax(0,1fr))] [&>*]:min-w-0"
+            style={{
+              '--filter-count': Math.max(1, filters.length),
+            }}
+          >
+            {filters}
+          </div>
+          <ResetFiltersButton
+            inline
+            onReset={onReset}
+            active={activeCount > 0}
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

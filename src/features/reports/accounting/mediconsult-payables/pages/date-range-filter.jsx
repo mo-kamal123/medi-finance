@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useId, useRef, useState } from 'react';
 import { Calendar } from 'lucide-react';
 import { formatDate } from '../../../../../shared/utils/report-formatters';
+import Dropdown from '../../../../../shared/ui/dropdown';
 
 const DateRangeFilter = ({ from = '', to = '', onChange }) => {
   const id = useId();
@@ -9,21 +10,7 @@ const DateRangeFilter = ({ from = '', to = '', onChange }) => {
   const [range, setRange] = useState({ from, to });
   const invalid = range.from && range.to && range.from > range.to;
 
-  useEffect(() => {
-    if (!open) return;
-    const closeOutside = (event) => {
-      if (!wrapper.current?.contains(event.target)) setOpen(false);
-    };
-    const closeOnEscape = (event) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('mousedown', closeOutside);
-    document.addEventListener('keydown', closeOnEscape);
-    return () => {
-      document.removeEventListener('mousedown', closeOutside);
-      document.removeEventListener('keydown', closeOnEscape);
-    };
-  }, [open]);
+  const close = useCallback(() => setOpen(false), []);
 
   return (
     <div ref={wrapper} className="relative">
@@ -51,11 +38,8 @@ const DateRangeFilter = ({ from = '', to = '', onChange }) => {
         </span>
         <Calendar size={16} className="shrink-0 text-gray-400" />
       </button>
-      {open && (
-        <div
-          id={`${id}-range`}
-          className="absolute right-0 top-full z-50 mt-2 w-72 max-w-[calc(100vw-3rem)] space-y-3 rounded-xl border border-gray-200 bg-white p-4 shadow-lg"
-        >
+      <Dropdown isOpen={open} onClose={close} anchorRef={wrapper} width={288}>
+        <div id={`${id}-range`} dir="rtl" className="space-y-3 p-4">
           <label className="block text-sm text-gray-700">
             من تاريخ
             <input
@@ -114,7 +98,7 @@ const DateRangeFilter = ({ from = '', to = '', onChange }) => {
             </button>
           </div>
         </div>
-      )}
+      </Dropdown>
     </div>
   );
 };

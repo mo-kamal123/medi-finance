@@ -19,7 +19,7 @@ const Navbar = () => {
   };
 
   return (
-    <header className="bg-white border-b border-gray-200 shadow-2xl ps-0 pe-4 sm:pe-6 h-16 shrink-0 flex items-center justify-between">
+    <header className="bg-white border-b border-gray-200 ps-0 pe-4 sm:pe-6 h-16 shrink-0 flex items-center justify-between">
       {/* welcome section */}
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <button

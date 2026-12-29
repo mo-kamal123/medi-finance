@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { FileText } from 'lucide-react';
-import PageHeading from '../../../../../shared/ui/page-heading';
 import Breadcrumb from '../../../../../shared/ui/breadcrumb';
 import DateRangeFilter from './date-range-filter';
 import FilterBar from '../../../../../shared/ui/filter-bar';
@@ -12,7 +10,6 @@ import Table from '../../../../../shared/ui/report-table';
 import {
   formatCurrency,
   formatDate,
-  formatNumber,
 } from '../../../../../shared/utils/report-formatters';
 import {
   getMediconsultPayables,
@@ -54,19 +51,6 @@ const columns = [
     key: 'lastPaymentDate',
     type: 'custom',
     render: (row) => formatDate(row.lastPaymentDate) || '—',
-  },
-  {
-    header: 'إجمالي المبلغ',
-    key: 'totalAmount',
-    type: 'custom',
-    render: (row) => (
-      <span
-        dir="ltr"
-        className="inline-block font-semibold text-primary tabular-nums"
-      >
-        {displayAmount(row.totalAmount)}
-      </span>
-    ),
   },
   {
     header: 'صافي المبلغ',
@@ -177,18 +161,8 @@ const MediconsultPayablesPage = () => {
   return (
     <div className="space-y-6 p-6">
       <Breadcrumb items={[{ label: 'التقارير' }, { label: title }]} />
-      <header className="rounded-xl border border-gray-200 bg-white p-6">
-        <PageHeading icon={<FileText size={20} />}>
-          <h1 className="text-2xl font-bold">{data?.reportName || title}</h1>
-          {data && (
-            <p className="mt-1 text-sm text-gray-600">
-              عدد الباتشات: {formatNumber(data.totalCount)}
-            </p>
-          )}
-        </PageHeading>
-      </header>
       <FilterBar
-        gridClassName="xl:grid-cols-4"
+        singleRow
         activeCount={
           Object.values(draft).filter((value) => value.trim()).length
         }
@@ -260,6 +234,8 @@ const MediconsultPayablesPage = () => {
       ) : (
         <>
           <Table
+            showTopScrollbar
+            resizableColumns
             showAllColumns
             showColumnPicker={false}
             tableClassName="whitespace-nowrap"

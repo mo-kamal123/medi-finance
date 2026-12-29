@@ -1,0 +1,20 @@
+.table-scrollbar {
+  overflow-x: scroll;
+  scrollbar-width: auto;
+  scrollbar-color: var(--color-gray-400) var(--color-gray-100);
+}
+.table-scrollbar::-webkit-scrollbar {
+  height: 12px;
+}
+.table-scrollbar::-webkit-scrollbar-track {
+  background: var(--color-gray-100);
+  border-radius: 6px;
+}
+.table-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--color-gray-400);
+  border: 2px solid var(--color-gray-100);
+  border-radius: 6px;
+}
+.table-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--color-gray-500);
+}
