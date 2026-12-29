@@ -38,6 +38,14 @@ test('payables shows every resizable column and filters without the page header;
       pageSize: 10,
       totalCount: 1,
       totalPages: 1,
+      summary: {
+        batchesCount: 4,
+        suppliersCount: 4,
+        totalAmount: 4170,
+        netAmount: 3943.4,
+        paidAmount: 400,
+        remainingAmount: 3543.4,
+      },
       data: [
         {
           governorate: 'القاهرة',
@@ -53,6 +61,22 @@ test('payables shows every resizable column and filters without the page header;
           category: 'تصنيف',
           network: 'شبكة',
           providerType: 'نوع',
+          supplierId: 5275,
+          paymentMethod: null,
+          copayment: 0,
+          technicalDiscount: 0,
+          earnedDiscount: 0,
+          taxDeduction: 12,
+          administrativeDeduction: 20,
+          amountDue: 368,
+          amountDueRemaining: 368,
+          totalBeforeCopayment: 400,
+          batchDiscounts: {
+            medicalDiscount: 1.25,
+            technicalDiscount: 2.5,
+            contractPriceDifferences: 3.75,
+            copaymentAndDiscountDifferences: 4.5,
+          },
         },
       ],
     });
@@ -67,8 +91,8 @@ test('payables shows every resizable column and filters without the page header;
       html,
       /<header\b|<h1\b|عنوان التقرير من الخادم|عرض التفاصيل|فلاتر إضافية/
     );
-    assert.equal((html.match(/role="separator"/g) ?? []).length, 13);
-    assert.equal((html.match(/scope="col"/g) ?? []).length, 13);
+    assert.equal((html.match(/role="separator"/g) ?? []).length, 15);
+    assert.equal((html.match(/scope="col"/g) ?? []).length, 15);
     assert.doesNotMatch(html, /إجمالي المبلغ/);
     assert.match(html, /aria-label="شريط تمرير الجدول العلوي"/);
     assert.match(html, /aria-label="الجدول وشريط التمرير السفلي"/);
@@ -85,8 +109,73 @@ test('payables shows every resizable column and filters without the page header;
       'التصنيف',
       'اهميه الشبكه',
       'النوع',
+      'المبلغ قبل التحمل',
+      'التحمل',
+      'خصم المراجعه الفنيه',
+      'خصم التعاقد',
+      'ضريبه',
+      'المبلغ المستحق دفعه',
+      'المدفوع',
+      'المتبقي',
+      'الحاله',
     ])
       assert.ok(html.includes(label), label);
+    const tableHead = html.match(/<thead\b[^>]*>([\s\S]*?)<\/thead>/)[1];
+    const headers = [
+      ...tableHead.matchAll(
+        /<span class="block truncate px-2">([^<]+)<\/span>/g
+      ),
+    ].map((match) => match[1]);
+    for (const removed of [
+      'الاستقطاع الإداري',
+      'المتبقي من المستحق',
+      'التشغيل',
+      'طريقة السداد',
+      'التصنيف',
+      'اهميه الشبكه',
+      'النوع',
+      'خصم الباتش الطبي',
+      'خصم الباتش الفني',
+      'فروق أسعار التعاقد',
+      'فروق التحمل والخصم',
+    ])
+      assert.ok(!headers.includes(removed), removed);
+    const beforeCopayment = headers.indexOf('المبلغ قبل التحمل');
+    assert.deepEqual(headers.slice(beforeCopayment + 1, beforeCopayment + 9), [
+      'خصم التعاقد',
+      'خصم المراجعه الفنيه',
+      'التحمل',
+      'ضريبه',
+      'المبلغ المستحق دفعه',
+      'المدفوع',
+      'المتبقي',
+      'الحاله',
+    ]);
+    for (const amount of ['0.00', '12.00', '368.00', '400.00'])
+      assert.ok(html.includes(amount), amount);
+    assert.doesNotMatch(html, /5275|\[object Object\]|undefined|NaN/);
+    client.setQueryData(['reports', 'mediconsult-payables', 1, 10, {}], {
+      pageNumber: 1,
+      pageSize: 10,
+      totalCount: 1,
+      totalPages: 1,
+      data: [
+        {
+          supplierName: 'بيانات بدون خصومات',
+          batchDiscounts: null,
+          paymentMethod: null,
+        },
+      ],
+    });
+    const missingDiscounts = renderToStaticMarkup(
+      createElement(
+        QueryClientProvider,
+        { client },
+        createElement(MemoryRouter, null, createElement(Page))
+      )
+    );
+    assert.match(missingDiscounts, /بيانات بدون خصومات/);
+    assert.doesNotMatch(missingDiscounts, /\[object Object\]|undefined|NaN/);
     const ordinary = renderToStaticMarkup(
       createElement(Table, {
         columns: [{ key: 'name', header: 'الاسم' }],

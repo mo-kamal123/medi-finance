@@ -31,6 +31,16 @@ const paymentStatuses = [
   { value: 'Paid', label: 'مدفوع' },
 ];
 const displayAmount = (value) => (value == null ? '—' : formatCurrency(value));
+const amountColumn = (header, key, getValue = (row) => row[key]) => ({
+  header,
+  key,
+  type: 'custom',
+  render: (row) => (
+    <span dir="ltr" className="inline-block tabular-nums">
+      {displayAmount(getValue(row))}
+    </span>
+  ),
+});
 const paymentStatusStyles = {
   Unpaid: 'border-red-200 bg-red-50 text-red-700',
   PartiallyPaid: 'border-amber-200 bg-amber-50 text-amber-700',
@@ -47,13 +57,13 @@ const columns = [
     render: (row) => formatDate(row.batchDate) || '—',
   },
   {
-    header: 'تاريخ آخر دفعة',
+    header: 'تاريخ الاستحقاق',
     key: 'lastPaymentDate',
     type: 'custom',
     render: (row) => formatDate(row.lastPaymentDate) || '—',
   },
   {
-    header: 'صافي المبلغ',
+    header: 'اجمالي الفاتوره',
     key: 'netAmount',
     type: 'custom',
     render: (row) => (
@@ -65,8 +75,14 @@ const columns = [
       </span>
     ),
   },
+  amountColumn('المبلغ قبل التحمل', 'totalBeforeCopayment'),
+  amountColumn('خصم التعاقد', 'earnedDiscount'),
+  amountColumn('خصم المراجعه الفنيه', 'technicalDiscount'),
+  amountColumn('التحمل', 'copayment'),
+  amountColumn('ضريبه', 'taxDeduction'),
+  amountColumn('المبلغ المستحق دفعه', 'amountDue'),
   {
-    header: 'المبلغ المدفوع',
+    header: 'المدفوع',
     key: 'paidAmount',
     type: 'custom',
     render: (row) => (
@@ -79,7 +95,7 @@ const columns = [
     ),
   },
   {
-    header: 'المبلغ المتبقي',
+    header: 'المتبقي',
     key: 'remainingAmount',
     type: 'custom',
     render: (row) => (
@@ -92,7 +108,7 @@ const columns = [
     ),
   },
   {
-    header: 'حالة الدفع',
+    header: 'الحاله',
     key: 'paymentStatusName',
     type: 'custom',
     render: (row) => (
@@ -107,15 +123,6 @@ const columns = [
           '—'}
       </span>
     ),
-  },
-  { header: 'التشغيل', key: 'operation' },
-  { header: 'التصنيف', key: 'category' },
-  { header: 'اهميه الشبكه', key: 'network' },
-  {
-    header: 'النوع',
-    key: 'providerType',
-    type: 'custom',
-    render: (row) => row.providerType || '—',
   },
 ];
 
