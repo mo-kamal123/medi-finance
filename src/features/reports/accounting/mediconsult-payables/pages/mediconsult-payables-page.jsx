@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import Breadcrumb from '../../../../../shared/ui/breadcrumb';
 import DateRangeFilter from './date-range-filter';
+import PayablesSummary from './payables-summary';
 import FilterBar from '../../../../../shared/ui/filter-bar';
 import Pagination from '../../../../../shared/ui/pagination';
 import PartySearchSelect from '../../../../../shared/ui/party-search-select';
@@ -64,14 +65,14 @@ const columns = [
   },
   {
     header: 'اجمالي الفاتوره',
-    key: 'netAmount',
+    key: 'totalAmount',
     type: 'custom',
     render: (row) => (
       <span
         dir="ltr"
         className="inline-block font-semibold text-primary tabular-nums"
       >
-        {displayAmount(row.netAmount)}
+        {displayAmount(row.totalAmount)}
       </span>
     ),
   },
@@ -80,6 +81,7 @@ const columns = [
   amountColumn('خصم المراجعه الفنيه', 'technicalDiscount'),
   amountColumn('التحمل', 'copayment'),
   amountColumn('ضريبه', 'taxDeduction'),
+  amountColumn('مصاريف اداريه', 'administrativeDeduction'),
   amountColumn('المبلغ المستحق دفعه', 'amountDue'),
   {
     header: 'المدفوع',
@@ -124,6 +126,11 @@ const columns = [
       </span>
     ),
   },
+  { header: 'التشغيل', key: 'operation' },
+  { header: 'التصنيف', key: 'category' },
+  { header: 'النوع', key: 'providerType' },
+  { header: 'طريقة السداد', key: 'paymentMethod' },
+  { header: 'اهميه الشبكه', key: 'network' },
 ];
 
 const MediconsultPayablesPage = () => {
@@ -251,6 +258,7 @@ const MediconsultPayablesPage = () => {
             loading={isPending}
             emptyMessage="لا توجد باتشات لعرضها"
           />
+          {data?.summary && <PayablesSummary summary={data.summary} />}
           {data && (
             <Pagination
               currentPage={data.pageNumber}

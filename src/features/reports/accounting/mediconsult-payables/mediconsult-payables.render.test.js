@@ -57,12 +57,12 @@ test('payables shows every resizable column and filters without the page header;
           paidAmount: 100,
           remainingAmount: 350,
           paymentStatus: 'PartiallyPaid',
-          operation: 'تشغيل',
-          category: 'تصنيف',
-          network: 'شبكة',
-          providerType: 'نوع',
+          operation: 'A',
+          category: 'SpecializedCenter',
+          network: 'X',
+          providerType: 'SpecializedCenter',
           supplierId: 5275,
-          paymentMethod: null,
+          paymentMethod: 'تحويل بنكي',
           copayment: 0,
           technicalDiscount: 0,
           earnedDiscount: 0,
@@ -91,8 +91,8 @@ test('payables shows every resizable column and filters without the page header;
       html,
       /<header\b|<h1\b|عنوان التقرير من الخادم|عرض التفاصيل|فلاتر إضافية/
     );
-    assert.equal((html.match(/role="separator"/g) ?? []).length, 15);
-    assert.equal((html.match(/scope="col"/g) ?? []).length, 15);
+    assert.equal((html.match(/role="separator"/g) ?? []).length, 21);
+    assert.equal((html.match(/scope="col"/g) ?? []).length, 21);
     assert.doesNotMatch(html, /إجمالي المبلغ/);
     assert.match(html, /aria-label="شريط تمرير الجدول العلوي"/);
     assert.match(html, /aria-label="الجدول وشريط التمرير السفلي"/);
@@ -127,13 +127,7 @@ test('payables shows every resizable column and filters without the page header;
       ),
     ].map((match) => match[1]);
     for (const removed of [
-      'الاستقطاع الإداري',
       'المتبقي من المستحق',
-      'التشغيل',
-      'طريقة السداد',
-      'التصنيف',
-      'اهميه الشبكه',
-      'النوع',
       'خصم الباتش الطبي',
       'خصم الباتش الفني',
       'فروق أسعار التعاقد',
@@ -141,16 +135,41 @@ test('payables shows every resizable column and filters without the page header;
     ])
       assert.ok(!headers.includes(removed), removed);
     const beforeCopayment = headers.indexOf('المبلغ قبل التحمل');
-    assert.deepEqual(headers.slice(beforeCopayment + 1, beforeCopayment + 9), [
+    assert.deepEqual(headers.slice(beforeCopayment + 1, beforeCopayment + 10), [
       'خصم التعاقد',
       'خصم المراجعه الفنيه',
       'التحمل',
       'ضريبه',
+      'مصاريف اداريه',
       'المبلغ المستحق دفعه',
       'المدفوع',
       'المتبقي',
       'الحاله',
     ]);
+    assert.deepEqual(headers.slice(-5), [
+      'التشغيل',
+      'التصنيف',
+      'النوع',
+      'طريقة السداد',
+      'اهميه الشبكه',
+    ]);
+    const tableBody = html.match(/<tbody\b[^>]*>([\s\S]*?)<\/tbody>/)[1];
+    const cells = [...tableBody.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map(
+      (match) => match[1]
+    );
+    assert.match(cells[5], /500\.00/);
+    assert.doesNotMatch(cells[5], /450\.00/);
+    assert.match(cells[11], /20\.00/);
+    assert.match(cells[19], /تحويل بنكي/);
+    assert.match(cells[20], /X/);
+    const summary = html.match(
+      /<section aria-label="ملخص التقرير"[^>]*>([\s\S]*?)<\/section>/
+    )[1];
+    for (const amount of ['4,170.00', '3,943.40', '400.00', '3,543.40'])
+      assert.ok(summary.includes(amount), amount);
+    assert.ok(
+      html.indexOf('aria-label="ملخص التقرير"') > html.indexOf('</table>')
+    );
     for (const amount of ['0.00', '12.00', '368.00', '400.00'])
       assert.ok(html.includes(amount), amount);
     assert.doesNotMatch(html, /5275|\[object Object\]|undefined|NaN/);
@@ -175,6 +194,7 @@ test('payables shows every resizable column and filters without the page header;
       )
     );
     assert.match(missingDiscounts, /بيانات بدون خصومات/);
+    assert.doesNotMatch(missingDiscounts, /aria-label="ملخص التقرير"/);
     assert.doesNotMatch(missingDiscounts, /\[object Object\]|undefined|NaN/);
     const ordinary = renderToStaticMarkup(
       createElement(Table, {
