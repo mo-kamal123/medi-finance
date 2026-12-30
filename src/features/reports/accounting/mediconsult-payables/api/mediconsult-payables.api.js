@@ -5,10 +5,15 @@ export const getMediconsultPayablesLookup = async (lookup, signal) => {
   if (!Array.isArray(data)) {
     throw new Error('Invalid Mediconsult payables lookup response');
   }
-  return data.map((item) => {
-    const name = typeof item === 'string' ? item : item.nameAr || item.name;
-    return { value: name, label: name };
-  });
+  return data
+    .filter((item) => item != null)
+    .map((item) => {
+      if (typeof item === 'string') return { value: item, label: item };
+      const value = item.id ?? item.value ?? item.name ?? item.nameAr;
+      const label = item.nameAr ?? item.name ?? value;
+      return { value: String(value ?? ''), label: String(label ?? '') };
+    })
+    .filter(({ value }) => value !== '');
 };
 
 export const getMediconsultPayables = async (

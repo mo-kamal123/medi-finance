@@ -19,9 +19,9 @@ import {
 
 const title = 'تقرير ذمم MEDICONSULT';
 const lookupFilters = [
-  { key: 'Governorate', label: 'المحافظة', lookup: 'governorates' },
-  { key: 'Category', label: 'النوع', lookup: 'supplier-type' },
-  { key: 'ProviderType', label: 'التصنيف', lookup: 'supplier-category' },
+  { key: 'Governorate', label: 'المحافظة', lookup: 'mediconsult-payables/governorates' },
+  { key: 'Category', label: 'التصنيف', lookup: 'supplier-category' },
+  { key: 'ProviderType', label: 'النوع', lookup: 'supplier-type' },
   { key: 'Operation', label: 'التشغيل', lookup: 'supplier-operation' },
   { key: 'Network', label: 'اهميه الشبكه', lookup: 'supplier-network' },
 ];
@@ -176,7 +176,7 @@ const MediconsultPayablesPage = () => {
     <div className="space-y-6 p-6">
       <Breadcrumb items={[{ label: 'التقارير' }, { label: title }]} />
       <FilterBar
-        singleRow
+        gridClassName="xl:grid-cols-4"
         activeCount={
           Object.values(draft).filter((value) => value.trim()).length
         }
@@ -186,6 +186,32 @@ const MediconsultPayablesPage = () => {
           setPageNumber(1);
         }}
         primaryFilters={[
+          <div key="batch-number">
+            <label htmlFor="payables-batch-number" className="mb-1 block text-sm font-medium text-gray-700">
+              رقم الباتش
+            </label>
+            <input
+              id="payables-batch-number"
+              type="text"
+              placeholder="ابحث برقم الباتش"
+              className="min-h-11 w-full rounded-xl border border-gray-200 bg-white px-4 py-2"
+              {...filterField('BatchNumber')}
+            />
+          </div>,
+          <div key="year">
+            <label htmlFor="payables-year" className="mb-1 block text-sm font-medium text-gray-700">
+              سنة الباتش
+            </label>
+            <input
+              id="payables-year"
+              type="number"
+              min="1"
+              max="9999"
+              placeholder="مثال: 2026"
+              className="min-h-11 w-full rounded-xl border border-gray-200 bg-white px-4 py-2"
+              {...filterField('Year')}
+            />
+          </div>,
           <DateRangeFilter
             key="date-range"
             from={draft.FromDate}
