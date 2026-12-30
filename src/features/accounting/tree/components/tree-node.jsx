@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useState } from 'react';
 import {
   ChevronRight,
   ChevronDown,
@@ -9,11 +10,8 @@ import {
   Lock,
 } from 'lucide-react';
 import AccountActionsMenu from './account-actions-menu';
-
 const getNodeId = (node) => node.id ?? node.accountID ?? node.costCenterID;
-
 export const GRID_COLUMNS = 'minmax(200px, 2fr) 120px 100px 100px 50px';
-
 const TreeNode = ({
   node,
   level = 0,
@@ -27,19 +25,20 @@ const TreeNode = ({
   isLoading,
   renderExtraColumn,
 }) => {
-  const [isExpanded, setIsExpanded] = useState(false);
-
+  const { t } = useTranslation('accounting');
+  const [expansion, setExpansion] = useState({
+    command: expandedAll,
+    open: expandedAll ?? false,
+  });
+  const isExpanded = expansion.open;
+  const setIsExpanded = (open) => setExpansion({ command: expandedAll, open });
+  if (expansion.command !== expandedAll) {
+    setExpansion({ command: expandedAll, open: expandedAll ?? expansion.open });
+  }
   const children = getChildren(node);
   const hasChildren = node.hasChildren ?? (children && children.length > 0);
   const loading = isLoading?.(node) ?? false;
   const resolvedChildren = children && children.length > 0 ? children : [];
-
-  useEffect(() => {
-    if (expandedAll !== null) {
-      setIsExpanded(expandedAll);
-    }
-  }, [expandedAll]);
-
   const handleClick = async () => {
     if (!hasChildren || loading) return;
     if (!isExpanded) {
@@ -51,9 +50,7 @@ const TreeNode = ({
       setIsExpanded(false);
     }
   };
-
   const indentPx = level * 24 + 12;
-
   return (
     <div className="relative">
       {/* Row */}
@@ -67,7 +64,9 @@ const TreeNode = ({
         {/* Name */}
         <div
           className="flex items-center gap-2 min-w-0"
-          style={{ paddingInlineStart: level * 24 }}
+          style={{
+            paddingInlineStart: level * 24,
+          }}
         >
           {hasChildren ? (
             <div className="w-5 h-5 flex items-center justify-center shrink-0">
@@ -76,7 +75,10 @@ const TreeNode = ({
               ) : isExpanded ? (
                 <ChevronDown size={16} className="text-gray-400" />
               ) : (
-                <ChevronRight size={16} className="text-gray-400" />
+                <ChevronRight
+                  size={16}
+                  className="text-gray-400 rtl:rotate-180"
+                />
               )}
             </div>
           ) : (
@@ -107,7 +109,9 @@ const TreeNode = ({
         <span
           className={`text-sm font-medium ${node.isActive !== false ? 'text-emerald-600' : 'text-red-500'}`}
         >
-          {node.isActive !== false ? 'نشط' : 'غير نشط'}
+          {node.isActive !== false
+            ? t('accounting:labels.active2')
+            : t('accounting:labels.inactive3')}
         </span>
 
         {/* Locked in Journal */}
@@ -116,10 +120,14 @@ const TreeNode = ({
         ) : node.lockedInJournal ? (
           <span
             className="flex items-center gap-1 text-amber-600"
-            title="هذا الحساب مقفل ولا يمكن استخدامه في القيود"
+            title={t(
+              'accounting:messages.thisAccountIsLockedAndCannotBeUsedIn'
+            )}
           >
             <Lock size={12} />
-            <span className="text-[10px] font-semibold">مقفل</span>
+            <span className="text-[10px] font-semibold">
+              {t('accounting:labels.locked')}
+            </span>
           </span>
         ) : (
           <span className="text-sm text-gray-300">-</span>
@@ -142,7 +150,9 @@ const TreeNode = ({
           {/* Vertical line running through all children */}
           <div
             className="absolute top-0 bottom-0 w-px bg-gray-200"
-            style={{ insetInlineStart: `${indentPx}px` }}
+            style={{
+              insetInlineStart: `${indentPx}px`,
+            }}
           />
           {resolvedChildren.map((child) => (
             <div key={getNodeId(child)} className="relative">
@@ -175,5 +185,4 @@ const TreeNode = ({
     </div>
   );
 };
-
 export default TreeNode;

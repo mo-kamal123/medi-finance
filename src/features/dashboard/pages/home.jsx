@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import {
   FileText,
   BarChart3,
@@ -20,7 +21,7 @@ import '../dashboard.css';
 import { getHomeDashboard } from '../dashboard.api';
 import { formatChange, formatNumber } from '../dashboard-format';
 import { canViewRoute, filterNavigation } from '../../auth/route-permissions';
-import { links } from '../../../shared/utils/sidebar-data';
+import { links, navigationLabel } from '../../../shared/utils/sidebar-data';
 import { getErrorMessage } from '../../../shared/lib/toast';
 import PageLoader from '../../../shared/ui/page-loader';
 
@@ -31,16 +32,19 @@ const actionIcons = {
   '/customers-invoices': Calculator,
 };
 
-const getModuleShortcuts = (items) =>
-  items.flatMap(({ name, link, icon, sub }) =>
-    sub
-      ? getModuleShortcuts(sub)
+const getModuleShortcuts = (items, t) =>
+  items.flatMap((item) => {
+    const { link, icon, sub } = item;
+    return sub
+      ? getModuleShortcuts(sub, t)
       : link === '/'
         ? []
-        : [{ title: name, link, icon }]
-  );
+        : [{ title: navigationLabel(item, t), link, icon }];
+  });
 
 const Home = () => {
+  const { t, i18n } = useTranslation('dashboard');
+  const { t: navT } = useTranslation('navigation');
   const permissions = useOutletContext();
   const canViewDashboard = permissions?.Dashboard?.View === true;
   const dashboard = useQuery({
@@ -50,20 +54,23 @@ const Home = () => {
   });
 
   if (!canViewDashboard) {
-    const modules = getModuleShortcuts(filterNavigation(links, permissions));
+    const modules = getModuleShortcuts(
+      filterNavigation(links, permissions),
+      navT
+    );
     return (
-      <div className="dash-home" dir="rtl">
+      <div className="dash-home" dir={i18n.dir()}>
         <WelcomeSection isDashboard={false} />
         {modules.length > 0 ? (
           <QuickActionsSection
-            title="الأقسام المتاحة لك"
+            title={t('availableModules')}
             quickActions={modules}
             fourColumns
           />
         ) : (
           permissions && (
             <p className="rounded-xl border border-gray-200 bg-white p-6 text-gray-600">
-              لا توجد أقسام متاحة لحسابك حالياً.
+              {t('noModules')}
             </p>
           )
         )}
@@ -74,7 +81,7 @@ const Home = () => {
   if (dashboard.isPending) {
     return (
       <div role="status" aria-busy="true">
-        <PageLoader label="جاري تحميل لوحة التحكم..." />
+        <PageLoader label={t('loading')} />
       </div>
     );
   }
@@ -82,13 +89,13 @@ const Home = () => {
   if (dashboard.isError) {
     return (
       <div role="alert" className="rounded-xl bg-red-50 p-6 text-red-700">
-        {getErrorMessage(dashboard.error, 'تعذر تحميل لوحة التحكم.')}
+        {getErrorMessage(dashboard.error, t('loadError'))}
         <button
           type="button"
           onClick={() => void dashboard.refetch()}
           className="mx-3 underline"
         >
-          إعادة المحاولة
+          {t('common:actions.retry')}
         </button>
       </div>
     );
@@ -97,20 +104,20 @@ const Home = () => {
   const data = dashboard.data;
   const stats = [
     {
-      title: 'إجمالي الإيرادات',
+      title: t('totalRevenue'),
       metric: data.totalRevenue,
       icon: ArrowDownLeft,
       tone: 'bg-teal-50 text-teal-700',
     },
     {
-      title: 'إجمالي المصروفات',
+      title: t('totalExpenses'),
       metric: data.totalExpenses,
       lowerIsBetter: true,
       icon: ArrowUpRight,
       tone: 'bg-red-50 text-red-700',
     },
     {
-      title: 'صافي الربح',
+      title: t('netProfit'),
       featured: true,
       metric: data.netProfit,
       icon: Wallet,
@@ -122,17 +129,17 @@ const Home = () => {
       ...stat,
       value: formatNumber(metric?.value),
       previousValue: formatNumber(metric?.previousValue),
-      currency: 'ج.م',
+      currency: t('currency'),
       change: formatChange(change),
       trend: change > 0 ? 'up' : change < 0 ? 'down' : 'neutral',
       positive: lowerIsBetter ? change < 0 : change > 0,
     };
   });
   stats.push({
-    title: 'عدد الحسابات',
+    title: t('accountCount'),
     value: formatNumber(data.accounts?.total),
     change: formatChange(data.accounts?.createdInPeriod, false),
-    changeLabel: 'حسابات أُنشئت خلال الفترة',
+    changeLabel: t('accountsCreated'),
     trend: data.accounts?.createdInPeriod > 0 ? 'up' : 'neutral',
     positive: true,
     icon: FolderTree,
@@ -146,16 +153,22 @@ const Home = () => {
         /^\/(?!\/)/.test(url) &&
         canViewRoute(permissions, url)
     )
-    .map(({ name, description, url }) => ({
-      title: name,
-      description,
+    .map(({ name, description, descriptionEn, descriptionAr, url }) => ({
+      title: navigationLabel({ name, link: url }, navT),
+      description:
+        i18n.resolvedLanguage === 'en'
+          ? descriptionEn ||
+            t(`actionDescriptions.${url.slice(1)}`, {
+              defaultValue: description || '',
+            })
+          : descriptionAr || description,
       link: url,
       icon: actionIcons[url] ?? LayoutGrid,
     }));
   const canViewActivities = data.canViewActivities === true;
 
   return (
-    <div className="dash-home" dir="rtl">
+    <div className="dash-home" dir={i18n.dir()}>
       <WelcomeSection dashboard={data} />
       <dl className="dash-stats">
         {stats.map((stat) => (

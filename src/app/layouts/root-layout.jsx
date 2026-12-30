@@ -1,4 +1,5 @@
 import { createQueryClient } from '../api/queryClient';
+import { useTranslation } from 'react-i18next';
 import { AuthProfileContext } from '../../features/auth/auth-profile-context';
 import { getErrorMessage } from '../../shared/lib/toast';
 import { useId, useState } from 'react';
@@ -13,6 +14,7 @@ import PageLoader from '../../shared/ui/page-loader';
 import khusmLogo from '../assets/Khusm Logo (1).png';
 
 const AuthenticatedLayout = () => {
+  const { t } = useTranslation('navigation');
   const sessionId = useId();
   const { pathname } = useLocation();
   const profile = useQuery({
@@ -31,7 +33,7 @@ const AuthenticatedLayout = () => {
     return (
       <div role="status" aria-busy="true" className="h-dvh w-full">
         <PageLoader
-          label="جاري تحميل صلاحيات المستخدم..."
+          label={t('loadingPermissions')}
           className="h-full rounded-none border-0 bg-white"
         />
       </div>
@@ -42,13 +44,13 @@ const AuthenticatedLayout = () => {
     return (
       <div className="flex min-h-dvh items-center justify-center p-6">
         <div role="alert" className="rounded-xl bg-red-50 p-6 text-red-700">
-          {getErrorMessage(profile.error, 'تعذر تحميل صلاحيات المستخدم.')}
+          {getErrorMessage(profile.error, t('permissionsError'))}
           <button
             type="button"
             onClick={() => void profile.refetch()}
             className="mx-3 underline"
           >
-            إعادة المحاولة
+            {t('common:actions.retry')}
           </button>
         </div>
       </div>
@@ -77,7 +79,7 @@ const AuthenticatedLayout = () => {
                     role="alert"
                     className="rounded-xl bg-amber-50 p-6 text-amber-800"
                   >
-                    ليس لديك صلاحية لعرض هذه الصفحة.
+                    {t('pageDenied')}
                   </div>
                 )}
               </div>

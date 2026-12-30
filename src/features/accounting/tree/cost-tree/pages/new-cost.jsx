@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { FolderPlus } from 'lucide-react';
@@ -5,24 +6,30 @@ import Breadcrumb from '../../../../../shared/ui/breadcrumb';
 import CostCenterForm from '../components/cost-form';
 import useCostTree from '../hooks/use-cost-tree';
 import useCreateCost from '../hooks/use-create-cost';
-
 const NewCost = () => {
+  const { t } = useTranslation('accounting');
   const [searchParams] = useSearchParams();
   const { data: parentCenters = [] } = useCostTree();
   const { mutateAsync, isPending } = useCreateCost();
   const defaultValues = useMemo(
-    () => ({ parentID: searchParams.get('parentID') || 0 }),
+    () => ({
+      parentID: searchParams.get('parentID') || 0,
+    }),
     [searchParams]
   );
-
   return (
     <div className="min-h-screen p-6">
       <div className="mx-auto w-full">
         <div className="mb-6">
           <Breadcrumb
             items={[
-              { label: 'شجرة مراكز التكلفة', to: '/cost-tree' },
-              { label: 'إضافة مركز تكلفة' },
+              {
+                label: t('accounting:labels.costCenterTree'),
+                to: '/cost-tree',
+              },
+              {
+                label: t('accounting:labels.addCostCenter'),
+              },
             ]}
           />
         </div>
@@ -32,9 +39,11 @@ const NewCost = () => {
               <FolderPlus size={20} aria-hidden="true" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold">إضافة مركز تكلفة جديد</h1>
+              <h1 className="text-2xl font-bold">
+                {t('accounting:labels.addNewCostCenter')}
+              </h1>
               <p className="mt-1 text-sm text-white/80">
-                قم بإدخال بيانات المركز لإضافته إلى شجرة مراكز التكلفة
+                {t('accounting:messages.enterCenterDetailsToAddItToTheCost')}
               </p>
             </div>
           </div>
@@ -58,5 +67,4 @@ const NewCost = () => {
     </div>
   );
 };
-
 export default NewCost;

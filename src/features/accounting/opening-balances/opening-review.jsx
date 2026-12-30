@@ -1,56 +1,69 @@
+import { accountingName } from '../accounting-i18n.js';
+import i18n from '../../../app/i18n/index.js';
+import { useTranslation } from 'react-i18next';
 import { Amount } from './opening-balance-ui';
 import { reconciliationTotals } from './opening-balances.utils';
 export const OpeningTable = ({
   columns,
   rows,
-  empty = 'لا توجد سطور بعد. ارفع الملف أو أضف سطرًا يدويًا.',
-}) => (
-  <div className="overflow-x-auto rounded-xl border border-gray-200">
-    <table className="w-full whitespace-nowrap text-right text-sm">
-      <thead className="bg-gray-50 text-gray-600">
-        <tr>
-          {columns.map(([label]) => (
-            <th key={label} className="p-3 font-semibold">
-              {label}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row, index) => (
-          <tr key={row.lineID ?? index} className="border-t border-gray-100">
-            {columns.map(([label, render]) => (
-              <td key={label} className="p-3">
-                {render(row, index) ?? '—'}
-              </td>
+  empty = i18n.t('accounting:messages.noLinesYetUploadAFileOrAddA'),
+}) => {
+  useTranslation('accounting');
+  return (
+    <div className="overflow-x-auto rounded-xl border border-gray-200">
+      <table className="w-full whitespace-nowrap text-start text-sm">
+        <thead className="bg-gray-50 text-gray-600">
+          <tr>
+            {columns.map(([label]) => (
+              <th key={label} className="p-3 font-semibold">
+                {label}
+              </th>
             ))}
           </tr>
-        ))}
-      </tbody>
-    </table>
-    {!rows.length && (
-      <p className="p-8 text-center text-sm text-gray-500">{empty}</p>
-    )}
-  </div>
-);
-const cards = [
-  ['إجمالي مدين الميزان', 'debit'],
-  ['إجمالي دائن الميزان', 'credit'],
-  ['الفرق العام', 'difference'],
-  ['رصيد العملاء في الميزان', 'customerBalance'],
-  ['مجموع البوالص والعملاء', 'customerDetails'],
-  ['فرق العملاء', 'customerDifference'],
-  ['رصيد الموردين في الميزان', 'supplierBalance'],
-  ['مجموع الموردين والباتشات', 'supplierDetails'],
-  ['فرق الموردين', 'supplierDifference'],
+        </thead>
+        <tbody>
+          {rows.map((row, index) => (
+            <tr key={row.lineID ?? index} className="border-t border-gray-100">
+              {columns.map(([label, render]) => (
+                <td key={label} className="p-3">
+                  {render(row, index) ?? '—'}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {!rows.length && (
+        <p className="p-8 text-center text-sm text-gray-500">{empty}</p>
+      )}
+    </div>
+  );
+};
+const getCards = () => [
+  [i18n.t('accounting:labels.trialBalanceTotalDebit'), 'debit'],
+  [i18n.t('accounting:labels.trialBalanceTotalCredit'), 'credit'],
+  [i18n.t('accounting:labels.overallDifference'), 'difference'],
+  [
+    i18n.t('accounting:labels.customerBalanceInTheTrialBalance'),
+    'customerBalance',
+  ],
+  [i18n.t('accounting:labels.totalPoliciesAndCustomers'), 'customerDetails'],
+  [i18n.t('accounting:labels.customerDifference'), 'customerDifference'],
+  [
+    i18n.t('accounting:labels.supplierBalanceInTheTrialBalance'),
+    'supplierBalance',
+  ],
+  [i18n.t('accounting:labels.totalSuppliersAndBatches'), 'supplierDetails'],
+  [i18n.t('accounting:labels.supplierDifference'), 'supplierDifference'],
 ];
 export default function OpeningReview({ batch }) {
+  const { t } = useTranslation('accounting');
   const totals = reconciliationTotals(batch);
   const differences = batch?.reconciliation?.accountDifferences ?? [];
   return (
     <div className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-3">
-        {cards.map(([label, key]) => (
+        {getCards().map(([label, key]) => (
           <div
             key={key}
             className={
@@ -70,22 +83,31 @@ export default function OpeningReview({ batch }) {
         ))}
       </div>
       <p className="text-sm text-gray-500">
-        الأرقام ونتائج المطابقة من الخادم فقط. القيم غير المتاحة تظهر — وتمنع
-        التحقق والاعتماد.
+        {t(
+          'accounting:messages.figuresAndReconciliationResultsComeOnlyFromTheServer'
+        )}
       </p>
-      <h3 className="font-bold">فروق الحسابات</h3>
+      <h3 className="font-bold">{t('accounting:labels.accountDifferences')}</h3>
       <OpeningTable
         rows={differences}
-        empty="لم يرسل الخادم تفاصيل المطابقة بعد."
+        empty={t(
+          'accounting:messages.theServerHasNotSentReconciliationDetailsYet'
+        )}
         columns={[
-          ['الحساب', (r) => r.accountNameAr ?? r.accountCode],
-          ['رصيد الميزان', (r) => <Amount value={r.trialBalanceAmount} />],
           [
-            'الرصيد التفصيلي المستورد',
+            t('accounting:labels.account'),
+            (r) => accountingName(r, 'accountName') || r.accountCode,
+          ],
+          [
+            t('accounting:labels.trialBalanceAmount'),
+            (r) => <Amount value={r.trialBalanceAmount} />,
+          ],
+          [
+            t('accounting:labels.importedDetailedBalance'),
             (r) => <Amount value={r.detailAmount} />,
           ],
           [
-            'الفرق',
+            t('accounting:labels.difference'),
             (r) => (
               <span
                 className={
@@ -97,13 +119,13 @@ export default function OpeningReview({ batch }) {
             ),
           ],
           [
-            'الحالة',
+            t('accounting:labels.status'),
             (r) =>
               r.isMatched === true
-                ? 'مطابق'
+                ? t('accounting:labels.matched')
                 : r.isMatched === false
-                  ? 'غير مطابق'
-                  : 'بانتظار المطابقة',
+                  ? t('accounting:labels.unmatched')
+                  : t('accounting:labels.awaitingReconciliation'),
           ],
         ]}
       />

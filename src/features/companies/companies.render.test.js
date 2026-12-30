@@ -19,6 +19,8 @@ test('company pages and user creation expose company controls only for Super Adm
     },
   });
   try {
+    const { default: i18n } = await server.ssrLoadModule('/src/app/i18n/index.js');
+    await i18n.changeLanguage('ar');
     const { AuthProfileContext } = await server.ssrLoadModule(
       '/src/features/auth/auth-profile-context.js'
     );

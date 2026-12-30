@@ -1,3 +1,8 @@
+import {
+  accountingName,
+  accountingTypeLabel,
+} from '../../../accounting-i18n.js';
+import { useTranslation } from 'react-i18next';
 import KpiCard from '../../../../../shared/ui/kpi-card';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
@@ -26,9 +31,7 @@ import useAccountRoots from '../hooks/use-account-roots';
 import useSearchAccounts from '../hooks/use-search-accounts';
 import { getAccountChildren, getAccountsTree } from '../api/accounts-tree';
 import { getErrorMessage, toast } from '../../../../../shared/lib/toast';
-
 const getAccountId = (account) => account.accountID ?? account.id;
-
 const attachChildren = (nodes, cache) =>
   nodes.map((node) => ({
     ...node,
@@ -36,7 +39,6 @@ const attachChildren = (nodes, cache) =>
       ? attachChildren(cache[getAccountId(node)], cache)
       : (node.children ?? []),
   }));
-
 const flattenTree = (nodes) => {
   const result = [];
   const walk = (list) => {
@@ -48,8 +50,8 @@ const flattenTree = (nodes) => {
   walk(nodes);
   return result;
 };
-
 const AccountsTree = () => {
+  const { t } = useTranslation('accounting');
   const [searchQuery, setSearchQuery] = useState('');
   const [fromLevel, setFromLevel] = useState('');
   const [toLevel, setToLevel] = useState('');
@@ -64,40 +66,32 @@ const AccountsTree = () => {
   const [childrenCache, setChildrenCache] = useState({});
   const [loadingNodes, setLoadingNodes] = useState({});
   const pendingRef = useRef({});
-
   const { data: roots = [], isLoading: rootsLoading } = useAccountRoots({
     isActive: true,
   });
   const navigate = useNavigate();
-
   const debouncedSearch = useDebounce(searchQuery, 500);
   const isSearching = searchQuery.trim().length > 0 && levelFilters === null;
-
   const { data: searchResults = [], isFetching: searchLoading } =
     useSearchAccounts({
       searchText: levelFilters === null ? debouncedSearch : '',
       accountType: filterType,
     });
-
   const treeWithChildren = useMemo(
     () => fullTree ?? attachChildren(roots, childrenCache),
     [fullTree, roots, childrenCache]
   );
-
   const allAccounts = useMemo(
     () => flattenTree(treeWithChildren),
     [treeWithChildren]
   );
-
   const filteredTree = useMemo(() => {
     return filterTree(treeWithChildren, searchQuery, filterType);
   }, [treeWithChildren, searchQuery, filterType]);
-
   const accountTypes = useMemo(() => {
     const types = new Set(allAccounts.map((acc) => acc.accountType));
     return Array.from(types).sort();
   }, [allAccounts]);
-
   const stats = useMemo(() => {
     const total = allAccounts.length;
     const active = allAccounts.filter((acc) => acc.isActive).length;
@@ -105,26 +99,39 @@ const AccountsTree = () => {
       acc[type] = allAccounts.filter((t) => t.accountType === type).length;
       return acc;
     }, {});
-    return { total, active, byType };
+    return {
+      total,
+      active,
+      byType,
+    };
   }, [allAccounts, accountTypes]);
-
-  const handleExpand = useCallback(async (node) => {
-    if (fullTree !== null) return;
-    const id = getAccountId(node);
-    if (!node.hasChildren) return;
-    if (pendingRef.current[id]) return;
-
-    pendingRef.current[id] = true;
-    setLoadingNodes((prev) => ({ ...prev, [id]: true }));
-    try {
-      const data = await getAccountChildren(id);
-      setChildrenCache((prev) => ({ ...prev, [id]: data }));
-    } finally {
-      setLoadingNodes((prev) => ({ ...prev, [id]: false }));
-      delete pendingRef.current[id];
-    }
-  }, [fullTree]);
-
+  const handleExpand = useCallback(
+    async (node) => {
+      if (fullTree !== null) return;
+      const id = getAccountId(node);
+      if (!node.hasChildren) return;
+      if (pendingRef.current[id]) return;
+      pendingRef.current[id] = true;
+      setLoadingNodes((prev) => ({
+        ...prev,
+        [id]: true,
+      }));
+      try {
+        const data = await getAccountChildren(id);
+        setChildrenCache((prev) => ({
+          ...prev,
+          [id]: data,
+        }));
+      } finally {
+        setLoadingNodes((prev) => ({
+          ...prev,
+          [id]: false,
+        }));
+        delete pendingRef.current[id];
+      }
+    },
+    [fullTree]
+  );
   const handleResetLevels = () => {
     if (treePendingRef.current) return;
     setFromLevel('');
@@ -133,22 +140,30 @@ const AccountsTree = () => {
     setFullTree(null);
     setExpandedAll(false);
   };
-
   const handleApplyLevels = async (event) => {
     event.preventDefault();
     if (treePendingRef.current) return;
     const params = {};
-    for (const [key, value] of Object.entries({ fromLevel, toLevel })) {
+    for (const [key, value] of Object.entries({
+      fromLevel,
+      toLevel,
+    })) {
       if (value === '') continue;
       const level = Number(value);
       if (!Number.isInteger(level) || level < 1 || level > 6) {
-        toast.error('المستوى يجب أن يكون عدداً صحيحاً بين 1 و6');
+        toast.error(t('accounting:messages.levelMustBeAnIntegerBetween1And6'));
         return;
       }
       params[key] = level;
     }
-    if (params.fromLevel != null && params.toLevel != null && params.fromLevel > params.toLevel) {
-      toast.error('مستوى البداية يجب ألا يتجاوز مستوى النهاية');
+    if (
+      params.fromLevel != null &&
+      params.toLevel != null &&
+      params.fromLevel > params.toLevel
+    ) {
+      toast.error(
+        t('accounting:messages.theStartLevelMustNotExceedTheEndLevel')
+      );
       return;
     }
     if (Object.keys(params).length === 0) {
@@ -163,20 +178,23 @@ const AccountsTree = () => {
       setLevelFilters(params);
       setExpandedAll(true);
     } catch (error) {
-      toast.error(getErrorMessage(error, 'تعذر تحميل شجرة الحسابات'));
+      toast.error(
+        getErrorMessage(
+          error,
+          t('accounting:labels.unableToLoadTheChartOfAccounts')
+        )
+      );
     } finally {
       treePendingRef.current = false;
       setTreeLoading(false);
     }
   };
-
   const handleToggleAll = async () => {
     if (treePendingRef.current) return;
     if (expandedAll) {
       setExpandedAll(false);
       return;
     }
-
     treePendingRef.current = true;
     setTreeLoading(true);
     try {
@@ -186,54 +204,62 @@ const AccountsTree = () => {
       setFilterType('all');
       setExpandedAll(true);
     } catch (error) {
-      toast.error(getErrorMessage(error, 'تعذر تحميل شجرة الحسابات'));
+      toast.error(
+        getErrorMessage(
+          error,
+          t('accounting:labels.unableToLoadTheChartOfAccounts')
+        )
+      );
     } finally {
       treePendingRef.current = false;
       setTreeLoading(false);
     }
   };
-
   const isLoading = useCallback(
     (node) => !!loadingNodes[node.accountID],
     [loadingNodes]
   );
-
   const editAccount = (account) => {
     navigate(`${getAccountId(account)}`);
   };
-
   const addSubAccount = (account) => {
     navigate(`new?parentId=${getAccountId(account)}`);
   };
-
   const disableAccount = (account) => {
     setSelectedNode(account);
     setModalOpen(true);
   };
-
   const handleConfirmDisable = () => {
-    console.log('تم تعطيل:', selectedNode);
+    console.log(t('accounting:labels.disabled2'), selectedNode);
     setModalOpen(false);
   };
-
   const actions = [
-    { label: 'تعديل الحساب', onClick: editAccount, icon: Pencil },
     {
-      label: 'إضافة حساب فرعي',
+      label: t('accounting:labels.editAccount'),
+      onClick: editAccount,
+      icon: Pencil,
+    },
+    {
+      label: t('accounting:labels.addSubaccount'),
       onClick: addSubAccount,
       icon: PlusCircle,
     },
     {
-      label: 'تعطيل الحساب',
+      label: t('accounting:labels.disableAccount'),
       onClick: disableAccount,
       icon: Ban,
       danger: true,
     },
   ];
-
   return (
     <div className="space-y-6 p-6">
-      <Breadcrumb items={[{ label: 'شجرة الحسابات' }]} />
+      <Breadcrumb
+        items={[
+          {
+            label: t('accounting:labels.chartOfAccounts'),
+          },
+        ]}
+      />
       {/* Header */}
       <div className="bg-white rounded-xl p-6  border border-gray-200">
         <div className="flex items-center justify-between flex-wrap gap-4">
@@ -242,9 +268,11 @@ const AccountsTree = () => {
               <FolderTree size={20} aria-hidden="true" />
             </div>
             <div className="flex flex-col gap-1">
-              <h1 className="text-xl font-bold md:text-2xl">شجرة الحسابات</h1>
+              <h1 className="text-xl font-bold md:text-2xl">
+                {t('accounting:labels.chartOfAccounts')}
+              </h1>
               <p className="text-gray-600 text-sm">
-                عرض وإدارة جميع الحسابات المحاسبية
+                {t('accounting:labels.viewAndManageAllAccountingAccounts')}
               </p>
             </div>
           </div>
@@ -264,21 +292,25 @@ const AccountsTree = () => {
               ) : (
                 <ChevronsUpDown size={16} />
               )}
-              {treeLoading ? 'جاري تحميل الشجرة...' : expandedAll ? 'طي الكل' : 'توسيع الكل'}
+              {treeLoading
+                ? t('accounting:labels.loadingTree')
+                : expandedAll
+                  ? t('accounting:labels.collapseAll')
+                  : t('accounting:labels.expandAll')}
             </button>
             {/* <button
               onClick={() => navigate('/link')}
               className="px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-medium text-gray-700 transition-colors flex items-center gap-2"
-            >
+             >
               <Link size={16} />
               ربط
-            </button> */}
+             </button> */}
             <button
               onClick={() => navigate('new')}
               className="px-4 py-2 bg-primary hover:bg-primary/90 text-white rounded-lg text-sm font-medium transition-colors flex items-center gap-2"
             >
               <PlusIcon size={16} />
-              انشاء
+              {t('accounting:labels.create')}
             </button>
           </div>
         </div>
@@ -287,23 +319,32 @@ const AccountsTree = () => {
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         {[
           {
-            label: 'إجمالي الحسابات',
+            label: t('accounting:labels.totalAccounts'),
             value: stats.total,
             color: 'text-gray-900',
           },
-          { label: 'نشطة', value: stats.active, color: 'text-emerald-700' },
           {
-            label: 'غير نشطة',
+            label: t('accounting:labels.active3'),
+            value: stats.active,
+            color: 'text-emerald-700',
+          },
+          {
+            label: t('accounting:labels.inactive2'),
             value: stats.total - stats.active,
             color: 'text-red-600',
           },
           {
-            label: 'أنواع الحسابات',
+            label: t('accounting:labels.accountTypes'),
             value: accountTypes.length,
             color: 'text-primary',
           },
         ].map((card) => (
-          <KpiCard key={card.label} label={card.label} value={card.value} tone={card.color} />
+          <KpiCard
+            key={card.label}
+            label={card.label}
+            value={card.value}
+            tone={card.color}
+          />
         ))}
       </div>
       {/* Search and Filter */}
@@ -313,37 +354,47 @@ const AccountsTree = () => {
           onSearchChange={setSearchQuery}
           filterValue={filterType}
           onFilterChange={setFilterType}
-          filterOptions={accountTypes}
-          searchPlaceholder="ابحث عن حساب..."
-          allLabel="جميع الأنواع"
+          filterOptions={accountTypes.map((value) => ({
+            value,
+            label: accountingTypeLabel(value),
+          }))}
+          searchPlaceholder={t('accounting:labels.searchForAnAccount')}
+          allLabel={t('accounting:labels.allTypes2')}
         />
-        <form onSubmit={handleApplyLevels} className="grid grid-cols-1 items-end gap-4 border-t border-gray-100 pt-4 md:grid-cols-2 xl:grid-cols-4">
+        <form
+          onSubmit={handleApplyLevels}
+          className="grid grid-cols-1 items-end gap-4 border-t border-gray-100 pt-4 md:grid-cols-2 xl:grid-cols-4"
+        >
           <FormInput
             id="accounts-from-level"
-            label="من المستوى"
+            label={t('accounting:labels.fromLevel')}
             as="select"
-            placeholder="جميع المستويات"
+            placeholder={t('accounting:labels.allLevels2')}
             value={fromLevel}
             onChange={(event) => setFromLevel(event.target.value)}
             disabled={treeLoading}
           >
-            <option value="">جميع المستويات</option>
+            <option value="">{t('accounting:labels.allLevels2')}</option>
             {[1, 2, 3, 4, 5, 6].map((level) => (
-              <option key={level} value={level}>المستوى {level}</option>
+              <option key={level} value={level}>
+                {t('accounting:labels.level')} {level}
+              </option>
             ))}
           </FormInput>
           <FormInput
             id="accounts-to-level"
-            label="إلى المستوى"
+            label={t('accounting:labels.toLevel')}
             as="select"
-            placeholder="جميع المستويات"
+            placeholder={t('accounting:labels.allLevels2')}
             value={toLevel}
             onChange={(event) => setToLevel(event.target.value)}
             disabled={treeLoading}
           >
-            <option value="">جميع المستويات</option>
+            <option value="">{t('accounting:labels.allLevels2')}</option>
             {[1, 2, 3, 4, 5, 6].map((level) => (
-              <option key={level} value={level}>المستوى {level}</option>
+              <option key={level} value={level}>
+                {t('accounting:labels.level')} {level}
+              </option>
             ))}
           </FormInput>
           <button
@@ -351,15 +402,17 @@ const AccountsTree = () => {
             disabled={treeLoading}
             className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            تطبيق المستويات
+            {t('accounting:labels.applyLevels')}
           </button>
           <button
             type="button"
             onClick={handleResetLevels}
-            disabled={treeLoading || (!fromLevel && !toLevel && levelFilters === null)}
+            disabled={
+              treeLoading || (!fromLevel && !toLevel && levelFilters === null)
+            }
             className="rounded-lg bg-gray-100 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            إعادة تعيين المستويات
+            {t('accounting:labels.resetLevels')}
           </button>
         </form>
       </div>
@@ -371,30 +424,39 @@ const AccountsTree = () => {
           <div className="min-w-[620px]">
             <div
               className="sticky top-0 z-10 grid items-center bg-primary px-3 py-4 text-start text-sm font-semibold text-white select-none"
-              style={{ gridTemplateColumns: GRID_COLUMNS }}
+              style={{
+                gridTemplateColumns: GRID_COLUMNS,
+              }}
             >
-              <span className="ps-[54px]">اسم الحساب</span>
-              <span>الكود</span>
-              <span>الحالة</span>
-              <span>مقفل</span>
-              <span>الإجراءات</span>
+              <span className="ps-[54px]">
+                {t('accounting:labels.accountName')}
+              </span>
+              <span>{t('accounting:labels.code')}</span>
+              <span>{t('accounting:labels.status')}</span>
+              <span>{t('accounting:labels.locked')}</span>
+              <span>{t('accounting:labels.actions')}</span>
             </div>
 
             <div>
               {rootsLoading || treeLoading ? (
-                <div role="status" className="flex items-center justify-center py-12 text-gray-400">
-                  <RefreshCw size={24} className="animate-spin ml-2" />
-                  جاري تحميل الحسابات...
+                <div
+                  role="status"
+                  className="flex items-center justify-center py-12 text-gray-400"
+                >
+                  <RefreshCw size={24} className="animate-spin me-2" />
+                  {t('accounting:labels.loadingAccounts')}
                 </div>
               ) : isSearching ? (
                 searchLoading && searchResults.length === 0 ? (
                   <div className="flex items-center justify-center py-12 text-gray-400">
-                    <RefreshCw size={24} className="animate-spin ml-2" />
-                    جاري البحث...
+                    <RefreshCw size={24} className="animate-spin me-2" />
+                    {t('accounting:labels.searching')}
                   </div>
                 ) : searchResults.length === 0 ? (
                   <div className="text-center py-12">
-                    <p className="text-gray-500">لا توجد حسابات مطابقة للبحث</p>
+                    <p className="text-gray-500">
+                      {t('accounting:labels.noAccountsMatchYourSearch')}
+                    </p>
                   </div>
                 ) : (
                   <div>
@@ -402,7 +464,9 @@ const AccountsTree = () => {
                       <div
                         key={getAccountId(account)}
                         className="grid items-center border-b border-gray-200 py-4 px-3 hover:bg-gray-50 transition-colors"
-                        style={{ gridTemplateColumns: GRID_COLUMNS }}
+                        style={{
+                          gridTemplateColumns: GRID_COLUMNS,
+                        }}
                       >
                         <div className="flex items-center gap-2 min-w-0 ps-7">
                           <FileText
@@ -410,7 +474,7 @@ const AccountsTree = () => {
                             className="shrink-0 text-gray-400"
                           />
                           <span className="text-lg font-medium text-gray-900 truncate">
-                            {account.nameAr || account.nameEn}
+                            {accountingName(account)}
                           </span>
                         </div>
                         <span className="text-sm font-mono text-gray-500 truncate">
@@ -419,13 +483,15 @@ const AccountsTree = () => {
                         <span
                           className={`text-sm font-medium ${account.isActive !== false ? 'text-emerald-600' : 'text-red-500'}`}
                         >
-                          {account.isActive !== false ? 'نشط' : 'غير نشط'}
+                          {account.isActive !== false
+                            ? t('accounting:labels.active2')
+                            : t('accounting:labels.inactive3')}
                         </span>
                         {account.lockedInJournal ? (
                           <span className="flex items-center gap-1 text-amber-600">
                             <Lock size={12} />
                             <span className="text-[10px] font-semibold">
-                              مقفل
+                              {t('accounting:labels.locked')}
                             </span>
                           </span>
                         ) : (
@@ -451,7 +517,7 @@ const AccountsTree = () => {
                       key={getAccountId(account)}
                       node={account}
                       expandedAll={expandedAll}
-                      getLabel={(a) => a.nameAr}
+                      getLabel={(a) => accountingName(a)}
                       getCode={(a) => a.accountCode}
                       getChildren={(a) => a.children}
                       getParentId={(a) => a.parentId}
@@ -463,7 +529,9 @@ const AccountsTree = () => {
                 </div>
               ) : (
                 <div className="text-center py-12">
-                  <p className="text-gray-500">لا توجد حسابات مطابقة للبحث</p>
+                  <p className="text-gray-500">
+                    {t('accounting:labels.noAccountsMatchYourSearch')}
+                  </p>
                 </div>
               )}
             </div>
@@ -474,13 +542,17 @@ const AccountsTree = () => {
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
         onConfirm={handleConfirmDisable}
-        title="تعطيل الحساب"
-        description={`هل أنت متأكد من رغبتك في تعطيل الحساب: ${selectedNode?.nameAr || ''}؟`}
-        confirmText="نعم، تعطيل"
-        cancelText="إلغاء"
+        title={t('accounting:labels.disableAccount')}
+        description={t(
+          'accounting:messages.areYouSureYouWantToDisableAccount',
+          {
+            v0: accountingName(selectedNode),
+          }
+        )}
+        confirmText={t('accounting:labels.yesDisable')}
+        cancelText={t('accounting:labels.cancel')}
       />
     </div>
   );
 };
-
 export default AccountsTree;

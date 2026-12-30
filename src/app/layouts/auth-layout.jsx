@@ -1,5 +1,7 @@
 import { Navigate, Outlet } from 'react-router-dom';
 import { useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
+import LanguageSwitcher from '../../shared/components/language-switcher';
 import { useSelector } from 'react-redux';
 import {
   ArrowUpLeft,
@@ -18,18 +20,15 @@ import khusmLogo from '../assets/Khusm Logo (1).png';
 import './auth-layout.css';
 
 const AuthLayout = () => {
+  const { t, i18n } = useTranslation('auth');
   const [colorMode, setColorMode] = useState(getSavedColorMode);
   const loggedIn = useSelector((state) => state.auth.token);
   if (loggedIn) return <Navigate to="/" replace />;
 
   return (
-    <div className="auth-shell" dir="rtl">
+    <div className="auth-shell" dir={i18n.dir()}>
       <header className="auth-header">
-        <a
-          href="/auth"
-          className="auth-wordmark"
-          aria-label="Medi Finance — تسجيل الدخول"
-        >
+        <a href="/auth" className="auth-wordmark" aria-label={t('brandLogin')}>
           <span className="auth-brand-icon">
             <ChartNoAxesCombined
               size={21}
@@ -42,21 +41,22 @@ const AuthLayout = () => {
           </span>
         </a>
         <div className="auth-header-actions">
-          <span className="auth-header-caption">مساحة عملك المالية</span>
+          <span className="auth-header-caption">{t('workspace')}</span>
+          <LanguageSwitcher />
           <div
             className="auth-mode-switch"
             role="group"
-            aria-label="مظهر الواجهة"
+            aria-label={t('appearance')}
           >
             {[
               {
                 mode: 'light',
-                label: 'الوضع الفاتح',
+                label: t('lightMode'),
                 icon: <Sun size={17} aria-hidden="true" />,
               },
               {
                 mode: 'dark',
-                label: 'الوضع الداكن',
+                label: t('darkMode'),
                 icon: <Moon size={17} aria-hidden="true" />,
               },
             ].map(({ mode, label, icon }) => (
@@ -91,55 +91,54 @@ const AuthLayout = () => {
           <div className="auth-story-content">
             <img src={logo} alt="Medi Finance" className="auth-story-logo" />
             <div className="auth-eyebrow">
-              <span /> إدارة مالية برؤية أوضح
+              <span /> {t('storyEyebrow')}
             </div>
             <h2 id="auth-story-title">
-              كل أرقامك. <br />
-              كل قراراتك. <br />
-              <span>في مكان واحد.</span>
+              <Trans
+                t={t}
+                i18nKey="storyTitle"
+                components={{ highlight: <span /> }}
+              />
             </h2>
-            <p className="auth-story-description">
-              من أول قيد إلى آخر تقرير، نظّم حساباتك وتابع أعمالك بخطوات أبسط
-              ورؤية أشمل.
-            </p>
+            <p className="auth-story-description">{t('storyDescription')}</p>
             <div className="auth-feature-list">
               <div>
                 <span className="auth-feature-icon">
                   <FolderTree size={19} aria-hidden="true" />
                 </span>
-                <span>حسابات منظّمة</span>
+                <span>{t('organizedAccounts')}</span>
                 <ArrowUpLeft size={15} aria-hidden="true" />
               </div>
               <div>
                 <span className="auth-feature-icon">
                   <Files size={19} aria-hidden="true" />
                 </span>
-                <span>معاملات مترابطة</span>
+                <span>{t('connectedTransactions')}</span>
                 <ArrowUpLeft size={15} aria-hidden="true" />
               </div>
               <div>
                 <span className="auth-feature-icon">
                   <ChartNoAxesCombined size={19} aria-hidden="true" />
                 </span>
-                <span>تقارير تساعدك على القرار</span>
+                <span>{t('decisionReports')}</span>
                 <ArrowUpLeft size={15} aria-hidden="true" />
               </div>
             </div>
           </div>
           <div className="auth-story-bottom">
-            <span>وضوح في التفاصيل. ثقة في الخطوة التالية.</span>
+            <span>{t('storyFooter')}</span>
             <span dir="ltr">MEDI / FINANCE</span>
           </div>
         </section>
-        <section className="auth-form-panel" aria-label="تسجيل الدخول">
+        <section className="auth-form-panel" aria-label={t('login')}>
           <Outlet />
         </section>
       </main>
 
       <footer className="auth-footer">
-        <span>ميدي فاينانس · نظام الإدارة المالية</span>
+        <span>{t('footer')}</span>
         <div dir="ltr" className="auth-powered">
-          <span>Powered by</span>
+          <span>{t('poweredBy')}</span>
           <img src={khusmLogo} alt="Khusm" />
         </div>
       </footer>

@@ -1,9 +1,9 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 
 const padDatePart = (value) => String(value).padStart(2, '0');
-const WEEK_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 const toDateInputValue = (value) => {
   if (!value) return '';
@@ -86,13 +86,31 @@ const getCalendarDays = (visibleMonth) => {
   return days;
 };
 
-const getMonthLabel = (value) =>
-  value.toLocaleDateString('en-GB', {
+const getMonthLabel = (value, locale) =>
+  value.toLocaleDateString(locale, {
+    calendar: 'gregory',
+    numberingSystem: 'latn',
     month: 'long',
     year: 'numeric',
   });
 
-const DateInput = ({ label, value, onChange, error, required, readOnly, minDate, ...props }) => {
+const DateInput = ({
+  label,
+  value,
+  onChange,
+  error,
+  required,
+  readOnly,
+  minDate,
+  ...props
+}) => {
+  const { t, i18n } = useTranslation('common');
+  const locale = i18n.resolvedLanguage === 'en' ? 'en-GB' : 'ar-EG';
+  const weekDays = Array.from({ length: 7 }, (_, index) =>
+    new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(
+      new Date(2023, 0, 1 + index)
+    )
+  );
   const wrapperRef = useRef(null);
   const [displayValue, setDisplayValue] = useState(() =>
     formatDateInputDisplay(value)
@@ -165,7 +183,8 @@ const DateInput = ({ label, value, onChange, error, required, readOnly, minDate,
 
     let formatted = '';
     if (digits.length > 4) {
-      formatted = digits.slice(0, 2) + '/' + digits.slice(2, 4) + '/' + digits.slice(4);
+      formatted =
+        digits.slice(0, 2) + '/' + digits.slice(2, 4) + '/' + digits.slice(4);
     } else if (digits.length > 2) {
       formatted = digits.slice(0, 2) + '/' + digits.slice(2);
     } else {
@@ -178,7 +197,11 @@ const DateInput = ({ label, value, onChange, error, required, readOnly, minDate,
 
   const getTodayValue = () => {
     const today = new Date();
-    return [today.getFullYear(), padDatePart(today.getMonth() + 1), padDatePart(today.getDate())].join('-');
+    return [
+      today.getFullYear(),
+      padDatePart(today.getMonth() + 1),
+      padDatePart(today.getDate()),
+    ].join('-');
   };
 
   const handleSelectDate = (date) => {
@@ -204,7 +227,11 @@ const DateInput = ({ label, value, onChange, error, required, readOnly, minDate,
   const moveMonth = (amount) => {
     setVisibleMonth(
       (currentMonth) =>
-        new Date(currentMonth.getFullYear(), currentMonth.getMonth() + amount, 1)
+        new Date(
+          currentMonth.getFullYear(),
+          currentMonth.getMonth() + amount,
+          1
+        )
     );
   };
 
@@ -229,18 +256,16 @@ const DateInput = ({ label, value, onChange, error, required, readOnly, minDate,
           className={`w-full rounded-lg border px-4 py-2.25 focus:outline-none hover:hover:border-primary/40 transition-all  ${
             readOnly ? 'pl-4 bg-gray-50 text-gray-600 cursor-default' : 'pl-11'
           } ${
-            error
-              ? 'border-red-400'
-              : 'border-gray-200 focus:border-primary/40'
+            error ? 'border-red-400' : 'border-gray-200 focus:border-primary/40'
           } ${props.className || ''}`}
         />
 
         {!readOnly && (
           <button
             type="button"
-            className="absolute left-2 top-1/2 -translate-y-1/2 rounded-md p-2 text-gray-500 transition hover:bg-gray-100 hover:text-primary"
+            className="absolute end-2 top-1/2 -translate-y-1/2 rounded-md p-2 text-gray-500 transition hover:bg-gray-100 hover:text-primary"
             onClick={() => setIsOpen((prev) => !prev)}
-            aria-label="Open calendar"
+            aria-label={t('calendar.open')}
           >
             <Calendar size={18} />
           </button>
@@ -250,6 +275,7 @@ const DateInput = ({ label, value, onChange, error, required, readOnly, minDate,
       {isOpen && calendarStyle
         ? createPortal(
             <div
+              dir={i18n.dir()}
               style={calendarStyle}
               onMouseDown={(e) => e.stopPropagation()}
               className="w-72 rounded-xl border border-gray-200 bg-white p-3 shadow-xl"
@@ -259,27 +285,27 @@ const DateInput = ({ label, value, onChange, error, required, readOnly, minDate,
                   type="button"
                   className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"
                   onClick={() => moveMonth(-1)}
-                  aria-label="Previous month"
+                  aria-label={t('calendar.previousMonth')}
                 >
-                  <ChevronRight size={18} />
+                  <ChevronRight size={18} className="ltr:rotate-180" />
                 </button>
 
                 <span className="text-sm font-semibold text-gray-800">
-                  {getMonthLabel(visibleMonth)}
+                  {getMonthLabel(visibleMonth, locale)}
                 </span>
 
                 <button
                   type="button"
                   className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"
                   onClick={() => moveMonth(1)}
-                  aria-label="Next month"
+                  aria-label={t('calendar.nextMonth')}
                 >
-                  <ChevronLeft size={18} />
+                  <ChevronLeft size={18} className="ltr:rotate-180" />
                 </button>
               </div>
 
               <div className="grid grid-cols-7 gap-1 text-center text-xs font-semibold text-gray-500">
-                {WEEK_DAYS.map((day) => (
+                {weekDays.map((day) => (
                   <span key={day}>{day}</span>
                 ))}
               </div>
@@ -288,7 +314,9 @@ const DateInput = ({ label, value, onChange, error, required, readOnly, minDate,
                 {getCalendarDays(visibleMonth).map((date, index) => {
                   const dateValue = date ? toDateInputValue(date) : '';
                   const isSelected = dateValue && dateValue === selectedValue;
-                  const isDisabled = Boolean(dateValue && minValue && dateValue < minValue);
+                  const isDisabled = Boolean(
+                    dateValue && minValue && dateValue < minValue
+                  );
 
                   return date ? (
                     <button
@@ -317,7 +345,7 @@ const DateInput = ({ label, value, onChange, error, required, readOnly, minDate,
                 onClick={handleSelectToday}
                 className="mt-3 w-full rounded-lg border border-primary/20 bg-primary/5 px-3 py-1.5 text-sm text-primary transition hover:bg-primary/10"
               >
-                اليوم
+                {t('calendar.today')}
               </button>
             </div>,
             document.body

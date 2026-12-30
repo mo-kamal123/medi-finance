@@ -1,13 +1,15 @@
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { BarChart3, Table2 } from 'lucide-react';
 import { formatNumber } from '../dashboard-format';
 
 const FinancialComparison = ({ dashboard }) => {
+  const { t, i18n } = useTranslation('dashboard');
   const [view, setView] = useState('chart');
   const rows = [
-    { name: 'الإيرادات', metric: dashboard.totalRevenue },
-    { name: 'المصروفات', metric: dashboard.totalExpenses },
-    { name: 'صافي الربح', metric: dashboard.netProfit },
+    { name: t('revenue'), metric: dashboard.totalRevenue },
+    { name: t('expenses'), metric: dashboard.totalExpenses },
+    { name: t('netProfit'), metric: dashboard.netProfit },
   ];
   const values = rows
     .flatMap(({ metric }) => [metric?.value, metric?.previousValue])
@@ -28,17 +30,17 @@ const FinancialComparison = ({ dashboard }) => {
     <section className="dash-panel dash-financial-chart">
       <header className="dash-section-heading">
         <div>
-          <h2>الأداء المالي</h2>
-          <p>الفترة الحالية مقارنة بالفترة السابقة · ج.م</p>
+          <h2>{t('financialPerformance')}</h2>
+          <p>{t('comparisonSubtitle')}</p>
         </div>
         <div
           className="dash-view-switch"
           role="group"
-          aria-label="طريقة عرض الأداء المالي"
+          aria-label={t('viewMode')}
         >
           <button
             type="button"
-            aria-label="رسم بياني"
+            aria-label={t('chart')}
             aria-pressed={view === 'chart'}
             onClick={() => setView('chart')}
           >
@@ -46,7 +48,7 @@ const FinancialComparison = ({ dashboard }) => {
           </button>
           <button
             type="button"
-            aria-label="جدول الأرقام"
+            aria-label={t('table')}
             aria-pressed={view === 'table'}
             onClick={() => setView('table')}
           >
@@ -55,29 +57,29 @@ const FinancialComparison = ({ dashboard }) => {
         </div>
       </header>
       {values.length === 0 ? (
-        <p className="dash-empty">لا توجد بيانات مالية للمقارنة.</p>
+        <p className="dash-empty">{t('noFinancialData')}</p>
       ) : view === 'chart' ? (
         <>
           <div className="dash-chart-legend">
             <span>
               <i className="dash-legend-current" />
-              الفترة الحالية
+              {t('currentPeriod')}
             </span>
             <span>
               <i className="dash-legend-previous" />
-              الفترة السابقة
+              {t('previousPeriod')}
             </span>
           </div>
           <div
             className="dash-chart-scroll"
             tabIndex={0}
-            aria-label="رسم مقارنة الأداء المالي"
+            aria-label={t('comparisonChart')}
           >
             <svg
               viewBox="0 0 560 270"
               className="dash-chart-svg"
               role="img"
-              aria-label="مقارنة الإيرادات والمصروفات وصافي الربح بين الفترتين"
+              aria-label={t('chartDescription')}
             >
               {ticks.map((tick) => (
                 <g key={tick}>
@@ -102,15 +104,20 @@ const FinancialComparison = ({ dashboard }) => {
                 </g>
               ))}
               {rows.map(({ name, metric }, index) => {
-                const center = 478 - index * 166;
+                const center =
+                  i18n.dir() === 'rtl' ? 478 - index * 166 : 146 + index * 166;
                 return (
                   <g key={name}>
                     {[
-                      { key: 'value', x: center - 37, label: 'الفترة الحالية' },
+                      {
+                        key: 'value',
+                        x: center - 37,
+                        label: t('currentPeriod'),
+                      },
                       {
                         key: 'previousValue',
                         x: center + 5,
-                        label: 'الفترة السابقة',
+                        label: t('previousPeriod'),
                       },
                     ].map(({ key, x, label }) =>
                       Number.isFinite(metric?.[key]) ? (
@@ -127,7 +134,13 @@ const FinancialComparison = ({ dashboard }) => {
                               : 'dash-chart-previous'
                           }
                         >
-                          <title>{`${name} — ${label}: ${formatNumber(metric[key])} ج.م`}</title>
+                          <title>
+                            {t('chartValue', {
+                              name,
+                              period: label,
+                              value: formatNumber(metric[key]),
+                            })}
+                          </title>
                         </rect>
                       ) : null
                     )}
@@ -150,9 +163,9 @@ const FinancialComparison = ({ dashboard }) => {
           <table className="dash-comparison-table">
             <thead>
               <tr>
-                <th scope="col">البند</th>
-                <th scope="col">الفترة الحالية</th>
-                <th scope="col">الفترة السابقة</th>
+                <th scope="col">{t('item')}</th>
+                <th scope="col">{t('currentPeriod')}</th>
+                <th scope="col">{t('previousPeriod')}</th>
               </tr>
             </thead>
             <tbody>

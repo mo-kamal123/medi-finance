@@ -1,10 +1,15 @@
+import { useTranslation } from 'react-i18next';
+import { accountingName } from '../../../accounting/accounting-i18n.js';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Search, X } from 'lucide-react';
 import { cn } from '../../../../shared/lib/cn';
 import { useDebounce } from '../../../../shared/lib/use-debounce';
-import { getAccountById, searchAccounts } from '../../../accounting/tree/accouts-tree/api/accounts-tree';
+import {
+  getAccountById,
+  searchAccounts,
+} from '../../../accounting/tree/accouts-tree/api/accounts-tree';
 
 const getAccountId = (account) => account.id ?? account.accountID;
 
@@ -17,9 +22,12 @@ const AccountSearchSelect = ({
   fitContent = false,
   allowLocked = false,
   unlockedOnly = false,
-  placeholder = 'ابحث بكود الحساب',
-  searchHint = 'ابدأ بكتابة اسم أو كود الحساب للبحث',
+  placeholder: placeholderProp,
+  searchHint: searchHintProp,
 }) => {
+  const { t, i18n } = useTranslation('accounting');
+  const placeholder = placeholderProp ?? t('picker.searchByCode');
+  const searchHint = searchHintProp ?? t('picker.hint');
   const [searchText, setSearchText] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const wrapperRef = useRef(null);
@@ -35,15 +43,16 @@ const AccountSearchSelect = ({
   });
 
   const visibleResults = useMemo(
-    () => unlockedOnly
-      ? searchResults.filter((account) => account.lockedInJournal === false)
-      : searchResults,
-    [searchResults, unlockedOnly],
+    () =>
+      unlockedOnly
+        ? searchResults.filter((account) => account.lockedInJournal === false)
+        : searchResults,
+    [searchResults, unlockedOnly]
   );
 
   const selectedInResults = useMemo(
     () => searchResults.find((r) => String(getAccountId(r)) === String(value)),
-    [searchResults, value],
+    [searchResults, value]
   );
 
   const { data: selectedAccount } = useQuery({
@@ -55,7 +64,7 @@ const AccountSearchSelect = ({
   const displayAccount = selectedInResults || selectedAccount;
 
   const displayLabel = displayAccount
-    ? `${displayAccount.accountCode} - ${displayAccount.nameAr}`
+    ? `${displayAccount.accountCode} - ${accountingName(displayAccount)}`
     : value || '';
 
   useLayoutEffect(() => {
@@ -104,7 +113,9 @@ const AccountSearchSelect = ({
   const handleSelect = (account) => {
     if (unlockedOnly && account.lockedInJournal !== false) return;
     if (!allowLocked && account.lockedInJournal) return;
-    onChange({ target: { value: String(getAccountId(account)), name: 'accountID' } });
+    onChange({
+      target: { value: String(getAccountId(account)), name: 'accountID' },
+    });
     setSearchText(account.accountCode || '');
     setIsOpen(false);
   };
@@ -116,19 +127,30 @@ const AccountSearchSelect = ({
   };
 
   const lockedError =
-    !allowLocked && displayAccount?.lockedInJournal
-      ? 'لا يمكن استخدام هذا الحساب لأنه مقفل'
-      : null;
+    !allowLocked && displayAccount?.lockedInJournal ? t('picker.locked') : null;
 
   return (
-    <div ref={wrapperRef} className={fitContent ? 'w-max min-w-full' : 'w-full'}>
+    <div
+      ref={wrapperRef}
+      className={fitContent ? 'w-max min-w-full' : 'w-full'}
+    >
       <div className="relative">
-        <Search size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400" />
+        <Search
+          size={16}
+          className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-gray-400"
+        />
         <input
           ref={inputRef}
           type="text"
           value={isOpen ? searchText : displayLabel}
-          size={fitContent ? Math.max(String(isOpen ? searchText : displayLabel).length + 8, 24) : undefined}
+          size={
+            fitContent
+              ? Math.max(
+                  String(isOpen ? searchText : displayLabel).length + 8,
+                  24
+                )
+              : undefined
+          }
           onChange={(e) => {
             setSearchText(e.target.value);
             setIsOpen(true);
@@ -142,20 +164,21 @@ const AccountSearchSelect = ({
           }}
           placeholder={placeholder}
           disabled={disabled}
-          dir="rtl"
+          dir={i18n.dir()}
           className={cn(
-            'rounded-lg border py-2 pr-10 outline-none transition-colors',
+            'rounded-lg border py-2 ps-10 outline-none transition-colors',
             fitContent ? 'w-auto min-w-full' : 'w-full',
-            displayAccount ? 'pl-8' : 'pl-3',
+            displayAccount ? 'pe-8' : 'pe-3',
             error || lockedError ? 'border-red-500' : 'border-gray-200',
-            disabled ? 'cursor-not-allowed bg-gray-100' : 'bg-white',
+            disabled ? 'cursor-not-allowed bg-gray-100' : 'bg-white'
           )}
         />
         {displayAccount && !disabled ? (
           <button
             type="button"
+            aria-label={t('picker.clear')}
             onClick={handleClear}
-            className="absolute left-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
+            className="absolute end-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
           >
             <X size={14} />
           </button>
@@ -172,9 +195,13 @@ const AccountSearchSelect = ({
               {debouncedSearch.length === 0 ? (
                 <div className="p-3 text-sm text-gray-500">{searchHint}</div>
               ) : isSearching ? (
-                <div className="p-3 text-sm text-gray-500">جاري التحميل...</div>
+                <div className="p-3 text-sm text-gray-500">
+                  {t('common:status.loading')}
+                </div>
               ) : visibleResults.length === 0 ? (
-                <div className="p-3 text-sm text-gray-500">لا توجد نتائج</div>
+                <div className="p-3 text-sm text-gray-500">
+                  {t('table:noResults')}
+                </div>
               ) : (
                 visibleResults.map((account) => {
                   const isLocked = !!account.lockedInJournal;
@@ -189,7 +216,7 @@ const AccountSearchSelect = ({
                           ? 'cursor-not-allowed hover:bg-white'
                           : 'cursor-pointer hover:bg-gray-50',
                         String(getAccountId(account)) === String(value) &&
-                          'bg-primary/10',
+                          'bg-primary/10'
                       )}
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -198,19 +225,19 @@ const AccountSearchSelect = ({
                         </div>
                         {isLocked ? (
                           <span className="shrink-0 rounded bg-red-200 px-1.5 py-0.5 text-[10px] font-semibold text-red-600">
-                            مقفل
+                            {t('labels.locked')}
                           </span>
                         ) : null}
                       </div>
                       <div className="text-xs text-gray-600">
-                        {account.nameAr || account.nameEn}
+                        {accountingName(account)}
                       </div>
                     </div>
                   );
                 })
               )}
             </div>,
-            document.body,
+            document.body
           )
         : null}
 

@@ -1,17 +1,29 @@
+import { accountingT } from '../accounting-i18n.js';
 import { axiosInstance } from '../../../app/api/axiosInstance';
 import { rowsOf, unwrap } from './opening-balances.utils';
-
 const base = '/opening-balance-batches';
 const result = (data) => {
   if (data?.success === false)
-    throw Object.assign(new Error(data.message || 'تعذر تنفيذ العملية'), {
-      response: { data },
-    });
+    throw Object.assign(
+      new Error(
+        data.message ||
+          accountingT('accounting:labels.unableToCompleteTheAction')
+      ),
+      {
+        response: {
+          data,
+        },
+      }
+    );
   return unwrap(data);
 };
 export const getOpeningBatches = async (financialPeriodId, signal) => {
   const { data } = await axiosInstance.get(base, {
-    params: financialPeriodId ? { financialPeriodId } : {},
+    params: financialPeriodId
+      ? {
+          financialPeriodId,
+        }
+      : {},
     signal,
   });
   return rowsOf(result(data));
@@ -19,7 +31,9 @@ export const getOpeningBatches = async (financialPeriodId, signal) => {
 export const getOpeningBatch = async (id, signal) => {
   const { data } = await axiosInstance.get(
     `${base}/${encodeURIComponent(id)}`,
-    { signal }
+    {
+      signal,
+    }
   );
   return result(data);
 };
@@ -29,7 +43,9 @@ export const createOpeningBatch = async (payload) => {
 };
 export const runBatchAction = async (id, action) => {
   if (!['validate', 'approve'].includes(action))
-    throw new Error('هذه العملية غير متاحة للدفعة');
+    throw new Error(
+      accountingT('accounting:labels.thisActionIsUnavailableForTheBatch')
+    );
   const { data } = await axiosInstance.post(
     `${base}/${encodeURIComponent(id)}/${action}`
   );
@@ -38,12 +54,16 @@ export const runBatchAction = async (id, action) => {
   return result(data);
 };
 export const getFinalAccounts = async (signal) => {
-  const { data } = await axiosInstance.get('/accounts/final', { signal });
+  const { data } = await axiosInstance.get('/accounts/final', {
+    signal,
+  });
   return rowsOf(result(data));
 };
 export const getOpeningBankAccounts = async (signal) => {
   const { data } = await axiosInstance.get('/BankAccounts/list', {
-    params: { isActive: true },
+    params: {
+      isActive: true,
+    },
     signal,
   });
   return rowsOf(result(data));
@@ -51,7 +71,9 @@ export const getOpeningBankAccounts = async (signal) => {
 export const getCustomerOpeningAccounts = async (customerId, signal) => {
   const { data } = await axiosInstance.get(
     `/customers/${encodeURIComponent(customerId)}/accounts`,
-    { signal }
+    {
+      signal,
+    }
   );
   return rowsOf(result(data));
 };
@@ -62,7 +84,11 @@ export const importBatchAging = async (file, financialPeriodId) => {
   const { data } = await axiosInstance.post(
     '/opening-balances/batch-aging/import',
     body,
-    { headers: { 'Content-Type': 'multipart/form-data' } }
+    {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    }
   );
   return result(data);
 };
@@ -73,11 +99,13 @@ export const createOpeningSession = async (payload) => {
     !Number.isSafeInteger(Number(payload.financialPeriodID)) ||
     Number(payload.financialPeriodID) <= 0
   )
-    throw new Error('اختر الفترة المالية');
+    throw new Error(accountingT('accounting:labels.selectAFinancialPeriod'));
   const sessions = await getOpeningBatches(payload.financialPeriodID);
   if (sessions.length)
     throw new Error(
-      'توجد جلسة لهذه الفترة بالفعل. افتح الجلسة الموجودة بدل إنشاء أرصدة مكررة.'
+      accountingT(
+        'accounting:messages.aSessionAlreadyExistsForThisPeriodOpenThe'
+      )
     );
   return createOpeningBatch(payload);
 };

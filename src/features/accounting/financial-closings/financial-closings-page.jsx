@@ -1,3 +1,6 @@
+import i18n from '../../../app/i18n/index.js';
+import { useTranslation } from 'react-i18next';
+import { accountingName } from '../accounting-i18n.js';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
@@ -28,14 +31,19 @@ import {
   periodId,
   periodLabel,
 } from './financial-closings.utils';
-
 const actionLabels = {
-  Close: 'تأكيد الإقفال',
-  YearEnd: 'تأكيد الإقفال السنوي',
-  Reopen: 'تأكيد إعادة الفتح',
+  get Close() {
+    return i18n.t('accounting:labels.confirmClosing');
+  },
+  get YearEnd() {
+    return i18n.t('accounting:labels.confirmYearEndClosing');
+  },
+  get Reopen() {
+    return i18n.t('accounting:labels.confirmReopening');
+  },
 };
-
 const FinancialClosingsPage = () => {
+  const { t } = useTranslation('accounting');
   const [searchParams] = useSearchParams();
   const [filters, setFilters] = useState(() => ({
     financialPeriodId: /^\d+$/.test(searchParams.get('financialPeriodId') ?? '')
@@ -72,9 +80,15 @@ const FinancialClosingsPage = () => {
         ? closeFinancialPeriod(action.payload)
         : action.operation === 'YearEnd'
           ? yearEndClosing(action.payload)
-          : reopenFinancialClosing({ id: action.id, ...action.payload }),
+          : reopenFinancialClosing({
+              id: action.id,
+              ...action.payload,
+            }),
     onSuccess: async (data, action) => {
-      setResult({ data, operation: action.operation });
+      setResult({
+        data,
+        operation: action.operation,
+      });
       setReview(null);
       setTarget(null);
       setFormVersion((previous) => previous + 1);
@@ -92,16 +106,22 @@ const FinancialClosingsPage = () => {
         ['dashboard'],
       ];
       await Promise.all(
-        keys.map((queryKey) => queryClient.invalidateQueries({ queryKey }))
+        keys.map((queryKey) =>
+          queryClient.invalidateQueries({
+            queryKey,
+          })
+        )
       );
       toast.success(
         action.operation === 'Reopen'
-          ? 'تمت إعادة فتح الإقفال بنجاح'
-          : 'تم تنفيذ الإقفال بنجاح'
+          ? t('accounting:labels.closingReopenedSuccessfully')
+          : t('accounting:labels.closingCompletedSuccessfully')
       );
     },
     onError: (error) =>
-      toast.error(getErrorMessage(error, 'تعذر تنفيذ العملية')),
+      toast.error(
+        getErrorMessage(error, t('accounting:labels.unableToCompleteTheAction'))
+      ),
     onSettled: () => {
       submitting.current = false;
     },
@@ -119,14 +139,19 @@ const FinancialClosingsPage = () => {
     mutation.mutate(review);
   };
   const columns = [
-    { header: 'رقم الإقفال', key: 'id', type: 'custom', render: closureId },
     {
-      header: 'الفترة المالية',
+      header: t('accounting:labels.closingNumber'),
+      key: 'id',
+      type: 'custom',
+      render: closureId,
+    },
+    {
+      header: t('accounting:labels.financialPeriod'),
       key: 'financialPeriodID',
       type: 'custom',
       render: (row) =>
-        row.financialPeriodNameAr ||
-        row.periodNameAr ||
+        accountingName(row, 'financialPeriodName') ||
+        accountingName(row, 'periodName') ||
         periodLabel(
           periods.find(
             (period) =>
@@ -139,43 +164,46 @@ const FinancialClosingsPage = () => {
         '-',
     },
     {
-      header: 'نوع الإقفال',
+      header: t('accounting:labels.closingType'),
       key: 'closureType',
       type: 'custom',
       render: closureTypeLabel,
     },
     {
-      header: 'من تاريخ',
+      header: t('accounting:labels.fromDate'),
       key: 'fromDate',
       type: 'custom',
       render: (row) => formatDate(row.fromDate),
     },
     {
-      header: 'إلى تاريخ',
+      header: t('accounting:labels.toDate'),
       key: 'toDate',
       type: 'custom',
       render: (row) => formatDate(row.toDate),
     },
-    { header: 'السبب', key: 'reason' },
     {
-      header: 'الحالة',
+      header: t('accounting:labels.reason'),
+      key: 'reason',
+    },
+    {
+      header: t('accounting:labels.status'),
       key: 'isActive',
       type: 'custom',
       render: (row) =>
         closureIsActive(row, filters.activeOnly)
-          ? 'ساري'
+          ? t('accounting:labels.active')
           : row.reopenedAt || row.isReopened
-            ? 'أعيد فتحه'
-            : 'غير ساري',
+            ? t('accounting:labels.reopened')
+            : t('accounting:labels.inactive'),
     },
     {
-      header: 'التفاصيل والسجل',
+      header: t('accounting:labels.detailsAndHistory'),
       key: 'details',
       type: 'custom',
       render: (row) => (
         <details className="min-w-48 text-start">
           <summary className="cursor-pointer text-primary">
-            عرض التفاصيل
+            {t('accounting:labels.showDetails')}
           </summary>
           <div className="mt-3">
             <ReportResults value={row} />
@@ -184,7 +212,7 @@ const FinancialClosingsPage = () => {
       ),
     },
     {
-      header: 'الإجراء',
+      header: t('accounting:labels.action'),
       key: 'actions',
       type: 'custom',
       render: (row) =>
@@ -200,11 +228,11 @@ const FinancialClosingsPage = () => {
               setOperation('Reopen');
             }}
           >
-            إعادة الفتح
+            {t('accounting:labels.reopen')}
           </button>
         ) : closureType(row) === 'YearEnd' ? (
           <span className="text-xs text-gray-500">
-            الإقفال السنوي لا يُعاد فتحه هنا
+            {t('accounting:labels.yearEndClosingCannotBeReopenedHere')}
           </span>
         ) : (
           '—'
@@ -214,21 +242,42 @@ const FinancialClosingsPage = () => {
   return (
     <div className="space-y-6 p-6">
       <Breadcrumb
-        items={[{ label: 'المحاسبة' }, { label: 'الإقفالات المالية' }]}
+        items={[
+          {
+            label: t('accounting:labels.accounting'),
+          },
+          {
+            label: t('accounting:labels.financialClosings'),
+          },
+        ]}
       />
       <header className="flex flex-wrap items-center gap-3 rounded-xl border border-gray-200 bg-white p-6">
         <FileCheck size={24} className="text-primary" />
-        <h1 className="text-2xl font-bold">الإقفالات المالية</h1>
+        <h1 className="text-2xl font-bold">
+          {t('accounting:labels.financialClosings')}
+        </h1>
         <div className="ms-auto w-full sm:w-72">
           <SearchableSelect
-            label="نوع العملية"
+            label={t('accounting:labels.actionType')}
             disabled={busy}
             value={operation}
             options={[
-              { value: 'List', label: 'عرض الإقفالات' },
-              { value: 'Close', label: 'إقفال شهري أو فترة' },
-              { value: 'YearEnd', label: 'إقفال سنوي' },
-              { value: 'Reopen', label: 'إعادة فتح إقفال' },
+              {
+                value: 'List',
+                label: t('accounting:labels.viewClosings'),
+              },
+              {
+                value: 'Close',
+                label: t('accounting:labels.monthlyOrPeriodClosing'),
+              },
+              {
+                value: 'YearEnd',
+                label: t('accounting:labels.yearEndClosing2'),
+              },
+              {
+                value: 'Reopen',
+                label: t('accounting:labels.reopenAClosing'),
+              },
             ]}
             onChange={(event) => switchOperation(event.target.value)}
           />
@@ -238,9 +287,9 @@ const FinancialClosingsPage = () => {
         <div className="flex flex-wrap items-end gap-4">
           <div className="w-full sm:max-w-md">
             <SearchableSelect
-              label="الفترة المالية"
+              label={t('accounting:labels.financialPeriod')}
               disabled={busy || periodsQuery.isPending}
-              placeholder="كل الفترات"
+              placeholder={t('accounting:labels.allPeriods')}
               value={filters.financialPeriodId}
               options={periods.map((period) => ({
                 value: String(periodId(period)),
@@ -264,7 +313,7 @@ const FinancialClosingsPage = () => {
               size={16}
               className={list.isFetching ? 'animate-spin' : ''}
             />
-            تحديث السجل
+            {t('accounting:labels.refreshHistory')}
           </button>
         </div>
         <AdditionalFilters>
@@ -280,19 +329,19 @@ const FinancialClosingsPage = () => {
                 }))
               }
             />
-            الإقفالات السارية فقط
+            {t('accounting:labels.activeClosingsOnly')}
           </label>
         </AdditionalFilters>
       </section>
       {periodsQuery.isError && (
         <div role="alert" className="rounded-xl bg-red-50 p-4 text-red-700">
-          تعذر تحميل الفترات المالية.{' '}
+          {t('accounting:labels.unableToLoadFinancialPeriods')}{' '}
           <button
             type="button"
             className="underline"
             onClick={() => periodsQuery.refetch()}
           >
-            إعادة المحاولة
+            {t('accounting:labels.retry')}
           </button>
         </div>
       )}
@@ -322,27 +371,37 @@ const FinancialClosingsPage = () => {
           aria-labelledby="closing-review-title"
         >
           <h2 id="closing-review-title" className="text-lg font-bold">
-            مراجعة العملية قبل التنفيذ
+            {t('accounting:labels.reviewBeforeProceeding')}
           </h2>
           <p className="text-sm">
             {review.operation === 'YearEnd'
-              ? 'سيتم إنشاء وترحيل قيود الإقفال والرصيد الافتتاحي وإقفال الفترة بالكامل. هذا الإقفال لا يمكن إعادة فتحه من عملية إعادة الفتح العادية.'
+              ? t(
+                  'accounting:messages.closingAndOpeningBalanceEntriesWillBeCreatedAnd'
+                )
               : review.operation === 'Close'
-                ? 'سيتم قفل المدة المحددة دون إنشاء قيد إقفال. يتحقق الخادم من عدم وجود قيود مسودة داخلها.'
-                : 'سيتم إعادة فتح الإقفال المحدد بناءً على السبب التالي.'}
+                ? t(
+                    'accounting:messages.theSelectedDatesWillBeLockedWithoutCreatingA'
+                  )
+                : t(
+                    'accounting:messages.theSelectedClosingWillBeReopenedForTheFollowing'
+                  )}
           </p>
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
             {review.operation !== 'Reopen' && (
               <>
                 <div>
-                  <dt className="text-gray-600">الفترة الحالية</dt>
+                  <dt className="text-gray-600">
+                    {t('accounting:labels.currentPeriod')}
+                  </dt>
                   <dd className="font-semibold">
                     {review.currentPeriodName ||
                       review.payload.financialPeriodID}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-gray-600">الفترة الجديدة</dt>
+                  <dt className="text-gray-600">
+                    {t('accounting:labels.newPeriod')}
+                  </dt>
                   <dd className="font-semibold">
                     {review.nextPeriodName ||
                       review.payload.nextFinancialPeriodID}
@@ -353,17 +412,25 @@ const FinancialClosingsPage = () => {
             {review.operation === 'Close' && (
               <>
                 <div>
-                  <dt className="text-gray-600">نوع الإقفال</dt>
+                  <dt className="text-gray-600">
+                    {t('accounting:labels.closingType')}
+                  </dt>
                   <dd>
-                    {review.payload.closureType === 'Monthly' ? 'شهري' : 'فترة'}
+                    {review.payload.closureType === 'Monthly'
+                      ? t('accounting:labels.monthly')
+                      : t('accounting:labels.period')}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-gray-600">من تاريخ</dt>
+                  <dt className="text-gray-600">
+                    {t('accounting:labels.fromDate')}
+                  </dt>
                   <dd>{formatDate(review.payload.fromDate)}</dd>
                 </div>
                 <div>
-                  <dt className="text-gray-600">إلى تاريخ</dt>
+                  <dt className="text-gray-600">
+                    {t('accounting:labels.toDate')}
+                  </dt>
                   <dd>{formatDate(review.payload.toDate)}</dd>
                 </div>
               </>
@@ -371,19 +438,23 @@ const FinancialClosingsPage = () => {
             {review.operation === 'YearEnd' && (
               <>
                 <div>
-                  <dt className="text-gray-600">حساب الأرباح المحتجزة</dt>
+                  <dt className="text-gray-600">
+                    {t('accounting:labels.retainedEarningsAccount')}
+                  </dt>
                   <dd>{review.payload.retainedEarningsAccountID}</dd>
                 </div>
               </>
             )}
             {review.operation === 'Reopen' && (
               <div>
-                <dt className="text-gray-600">رقم الإقفال</dt>
+                <dt className="text-gray-600">
+                  {t('accounting:labels.closingNumber')}
+                </dt>
                 <dd>{review.id}</dd>
               </div>
             )}
             <div className="sm:col-span-2">
-              <dt className="text-gray-600">السبب</dt>
+              <dt className="text-gray-600">{t('accounting:labels.reason')}</dt>
               <dd className="whitespace-pre-wrap font-semibold">
                 {review.payload.reason}
               </dd>
@@ -397,7 +468,9 @@ const FinancialClosingsPage = () => {
               className="flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 font-semibold text-white disabled:opacity-50"
             >
               {busy && <RefreshCw size={16} className="animate-spin" />}
-              {busy ? 'جاري التنفيذ...' : actionLabels[review.operation]}
+              {busy
+                ? t('accounting:labels.processing')
+                : actionLabels[review.operation]}
             </button>
             <button
               type="button"
@@ -408,7 +481,7 @@ const FinancialClosingsPage = () => {
               }}
               className="rounded-lg border border-gray-300 bg-white px-4 py-2 disabled:opacity-50"
             >
-              الرجوع للتعديل
+              {t('accounting:labels.backToEditing')}
             </button>
           </div>
         </section>
@@ -418,7 +491,12 @@ const FinancialClosingsPage = () => {
           role="alert"
           className="space-y-3 rounded-xl border border-red-200 bg-red-50 p-5 text-red-700"
         >
-          <p>{getErrorMessage(mutation.error, 'تعذر تنفيذ العملية')}</p>
+          <p>
+            {getErrorMessage(
+              mutation.error,
+              t('accounting:labels.unableToCompleteTheAction')
+            )}
+          </p>
           {mutation.error.response?.data &&
             typeof mutation.error.response.data === 'object' && (
               <ReportResults value={mutation.error.response.data} />
@@ -429,27 +507,32 @@ const FinancialClosingsPage = () => {
         <section className="space-y-4 rounded-xl border border-emerald-200 bg-emerald-50 p-5">
           <h2 className="text-lg font-bold text-emerald-800">
             {result.operation === 'YearEnd'
-              ? 'نتيجة الإقفال السنوي والقيود المنشأة'
+              ? t('accounting:labels.yearEndClosingResultsAndGeneratedEntries')
               : result.operation === 'Reopen'
-                ? 'نتيجة إعادة الفتح'
-                : 'نتيجة الإقفال'}
+                ? t('accounting:labels.reopeningResults')
+                : t('accounting:labels.closingResults')}
           </h2>
           {result.data != null && <ReportResults value={result.data} />}
         </section>
       )}
       <section className="space-y-4">
-        <h2 className="text-lg font-bold">سجل الإقفالات وإعادة الفتح</h2>
+        <h2 className="text-lg font-bold">
+          {t('accounting:labels.closingAndReopeningHistory')}
+        </h2>
         {list.isPending ? (
-          <PageLoader label="جاري تحميل الإقفالات..." />
+          <PageLoader label={t('accounting:labels.loadingClosings')} />
         ) : list.error ? (
           <div role="alert" className="rounded-xl bg-red-50 p-4 text-red-700">
-            {getErrorMessage(list.error, 'تعذر تحميل السجل')}{' '}
+            {getErrorMessage(
+              list.error,
+              t('accounting:labels.unableToLoadHistory')
+            )}{' '}
             <button
               type="button"
               className="underline"
               onClick={() => list.refetch()}
             >
-              إعادة المحاولة
+              {t('accounting:labels.retry')}
             </button>
           </div>
         ) : (
@@ -457,12 +540,11 @@ const FinancialClosingsPage = () => {
             columns={columns}
             data={rows}
             loading={list.isFetching}
-            emptyMessage="لا توجد إقفالات مطابقة للفلاتر"
+            emptyMessage={t('accounting:labels.noClosingsMatchTheFilters')}
           />
         )}
       </section>
     </div>
   );
 };
-
 export default FinancialClosingsPage;

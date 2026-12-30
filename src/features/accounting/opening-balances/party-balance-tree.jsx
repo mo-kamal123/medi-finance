@@ -1,3 +1,5 @@
+import { accountingName } from '../accounting-i18n.js';
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, ChevronLeft } from 'lucide-react';
@@ -15,8 +17,8 @@ import {
 } from './opening-balances.utils';
 import { Amount, QueryState } from './opening-balance-ui';
 import { BalanceCells } from './balance-grid';
-
 const PartyChildren = ({ party, kind, drafts, onChange, disabled }) => {
+  const { t } = useTranslation('accounting');
   const customer = kind === 'customers';
   const id = customer
     ? (party.customerID ?? party.customerId ?? party.id)
@@ -55,17 +57,19 @@ const PartyChildren = ({ party, kind, drafts, onChange, disabled }) => {
         customerPolicyID:
           account.customerPolicyID ?? account.customerPolicyId ?? null,
         label:
-          account.policyDisplayName ??
-          account.policyNameAr ??
+          accountingName(account, 'policyName') ||
+          account.policyDisplayName ||
           (account.customerPolicyID != null
-            ? `بوليصة ${account.policyID ?? account.customerPolicyID}`
-            : 'رصيد عميل بدون بوليصة'),
+            ? t('accounting:messages.policy', {
+                v0: account.policyID ?? account.customerPolicyID,
+              })
+            : t('accounting:labels.customerBalanceWithoutAPolicy')),
       }))
     : [
         {
           accountID: supplier.accountID ?? supplier.accountId,
           supplierID: id,
-          label: 'رصيد مورد بدون Batch',
+          label: t('accounting:labels.supplierBalanceWithoutABatch'),
           hasBatches,
         },
       ];
@@ -74,25 +78,33 @@ const PartyChildren = ({ party, kind, drafts, onChange, disabled }) => {
       <div className="space-y-3 border-t border-gray-100 bg-gray-50/50 p-4">
         {!customer && (
           <p className="text-xs text-gray-600">
-            رصيد الباتشات يُستورد من ملف أعمار الذمم. السطر المباشر مخصص فقط
-            للمورد الذي لا يملك باتشات.
+            {t(
+              'accounting:messages.batchBalancesAreImportedFromTheAgingFileDirect'
+            )}
           </p>
         )}
         {!customer && !knownNoBatches && !hasBatches && (
           <p className="text-sm text-amber-800">
-            لم يؤكد الخادم أن المورد بلا باتشات؛ إدخال رصيد مباشر غير متاح حتى
-            لا يتكرر الرصيد.
+            {t(
+              'accounting:messages.theServerHasNotConfirmedThatTheSupplierHas'
+            )}
           </p>
         )}
         {lines.length > 0 && (
           <div className="overflow-x-auto">
-            <table className="w-full text-right text-sm">
+            <table className="w-full text-start text-sm">
               <thead className="text-gray-500">
                 <tr>
-                  <th className="p-2">{customer ? 'البوليصة' : 'المورد'}</th>
-                  <th className="p-2">مدين افتتاحي</th>
-                  <th className="p-2">دائن افتتاحي</th>
-                  <th className="p-2">الوصف</th>
+                  <th className="p-2">
+                    {customer
+                      ? t('accounting:labels.policy')
+                      : t('accounting:labels.supplier2')}
+                  </th>
+                  <th className="p-2">{t('accounting:labels.openingDebit')}</th>
+                  <th className="p-2">
+                    {t('accounting:labels.openingCredit')}
+                  </th>
+                  <th className="p-2">{t('accounting:labels.description')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -102,12 +114,17 @@ const PartyChildren = ({ party, kind, drafts, onChange, disabled }) => {
                       {line.label}
                       {!line.accountID && (
                         <p className="mt-1 text-xs text-amber-800">
-                          لم يحدد الخادم الحساب المرتبط بهذا السطر.
+                          {t(
+                            'accounting:messages.theServerDidNotIdentifyTheAccountLinkedTo'
+                          )}
                         </p>
                       )}
                     </td>
                     <BalanceCells
-                      line={{ ...line, ...drafts[lineKey(line)] }}
+                      line={{
+                        ...line,
+                        ...drafts[lineKey(line)],
+                      }}
                       disabled={
                         disabled ||
                         !line.accountID ||
@@ -123,16 +140,20 @@ const PartyChildren = ({ party, kind, drafts, onChange, disabled }) => {
         )}
         {customer && !lines.length && (
           <p className="text-sm text-gray-500">
-            لا توجد حسابات بوالص أو رصيد بدون بوليصة مرتبط بهذا العميل.
+            {t(
+              'accounting:messages.noPolicyAccountsOrBalanceWithoutAPolicyAre'
+            )}
           </p>
         )}
         {!customer && batches.length > 0 && (
           <div className="overflow-x-auto">
-            <table className="w-full text-right text-sm">
+            <table className="w-full text-start text-sm">
               <thead>
                 <tr>
-                  <th className="p-2">الباتش</th>
-                  <th className="p-2">المتبقي من الخادم</th>
+                  <th className="p-2">{t('accounting:labels.batch')}</th>
+                  <th className="p-2">
+                    {t('accounting:labels.remainingAmountFromServer')}
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -154,8 +175,8 @@ const PartyChildren = ({ party, kind, drafts, onChange, disabled }) => {
     </QueryState>
   );
 };
-
 const PartyTree = ({ kind, drafts, onChange, disabled }) => {
+  const { t } = useTranslation('accounting');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [expanded, setExpanded] = useState({});
@@ -172,19 +193,22 @@ const PartyTree = ({ kind, drafts, onChange, disabled }) => {
   const groups = new Map();
   for (const party of query.data?.items ?? []) {
     const label =
-      party.controlAccountNameAr ??
-      party.accountNameAr ??
+      accountingName(party, 'controlAccountName') ||
+      accountingName(party, 'accountName') ||
       (kind === 'customers'
-        ? 'حساب العملاء — يحدده الخادم'
-        : `حساب تصنيف المورد — ${party.providerClass ?? 'يحدده الخادم'}`);
+        ? t('accounting:labels.customerAccountDeterminedByServer')
+        : t('accounting:messages.supplierCategoryAccount', {
+            v0:
+              party.providerClass ?? t('accounting:labels.determinedByServer'),
+          }));
     if (!groups.has(label)) groups.set(label, []);
     groups.get(label).push(party);
   }
   return (
     <div className="space-y-4">
       <input
-        aria-label="بحث العملاء أو الموردين"
-        placeholder="بحث بالاسم أو الكود"
+        aria-label={t('accounting:labels.searchCustomersOrSuppliers')}
+        placeholder={t('accounting:labels.searchByNameOrCode')}
         value={search}
         onChange={(event) => {
           setSearch(event.target.value);
@@ -207,7 +231,7 @@ const PartyTree = ({ kind, drafts, onChange, disabled }) => {
                   [group]: previous[group] === false,
                 }))
               }
-              className="flex w-full items-center gap-2 bg-primary/5 p-4 text-right font-bold"
+              className="flex w-full items-center gap-2 bg-primary/5 p-4 text-start font-bold"
             >
               {groupsOpen[group] !== false ? (
                 <ChevronDown size={16} />
@@ -237,7 +261,7 @@ const PartyTree = ({ kind, drafts, onChange, disabled }) => {
                           [key]: !previous[key],
                         }))
                       }
-                      className="flex w-full flex-wrap items-center gap-3 bg-white px-6 py-4 text-right text-sm"
+                      className="flex w-full flex-wrap items-center gap-3 bg-white px-6 py-4 text-start text-sm"
                     >
                       {expanded[key] ? (
                         <ChevronDown size={15} />
@@ -245,12 +269,10 @@ const PartyTree = ({ kind, drafts, onChange, disabled }) => {
                         <ChevronLeft size={15} />
                       )}
                       <span className="font-semibold">
-                        {party.clientName ??
-                          party.customerNameAr ??
-                          party.supplierNameAr ??
-                          party.nameAr ??
-                          party.supplierName ??
-                          party.name ??
+                        {accountingName(party, 'clientName') ||
+                          accountingName(party, 'customerName') ||
+                          accountingName(party, 'supplierName') ||
+                          accountingName(party) ||
                           id}
                       </span>
                       <span className="text-xs text-gray-500">
@@ -259,7 +281,9 @@ const PartyTree = ({ kind, drafts, onChange, disabled }) => {
                           party.supplierCode}
                       </span>
                       <span className="ms-auto text-xs text-gray-500">
-                        مدين: <Amount value={totals.debit} /> · دائن:{' '}
+                        {t('accounting:labels.debit2')}
+                        <Amount value={totals.debit} />{' '}
+                        {t('accounting:labels.credit2')}{' '}
                         <Amount value={totals.credit} />
                       </span>
                     </button>
@@ -278,7 +302,9 @@ const PartyTree = ({ kind, drafts, onChange, disabled }) => {
           </section>
         ))}
         {!groups.size && (
-          <p className="p-8 text-center text-gray-500">لا توجد نتائج مطابقة</p>
+          <p className="p-8 text-center text-gray-500">
+            {t('accounting:labels.noMatchingResults')}
+          </p>
         )}
         {(query.data?.totalPages ?? 1) > 1 && (
           <div className="flex items-center gap-3 text-sm">
@@ -288,10 +314,11 @@ const PartyTree = ({ kind, drafts, onChange, disabled }) => {
               onClick={() => setPage(page - 1)}
               className="rounded-lg border px-3 py-2 disabled:opacity-40"
             >
-              السابق
+              {t('accounting:labels.previous')}
             </button>
             <span>
-              صفحة {page} من {query.data.totalPages}
+              {t('accounting:labels.page')}
+              {page} {t('accounting:labels.of')} {query.data.totalPages}
             </span>
             <button
               type="button"
@@ -299,7 +326,7 @@ const PartyTree = ({ kind, drafts, onChange, disabled }) => {
               onClick={() => setPage(page + 1)}
               className="rounded-lg border px-3 py-2 disabled:opacity-40"
             >
-              التالي
+              {t('accounting:labels.next')}
             </button>
           </div>
         )}

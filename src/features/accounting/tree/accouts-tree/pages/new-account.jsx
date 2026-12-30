@@ -1,15 +1,15 @@
+import { useTranslation } from 'react-i18next';
 import { useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { FolderPlus } from 'lucide-react';
 import AccountForm from '../components/AccountForm';
 import useCreateAccount from '../hooks/use-create-account';
 import Breadcrumb from '../../../../../shared/ui/breadcrumb';
-
 const NewAccount = () => {
+  const { t } = useTranslation('accounting');
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { mutateAsync } = useCreateAccount();
-
   const defaultValues = useMemo(() => {
     const parentId = searchParams.get('parentId');
     return {
@@ -21,7 +21,6 @@ const NewAccount = () => {
       isActive: true,
     };
   }, [searchParams]);
-
   const handleCreate = async (formData) => {
     await mutateAsync(
       {
@@ -32,18 +31,24 @@ const NewAccount = () => {
         lockedInJournal: formData.lockedInJournal,
         isActive: formData.isActive,
       },
-      { onSuccess: () => navigate('/accounts-tree') }
+      {
+        onSuccess: () => navigate('/accounts-tree'),
+      }
     );
   };
-
   return (
     <div className="min-h-screen p-6">
       <div className="mx-auto w-full">
         <div className="mb-6">
           <Breadcrumb
             items={[
-              { label: 'شجرة الحسابات', to: '/accounts-tree' },
-              { label: 'إضافة حساب' },
+              {
+                label: t('accounting:labels.chartOfAccounts'),
+                to: '/accounts-tree',
+              },
+              {
+                label: t('accounting:labels.addAccount'),
+              },
             ]}
           />
         </div>
@@ -53,9 +58,11 @@ const NewAccount = () => {
               <FolderPlus size={20} aria-hidden="true" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold">إضافة حساب جديد</h1>
+              <h1 className="text-2xl font-bold">
+                {t('accounting:labels.addNewAccount')}
+              </h1>
               <p className="mt-1 text-sm text-white/80">
-                قم بإدخال بيانات الحساب لإضافته إلى شجرة الحسابات
+                {t('accounting:messages.enterAccountDetailsToAddItToTheChart')}
               </p>
             </div>
           </div>
@@ -72,5 +79,4 @@ const NewAccount = () => {
     </div>
   );
 };
-
 export default NewAccount;

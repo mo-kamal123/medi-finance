@@ -1,3 +1,5 @@
+import i18n from '../../../app/i18n/index.js';
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useOutletContext } from 'react-router-dom';
@@ -23,31 +25,50 @@ import {
   periodState,
   todayInCairo,
 } from './financial-periods.utils';
-
 const typeLabels = {
-  Annual: 'سنوية',
-  Yearly: 'سنوية',
-  Monthly: 'شهرية',
-  Custom: 'مخصصة',
+  get Annual() {
+    return i18n.t('accounting:labels.annual2');
+  },
+  get Yearly() {
+    return i18n.t('accounting:labels.annual2');
+  },
+  get Monthly() {
+    return i18n.t('accounting:labels.monthly2');
+  },
+  get Custom() {
+    return i18n.t('accounting:labels.custom');
+  },
 };
-const stateLabels = { open: 'مفتوحة', closed: 'مقفلة', inactive: 'غير نشطة' };
+const stateLabels = {
+  get open() {
+    return i18n.t('accounting:labels.open');
+  },
+  get closed() {
+    return i18n.t('accounting:labels.closed');
+  },
+  get inactive() {
+    return i18n.t('accounting:labels.inactive2');
+  },
+};
 const stateTones = {
   open: 'bg-emerald-50 text-emerald-700',
   closed: 'bg-red-50 text-red-700',
   inactive: 'bg-gray-100 text-gray-500',
 };
-const PeriodStatus = ({ period }) => (
-  <span
-    className={`rounded-lg px-3 py-1 text-xs font-bold ${stateTones[periodState(period)]}`}
-  >
-    {stateLabels[periodState(period)]}
-  </span>
-);
+const PeriodStatus = ({ period }) => {
+  useTranslation('accounting');
+  return (
+    <span
+      className={`rounded-lg px-3 py-1 text-xs font-bold ${stateTones[periodState(period)]}`}
+    >
+      {stateLabels[periodState(period)]}
+    </span>
+  );
+};
 const invalidatePeriods = (client) =>
   client.invalidateQueries({
     predicate: (query) => query.queryKey.includes('financial-periods'),
   });
-
 const PeriodEditor = ({
   period,
   periodId,
@@ -56,6 +77,7 @@ const PeriodEditor = ({
   canEdit,
   onClose,
 }) => {
+  const { t } = useTranslation('accounting');
   const client = useQueryClient();
   const [values, setValues] = useState(() => ({
     nameAr: period?.nameAr ?? '',
@@ -72,12 +94,15 @@ const PeriodEditor = ({
     retry: false,
     onSuccess: async () => {
       await invalidatePeriods(client);
-      toast.success('تم حفظ الفترة المالية');
+      toast.success(t('accounting:labels.financialPeriodSaved'));
       onClose();
     },
   });
   const change = (field, value) => {
-    setValues((previous) => ({ ...previous, [field]: value }));
+    setValues((previous) => ({
+      ...previous,
+      [field]: value,
+    }));
     setError('');
   };
   const submit = (event) => {
@@ -101,15 +126,15 @@ const PeriodEditor = ({
       <div className="flex items-center justify-between">
         <h2 id="period-editor-title" className="text-lg font-bold">
           {mode === 'new'
-            ? 'إنشاء فترة مالية'
+            ? t('accounting:labels.createFinancialPeriod')
             : mode === 'view'
-              ? 'تفاصيل الفترة المالية'
-              : 'تعديل الفترة المالية'}
+              ? t('accounting:labels.financialPeriodDetails')
+              : t('accounting:labels.editFinancialPeriod')}
         </h2>
         <button
           type="button"
           disabled={mutation.isPending}
-          aria-label="إغلاق تفاصيل الفترة"
+          aria-label={t('accounting:labels.closePeriodDetails')}
           onClick={onClose}
           className="rounded-lg p-2 hover:bg-gray-100"
         >
@@ -123,14 +148,14 @@ const PeriodEditor = ({
         >
           <FormInput
             id="period-name-ar"
-            label="اسم الفترة بالعربي"
+            label={t('accounting:labels.periodNameInArabic')}
             required
             value={values.nameAr}
             onChange={(event) => change('nameAr', event.target.value)}
           />
           <FormInput
             id="period-name-en"
-            label="اسم الفترة بالإنجليزي"
+            label={t('accounting:labels.periodNameInEnglish')}
             required
             value={values.nameEn}
             onChange={(event) => change('nameEn', event.target.value)}
@@ -138,7 +163,7 @@ const PeriodEditor = ({
           <FormInput
             id="period-type"
             as="select"
-            label="نوع الفترة"
+            label={t('accounting:labels.periodType')}
             value={values.periodType}
             onChange={(event) => change('periodType', event.target.value)}
           >
@@ -158,7 +183,7 @@ const PeriodEditor = ({
           <FormInput
             id="period-start"
             type="date"
-            label="تاريخ البداية"
+            label={t('accounting:labels.startDate')}
             required
             value={values.startDate}
             onChange={(event) => change('startDate', event.target.value)}
@@ -166,7 +191,7 @@ const PeriodEditor = ({
           <FormInput
             id="period-end"
             type="date"
-            label="تاريخ النهاية"
+            label={t('accounting:labels.endDate')}
             required
             value={values.endDate}
             onChange={(event) => change('endDate', event.target.value)}
@@ -177,14 +202,17 @@ const PeriodEditor = ({
               checked={values.isActive}
               onChange={(event) => change('isActive', event.target.checked)}
             />
-            فترة نشطة
+            {t('accounting:labels.activePeriod')}
           </label>
         </fieldset>
         {period && (
           <div className="flex flex-wrap items-center gap-3 text-sm">
             <PeriodStatus period={period} />
             <span className="text-gray-500">
-              يشمل تاريخ اليوم: {periodContainsDate(period) ? 'نعم' : 'لا'}
+              {t('accounting:labels.includesToday')}
+              {periodContainsDate(period)
+                ? t('accounting:labels.yes')
+                : t('accounting:labels.no')}
             </span>
           </div>
         )}
@@ -194,7 +222,10 @@ const PeriodEditor = ({
             className="rounded-lg bg-red-50 p-3 text-sm text-red-700"
           >
             {error ||
-              getErrorMessage(mutation.error, 'تعذر حفظ الفترة المالية')}
+              getErrorMessage(
+                mutation.error,
+                t('accounting:labels.unableToSaveTheFinancialPeriod')
+              )}
           </div>
         )}
         {!readonly && (
@@ -203,15 +234,17 @@ const PeriodEditor = ({
             disabled={mutation.isPending}
             className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
           >
-            {mutation.isPending ? 'جاري الحفظ...' : 'حفظ الفترة'}
+            {mutation.isPending
+              ? t('accounting:labels.saving')
+              : t('accounting:labels.savePeriod')}
           </button>
         )}
       </form>
     </section>
   );
 };
-
 const FinancialPeriodsPage = () => {
+  const { t } = useTranslation('accounting');
   const permissions = useOutletContext();
   const access = permissions?.FinancialPeriods;
   const canCreate = access?.Create === true;
@@ -233,7 +266,10 @@ const FinancialPeriodsPage = () => {
   });
   const mutation = useMutation({
     mutationFn: async ({ period, action }) => {
-      if (!canEdit) throw new Error('ليس لديك صلاحية تعديل الفترات المالية');
+      if (!canEdit)
+        throw new Error(
+          t('accounting:messages.youDoNotHavePermissionToEditFinancialPeriods')
+        );
       return changeFinancialPeriodState({
         id: financialPeriodId(period),
         action,
@@ -245,18 +281,29 @@ const FinancialPeriodsPage = () => {
       await invalidatePeriods(client);
       toast.success(
         variables.action === 'close'
-          ? 'تم إقفال الفترة المالية'
-          : 'تمت إعادة فتح الفترة المالية'
+          ? t('accounting:labels.financialPeriodClosed')
+          : t('accounting:labels.financialPeriodReopened')
       );
     },
     onError: (error) =>
-      setResultError(getErrorMessage(error, 'تعذر تغيير حالة الفترة')),
+      setResultError(
+        getErrorMessage(
+          error,
+          t('accounting:labels.unableToChangePeriodStatus')
+        )
+      ),
   });
   const columns = [
-    { header: 'اسم الفترة بالعربي', key: 'nameAr' },
-    { header: 'اسم الفترة بالإنجليزي', key: 'nameEn' },
     {
-      header: 'نوع الفترة',
+      header: t('accounting:labels.periodNameInArabic'),
+      key: 'nameAr',
+    },
+    {
+      header: t('accounting:labels.periodNameInEnglish'),
+      key: 'nameEn',
+    },
+    {
+      header: t('accounting:labels.periodType'),
       key: 'periodType',
       type: 'custom',
       render: (row) =>
@@ -266,8 +313,8 @@ const FinancialPeriodsPage = () => {
         '—',
     },
     ...[
-      ['تاريخ البداية', 'startDate'],
-      ['تاريخ النهاية', 'endDate'],
+      [t('accounting:labels.startDate'), 'startDate'],
+      [t('accounting:labels.endDate'), 'endDate'],
     ].map(([header, key]) => ({
       header,
       key,
@@ -275,43 +322,45 @@ const FinancialPeriodsPage = () => {
       render: (row) => formatDate(row[key]),
     })),
     {
-      header: 'الحالة',
+      header: t('accounting:labels.status'),
       key: 'state',
       type: 'custom',
       render: (row) => <PeriodStatus period={row} />,
     },
     {
-      header: 'يشمل تاريخ اليوم',
+      header: t('accounting:labels.includesToday2'),
       key: 'includesToday',
       type: 'custom',
       render: (row) =>
         periodContainsDate(row) ? (
-          <span className="font-bold text-primary">نعم</span>
+          <span className="font-bold text-primary">
+            {t('accounting:labels.yes')}
+          </span>
         ) : (
-          'لا'
+          t('accounting:labels.no')
         ),
     },
     {
-      header: 'تاريخ الإنشاء',
+      header: t('accounting:labels.createdOn'),
       key: 'createdAt',
       type: 'custom',
       render: (row) => formatDate(row.createdAt ?? row.createdDate),
     },
     {
-      header: 'المنشئ',
+      header: t('accounting:labels.createdBy'),
       key: 'createdBy',
       type: 'custom',
       render: (row) => row.createdByName ?? row.createdBy ?? '—',
     },
     {
-      header: 'آخر تعديل',
+      header: t('accounting:labels.lastModified'),
       key: 'modifiedAt',
       type: 'custom',
       render: (row) =>
         formatDate(row.modifiedAt ?? row.updatedAt ?? row.modifiedDate),
     },
     {
-      header: 'المستخدم',
+      header: t('accounting:labels.user'),
       key: 'modifiedBy',
       type: 'custom',
       render: (row) =>
@@ -322,7 +371,7 @@ const FinancialPeriodsPage = () => {
         '—',
     },
     {
-      header: 'الإجراءات',
+      header: t('accounting:labels.actions'),
       key: 'actions',
       type: 'custom',
       render: (row) => (
@@ -330,21 +379,27 @@ const FinancialPeriodsPage = () => {
           <button
             type="button"
             onClick={() =>
-              setSelection({ id: financialPeriodId(row), mode: 'view' })
+              setSelection({
+                id: financialPeriodId(row),
+                mode: 'view',
+              })
             }
             className="rounded-lg border border-gray-200 px-3 py-2 text-sm text-primary"
           >
-            عرض
+            {t('accounting:labels.view')}
           </button>
           <button
             type="button"
             disabled={!canEdit || mutation.isPending}
             onClick={() =>
-              setSelection({ id: financialPeriodId(row), mode: 'edit' })
+              setSelection({
+                id: financialPeriodId(row),
+                mode: 'edit',
+              })
             }
             className="rounded-lg border border-gray-200 px-3 py-2 text-sm disabled:opacity-40"
           >
-            تعديل
+            {t('accounting:labels.edit')}
           </button>
           <button
             type="button"
@@ -363,17 +418,24 @@ const FinancialPeriodsPage = () => {
             className="rounded-lg border border-gray-200 px-3 py-2 text-sm disabled:opacity-40"
           >
             {row.isClosed === true || periodState(row) === 'closed'
-              ? 'إعادة فتح'
-              : 'إقفال'}
+              ? t('accounting:labels.reopen2')
+              : t('accounting:labels.close')}
           </button>
         </div>
       ),
     },
   ];
   return (
-    <div className="space-y-6 p-6" dir="rtl">
+    <div className="space-y-6 p-6" dir={i18n.dir()}>
       <Breadcrumb
-        items={[{ label: 'المحاسبة' }, { label: 'الفترات المالية' }]}
+        items={[
+          {
+            label: t('accounting:labels.accounting'),
+          },
+          {
+            label: t('accounting:labels.financialPeriods'),
+          },
+        ]}
       />
       <header className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-gray-200 bg-white p-6">
         <div className="flex items-center gap-3">
@@ -381,9 +443,11 @@ const FinancialPeriodsPage = () => {
             <CalendarRange size={25} />
           </div>
           <div>
-            <h1 className="text-2xl font-bold">الفترات المالية</h1>
+            <h1 className="text-2xl font-bold">
+              {t('accounting:labels.financialPeriods')}
+            </h1>
             <p className="mt-1 text-sm text-gray-500">
-              إدارة الفترات والإقفال وإعادة الفتح · تاريخ اليوم{' '}
+              {t('accounting:labels.managePeriodsClosingAndReopeningToday')}{' '}
               {formatDate(todayInCairo())}
             </p>
           </div>
@@ -391,18 +455,22 @@ const FinancialPeriodsPage = () => {
         <button
           type="button"
           disabled={!canCreate || mutation.isPending}
-          onClick={() => setSelection({ mode: 'new' })}
+          onClick={() =>
+            setSelection({
+              mode: 'new',
+            })
+          }
           className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm text-white disabled:opacity-40"
         >
           <Plus size={17} />
-          فترة جديدة
+          {t('accounting:labels.newPeriod2')}
         </button>
       </header>
       <div className="flex flex-wrap items-end gap-3 rounded-xl border border-gray-200 bg-white p-5">
         <div className="w-full sm:max-w-sm">
           <FormInput
             id="period-search"
-            label="بحث باسم الفترة"
+            label={t('accounting:labels.searchByPeriodName')}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
@@ -417,7 +485,7 @@ const FinancialPeriodsPage = () => {
             size={15}
             className={list.isFetching ? 'animate-spin' : ''}
           />
-          تحديث
+          {t('accounting:labels.refresh')}
         </button>
       </div>
       {resultError && (
@@ -436,16 +504,19 @@ const FinancialPeriodsPage = () => {
       )}
       {selection?.id &&
         (detail.isPending ? (
-          <p role="status">جاري تحميل تفاصيل الفترة...</p>
+          <p role="status">{t('accounting:labels.loadingPeriodDetails')}</p>
         ) : detail.isError ? (
           <div role="alert" className="rounded-xl bg-red-50 p-4 text-red-700">
-            {getErrorMessage(detail.error, 'تعذر تحميل الفترة')}{' '}
+            {getErrorMessage(
+              detail.error,
+              t('accounting:labels.unableToLoadThePeriod')
+            )}{' '}
             <button
               type="button"
               className="underline"
               onClick={() => detail.refetch()}
             >
-              إعادة المحاولة
+              {t('accounting:labels.retry')}
             </button>
           </div>
         ) : (
@@ -461,24 +532,29 @@ const FinancialPeriodsPage = () => {
         ))}
       {list.isPending ? (
         <p role="status" className="p-8 text-center text-gray-500">
-          جاري تحميل الفترات المالية...
+          {t('accounting:labels.loadingFinancialPeriods')}
         </p>
       ) : list.isError ? (
         <div role="alert" className="rounded-xl bg-red-50 p-4 text-red-700">
-          {getErrorMessage(list.error, 'تعذر تحميل الفترات المالية')}{' '}
+          {getErrorMessage(
+            list.error,
+            t('accounting:labels.unableToLoadFinancialPeriods2')
+          )}{' '}
           <button
             type="button"
             className="underline"
             onClick={() => list.refetch()}
           >
-            إعادة المحاولة
+            {t('accounting:labels.retry')}
           </button>
         </div>
       ) : (
         <Table
           columns={columns}
           data={list.data ?? []}
-          emptyMessage="لا توجد فترات مالية مطابقة للبحث"
+          emptyMessage={t(
+            'accounting:labels.noFinancialPeriodsMatchYourSearch'
+          )}
         />
       )}
       <ConfirmModal
@@ -488,14 +564,16 @@ const FinancialPeriodsPage = () => {
         isLoading={mutation.isPending}
         title={
           confirmation?.action === 'close'
-            ? 'تأكيد إقفال الفترة'
-            : 'تأكيد إعادة فتح الفترة'
+            ? t('accounting:labels.confirmPeriodClosing')
+            : t('accounting:labels.confirmPeriodReopening')
         }
-        description={`${financialPeriodName(confirmation?.period)}: ${confirmation?.action === 'close' ? 'سيتم إقفال الفترة ومنع الحركات التي تقع ضمنها وفق قواعد الخادم.' : 'ستصبح الفترة متاحة للحركات مجددًا وفق قواعد الخادم.'}`}
+        description={`${financialPeriodName(confirmation?.period)}: ${confirmation?.action === 'close' ? t('accounting:messages.thePeriodWillBeClosedAndTransactionsWithinIt') : t('accounting:messages.thePeriodWillBeAvailableForTransactionsAgainAccording')}`}
         confirmText={
-          confirmation?.action === 'close' ? 'إقفال الفترة' : 'إعادة الفتح'
+          confirmation?.action === 'close'
+            ? t('accounting:labels.closePeriod')
+            : t('accounting:labels.reopen')
         }
-        loadingText="جاري التنفيذ..."
+        loadingText={t('accounting:labels.processing')}
       />
     </div>
   );

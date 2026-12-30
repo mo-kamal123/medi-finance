@@ -1,3 +1,5 @@
+import i18n from '../../../../../app/i18n/index.js';
+import { useTranslation } from 'react-i18next';
 import { useEffect } from 'react';
 import { useForm, useWatch, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -8,21 +10,52 @@ import FormInput from '../../../../../shared/ui/input';
 import SearchableSelect from '../../../../../shared/ui/searchable-select';
 import Toggle from '../../../../../shared/ui/toggle';
 import AccountSearchSelect from '../../../../transactions/entries/components/account-search-select';
-
 const ACCOUNT_TYPES = [
-  { value: '1', label: 'أصول' },
-  { value: '2', label: 'خصوم' },
-  { value: '3', label: 'حقوق ملكية' },
-  { value: '4', label: 'إيرادات' },
-  { value: '5', label: 'مصروفات' },
-  { value: '6', label: 'تكاليف' },
+  {
+    value: '1',
+    get label() {
+      return i18n.t('accounting:labels.assets');
+    },
+  },
+  {
+    value: '2',
+    get label() {
+      return i18n.t('accounting:labels.liabilities');
+    },
+  },
+  {
+    value: '3',
+    get label() {
+      return i18n.t('accounting:labels.equity');
+    },
+  },
+  {
+    value: '4',
+    get label() {
+      return i18n.t('accounting:labels.revenue');
+    },
+  },
+  {
+    value: '5',
+    get label() {
+      return i18n.t('accounting:labels.expenses');
+    },
+  },
+  {
+    value: '6',
+    get label() {
+      return i18n.t('accounting:labels.costs');
+    },
+  },
 ];
-
 const BALANCE_TYPES = {
-  0: 'مدين',
-  1: 'دائن',
+  get 0() {
+    return i18n.t('accounting:labels.debit');
+  },
+  get 1() {
+    return i18n.t('accounting:labels.credit');
+  },
 };
-
 const DEFAULT_VALUES = {
   nameAr: '',
   nameEn: '',
@@ -31,59 +64,88 @@ const DEFAULT_VALUES = {
   lockedInJournal: false,
   isActive: true,
 };
-
-const InfoCard = ({ label, value, accent = 'primary' }) => (
-  <div className="rounded-xl border border-gray-200 bg-white p-4">
-    <p className={`text-xs font-medium uppercase tracking-wide text-${accent}`}>
-      {label}
-    </p>
-    <p className="mt-1 truncate text-lg font-bold text-gray-900">
-      {value || '-'}
-    </p>
-  </div>
-);
-
+const InfoCard = ({ label, value, accent = 'primary' }) => {
+  useTranslation('accounting');
+  return (
+    <div className="rounded-xl border border-gray-200 bg-white p-4">
+      <p
+        className={`text-xs font-medium uppercase tracking-wide text-${accent}`}
+      >
+        {label}
+      </p>
+      <p className="mt-1 truncate text-lg font-bold text-gray-900">
+        {value || '-'}
+      </p>
+    </div>
+  );
+};
 const AccountForm = ({ mode = 'create', defaultValues = {}, onSubmit }) => {
+  const { t } = useTranslation('accounting');
   const {
     register,
     handleSubmit,
     control,
     reset,
+    trigger,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(accountSchema),
-    defaultValues: { ...DEFAULT_VALUES, ...defaultValues },
+    defaultValues: {
+      ...DEFAULT_VALUES,
+      ...defaultValues,
+    },
   });
-
   useEffect(() => {
-    reset({ ...DEFAULT_VALUES, ...defaultValues });
+    reset({
+      ...DEFAULT_VALUES,
+      ...defaultValues,
+    });
   }, [defaultValues, reset]);
-
-  const lockedInJournal = useWatch({ control, name: 'lockedInJournal' });
-  const isActive = useWatch({ control, name: 'isActive' });
-
+  useEffect(() => {
+    const refreshErrors = () => {
+      const fields = Object.keys(errors);
+      if (fields.length) void trigger(fields);
+    };
+    i18n.on('languageChanged', refreshErrors);
+    return () => i18n.off('languageChanged', refreshErrors);
+  }, [errors, trigger]);
+  const lockedInJournal = useWatch({
+    control,
+    name: 'lockedInJournal',
+  });
+  const isActive = useWatch({
+    control,
+    name: 'isActive',
+  });
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-8">
       {mode === 'update' ? (
         <div>
           <h3 className="mb-3 text-sm font-semibold text-gray-700">
-            معلومات الحساب
+            {t('accounting:labels.accountInformation')}
           </h3>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <InfoCard label="رقم الحساب" value={defaultValues.accountCode} />
             <InfoCard
-              label="مستوى الحساب"
+              label={t('accounting:labels.accountNumber')}
+              value={defaultValues.accountCode}
+            />
+            <InfoCard
+              label={t('accounting:labels.accountLevel')}
               value={defaultValues.level}
               accent="sky-600"
             />
             <InfoCard
-              label="طبيعة الرصيد"
+              label={t('accounting:labels.normalBalance')}
               value={BALANCE_TYPES[defaultValues.balanceType]}
               accent="emerald-600"
             />
             <InfoCard
-              label="الحالة"
-              value={defaultValues.isActive ? 'نشط' : 'موقوف'}
+              label={t('accounting:labels.status')}
+              value={
+                defaultValues.isActive
+                  ? t('accounting:labels.active2')
+                  : t('accounting:labels.disabled')
+              }
               accent={defaultValues.isActive ? 'emerald-600' : 'red-600'}
             />
           </div>
@@ -91,21 +153,25 @@ const AccountForm = ({ mode = 'create', defaultValues = {}, onSubmit }) => {
       ) : (
         <div className="flex items-start gap-3 rounded-xl border border-sky-100 bg-sky-50 p-4 text-sm text-sky-800">
           <ShieldAlert size={18} className="mt-0.5 shrink-0" />
-          <p>رقم الحساب يتم توليده تلقائياً بواسطة النظام بعد الإنشاء.</p>
+          <p>
+            {t(
+              'accounting:messages.theAccountNumberIsGeneratedAutomaticallyByTheSystem'
+            )}
+          </p>
         </div>
       )}
 
       {/* Names */}
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <FormInput
-          label="الاسم بالعربية"
-          placeholder="مثال: البنك الأهلي"
+          label={t('accounting:labels.nameInArabic')}
+          placeholder={t('accounting:labels.exampleNationalBank')}
           {...register('nameAr')}
           error={errors.nameAr?.message}
           required
         />
         <FormInput
-          label="الاسم بالإنجليزية"
+          label={t('accounting:labels.nameInEnglish')}
           placeholder="Example: National Bank"
           dir="ltr"
           {...register('nameEn')}
@@ -117,9 +183,9 @@ const AccountForm = ({ mode = 'create', defaultValues = {}, onSubmit }) => {
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <div>
           <label className="mb-2 block text-sm font-medium text-gray-700">
-            الحساب الأب
-            <span className="mr-1 text-xs font-normal text-gray-400">
-              (اختياري، اتركه فارغاً لحساب رئيسي)
+            {t('accounting:labels.parentAccount')}
+            <span className="ms-1 text-xs font-normal text-gray-400">
+              {t('accounting:labels.optionalLeaveEmptyForARootAccount')}
             </span>
           </label>
           <Controller
@@ -130,7 +196,7 @@ const AccountForm = ({ mode = 'create', defaultValues = {}, onSubmit }) => {
                 value={field.value ?? ''}
                 onChange={field.onChange}
                 allowLocked
-                placeholder="ابحث بالاسم أو كود الحساب..."
+                placeholder={t('accounting:labels.searchByNameOrAccountCode')}
               />
             )}
           />
@@ -147,13 +213,15 @@ const AccountForm = ({ mode = 'create', defaultValues = {}, onSubmit }) => {
             control={control}
             render={({ field }) => (
               <SearchableSelect
-                label="نوع الحساب"
+                label={t('accounting:labels.accountType')}
                 required
                 value={field.value ?? ''}
                 onChange={field.onChange}
-                placeholder="اختر نوع الحساب"
-                searchPlaceholder="ابحث عن نوع الحساب..."
-                options={ACCOUNT_TYPES}
+                placeholder={t('accounting:labels.selectAnAccountType')}
+                searchPlaceholder={t(
+                  'accounting:labels.searchForAnAccountType'
+                )}
+                options={ACCOUNT_TYPES.map((option) => ({ ...option }))}
                 error={errors.accountTypeId?.message}
               />
             )}
@@ -164,38 +232,30 @@ const AccountForm = ({ mode = 'create', defaultValues = {}, onSubmit }) => {
       {/* Toggles */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div
-          className={`rounded-xl border p-4 transition-colors ${
-            lockedInJournal
-              ? 'border-amber-200 bg-amber-50'
-              : 'border-gray-200 bg-white hover:border-gray-300'
-          }`}
+          className={`rounded-xl border p-4 transition-colors ${lockedInJournal ? 'border-amber-200 bg-amber-50' : 'border-gray-200 bg-white hover:border-gray-300'}`}
         >
           <Toggle
             {...register('lockedInJournal')}
-            label="مقفل في القيود"
+            label={t('accounting:labels.lockedForJournalEntries')}
             role="switch"
             disabled={isSubmitting}
           />
           <p className="mt-2 text-xs text-gray-500">
-            منع استخدام هذا الحساب في القيود اليومية
+            {t('accounting:messages.preventUseOfThisAccountInJournalEntries')}
           </p>
         </div>
 
         <div
-          className={`rounded-xl border p-4 transition-colors ${
-            isActive
-              ? 'border-emerald-200 bg-emerald-50'
-              : 'border-gray-200 bg-white hover:border-gray-300'
-          }`}
+          className={`rounded-xl border p-4 transition-colors ${isActive ? 'border-emerald-200 bg-emerald-50' : 'border-gray-200 bg-white hover:border-gray-300'}`}
         >
           <Toggle
             {...register('isActive')}
-            label="الحساب نشط"
+            label={t('accounting:labels.activeAccount')}
             role="switch"
             disabled={isSubmitting}
           />
           <p className="mt-2 text-xs text-gray-500">
-            الحساب النشط فقط يمكن استخدامه
+            {t('accounting:labels.onlyActiveAccountsCanBeUsed')}
           </p>
         </div>
       </div>
@@ -206,7 +266,7 @@ const AccountForm = ({ mode = 'create', defaultValues = {}, onSubmit }) => {
             to="/accounts-tree"
             className="flex items-center gap-2 rounded-lg border border-gray-200 px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
           >
-            إلغاء
+            {t('accounting:labels.cancel')}
           </Link>
         )}
         <button
@@ -216,14 +276,13 @@ const AccountForm = ({ mode = 'create', defaultValues = {}, onSubmit }) => {
         >
           <Save size={18} />
           {isSubmitting
-            ? 'جاري الحفظ...'
+            ? t('accounting:labels.saving')
             : mode === 'create'
-              ? 'إنشاء الحساب'
-              : 'حفظ التعديلات'}
+              ? t('accounting:labels.createAccount')
+              : t('accounting:labels.saveChanges')}
         </button>
       </div>
     </form>
   );
 };
-
 export default AccountForm;

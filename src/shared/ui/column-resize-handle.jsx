@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 
 export const MIN_COLUMN_WIDTH = 100;
 export const MAX_COLUMN_WIDTH = 1000;
@@ -7,6 +8,7 @@ const clamp = (width) =>
   Math.max(MIN_COLUMN_WIDTH, Math.min(MAX_COLUMN_WIDTH, Math.round(width)));
 
 const ColumnResizeHandle = ({ label, width, onResize }) => {
+  const { t } = useTranslation('table');
   const drag = useRef(null);
   const finish = (event) => {
     drag.current = null;
@@ -18,11 +20,11 @@ const ColumnResizeHandle = ({ label, width, onResize }) => {
       type="button"
       role="separator"
       aria-orientation="vertical"
-      aria-label={`تغيير عرض عمود ${label}`}
+      aria-label={t('resizeColumn', { label })}
       aria-valuemin={MIN_COLUMN_WIDTH}
       aria-valuemax={MAX_COLUMN_WIDTH}
       aria-valuenow={width}
-      title="اسحب لتغيير العرض، أو استخدم الأسهم. انقر مرتين لإعادة العرض الافتراضي."
+      title={t('resizeHint')}
       className="absolute inset-y-0 z-10 w-3 cursor-col-resize touch-none select-none hover:bg-white/25 focus-visible:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white"
       style={{ insetInlineEnd: 0 }}
       onClick={(event) => event.stopPropagation()}

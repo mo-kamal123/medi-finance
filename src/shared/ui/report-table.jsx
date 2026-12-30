@@ -1,4 +1,5 @@
 import { Children, cloneElement, isValidElement } from 'react';
+import { useTranslation } from 'react-i18next';
 import Table from './table';
 import {
   arabicReportHeader,
@@ -27,6 +28,7 @@ const ReportTable = ({
   showAllColumns = false,
   ...props
 }) => {
+  const { t } = useTranslation('table');
   const usable = columns.filter(
     (column) => !isTechnicalReportField(column.key, data[0])
   );
@@ -52,7 +54,7 @@ const ReportTable = ({
   if (!fixedFooter && !showAllColumns && secondary.length)
     shown.push({
       key: 'reportDetails',
-      header: 'التفاصيل',
+      header: t('details'),
       type: 'custom',
       render: (row, index, extra) => (
         <details
@@ -60,7 +62,7 @@ const ReportTable = ({
           onClick={(event) => event.stopPropagation()}
         >
           <summary className="cursor-pointer font-medium text-primary">
-            عرض التفاصيل
+            {t('showDetails')}
           </summary>
           <dl className="mt-3 space-y-3">
             {usable

@@ -1,9 +1,9 @@
+import { accountingName, accountingT } from '../accounting-i18n.js';
 export const periodId = (period) =>
   period?.financialPeriodID ?? period?.financialPeriodId ?? period?.id;
 export const periodLabel = (period) =>
-  period?.nameAr ||
-  period?.financialPeriodNameAr ||
-  period?.nameEn ||
+  accountingName(period) ||
+  accountingName(period, 'financialPeriodName') ||
   String(periodId(period) ?? '');
 export const datePart = (value) => String(value ?? '').split('T')[0];
 export const closureId = (closure) =>
@@ -43,12 +43,13 @@ export const closureType = (closure) => {
   return '';
 };
 export const closureTypeLabel = (closure) =>
-  ({ Monthly: 'شهري', Period: 'فترة', YearEnd: 'سنوي' })[
-    closureType(closure)
-  ] ||
-  closure?.closureTypeNameAr ||
-  closure?.closureTypeName ||
-  'غير محدد';
+  ({
+    Monthly: accountingT('accounting:labels.monthly'),
+    Period: accountingT('accounting:labels.period'),
+    YearEnd: accountingT('accounting:labels.annual'),
+  })[closureType(closure)] ||
+  accountingName(closure, 'closureTypeName') ||
+  accountingT('accounting:labels.unspecified');
 export const closureIsActive = (closure, activeOnly = false) => {
   if (
     closure?.isActive === false ||
@@ -67,10 +68,13 @@ export const canReopenClosure = (closure, activeOnly = false) =>
   closureIsActive(closure, activeOnly) &&
   Number.isSafeInteger(Number(closureId(closure))) &&
   Number(closureId(closure)) > 0;
-
 const positiveId = (value, label) => {
   if (!Number.isSafeInteger(Number(value)) || Number(value) <= 0)
-    throw new Error(`اختر ${label}`);
+    throw new Error(
+      accountingT('accounting:messages.select', {
+        v0: label,
+      })
+    );
   return Number(value);
 };
 const validDate = (value) => {
@@ -83,54 +87,73 @@ const validDate = (value) => {
     parsed.getMonth() !== month - 1 ||
     parsed.getDate() !== day
   )
-    throw new Error('أدخل تاريخ إقفال صحيحًا');
+    throw new Error(accountingT('accounting:labels.enterAValidClosingDate'));
   return date;
 };
 const reasonText = (value) => {
   const reason = String(value ?? '').trim();
-  if (!reason) throw new Error('أدخل سبب العملية');
+  if (!reason)
+    throw new Error(accountingT('accounting:labels.enterAReasonForThisAction'));
   return reason;
 };
 const getOpenPeriod = (id, periods) => {
   if (!periods) return undefined;
   const period = periods.find((item) => Number(periodId(item)) === id);
-  if (!period) throw new Error('اختر فترة مالية من القائمة');
+  if (!period)
+    throw new Error(
+      accountingT('accounting:labels.selectAFinancialPeriodFromTheList')
+    );
   if (period.isClosed === true)
-    throw new Error('الفترة المالية المختارة مقفلة بالفعل');
+    throw new Error(
+      accountingT('accounting:labels.theSelectedFinancialPeriodIsAlreadyClosed')
+    );
   return period;
 };
-
 export const buildClosePayload = (values, periods) => {
   const financialPeriodID = positiveId(
     values.financialPeriodID,
-    'الفترة المالية'
+    accountingT('accounting:labels.financialPeriod')
   );
   const period = getOpenPeriod(financialPeriodID, periods);
   const nextFinancialPeriodID = positiveId(
     values.nextFinancialPeriodID,
-    'الفترة المالية الجديدة'
+    accountingT('accounting:labels.newFinancialPeriod')
   );
   if (financialPeriodID === nextFinancialPeriodID)
-    throw new Error('الفترة الجديدة يجب أن تختلف عن الفترة الحالية');
+    throw new Error(
+      accountingT(
+        'accounting:messages.theNewPeriodMustDifferFromTheCurrentPeriod'
+      )
+    );
   getOpenPeriod(nextFinancialPeriodID, periods);
   const fromDate = validDate(values.fromDate);
   const toDate = validDate(values.toDate);
   if (fromDate > toDate)
-    throw new Error('يجب ألا يسبق تاريخ النهاية تاريخ البداية');
+    throw new Error(
+      accountingT('accounting:messages.theEndDateMustNotPrecedeTheStartDate')
+    );
   if (!['Monthly', 'Period'].includes(values.closureType))
-    throw new Error('اختر إقفالًا شهريًا أو إقفال فترة');
+    throw new Error(
+      accountingT('accounting:labels.selectAMonthlyOrPeriodClosing')
+    );
   if (
     values.closureType === 'Monthly' &&
     fromDate.slice(0, 7) !== toDate.slice(0, 7)
   )
     throw new Error(
-      'الإقفال الشهري يجب أن يكون داخل شهر واحد؛ استخدم إقفال فترة للمدد الأطول'
+      accountingT(
+        'accounting:messages.aMonthlyClosingMustFallWithinASingleMonth'
+      )
     );
   if (
     (period?.startDate && fromDate < datePart(period.startDate)) ||
     (period?.endDate && toDate > datePart(period.endDate))
   )
-    throw new Error('مدة الإقفال يجب أن تكون داخل الفترة المالية المختارة');
+    throw new Error(
+      accountingT(
+        'accounting:messages.closingDatesMustFallWithinTheSelectedFinancialPeriod'
+      )
+    );
   return {
     financialPeriodID,
     nextFinancialPeriodID,
@@ -140,18 +163,21 @@ export const buildClosePayload = (values, periods) => {
     reason: reasonText(values.reason),
   };
 };
-
 export const buildYearEndPayload = (values, periods) => {
   const financialPeriodID = positiveId(
     values.financialPeriodID,
-    'الفترة المالية الحالية'
+    accountingT('accounting:labels.currentFinancialPeriod')
   );
   const nextFinancialPeriodID = positiveId(
     values.nextFinancialPeriodID,
-    'الفترة المالية الجديدة'
+    accountingT('accounting:labels.newFinancialPeriod')
   );
   if (financialPeriodID === nextFinancialPeriodID)
-    throw new Error('الفترة الجديدة يجب أن تختلف عن الفترة الحالية');
+    throw new Error(
+      accountingT(
+        'accounting:messages.theNewPeriodMustDifferFromTheCurrentPeriod'
+      )
+    );
   const current = getOpenPeriod(financialPeriodID, periods);
   const next = getOpenPeriod(nextFinancialPeriodID, periods);
   if (
@@ -159,22 +185,24 @@ export const buildYearEndPayload = (values, periods) => {
     next?.startDate &&
     datePart(next.startDate) <= datePart(current.endDate)
   )
-    throw new Error('الفترة الجديدة يجب أن تبدأ بعد انتهاء الفترة الحالية');
+    throw new Error(
+      accountingT(
+        'accounting:messages.theNewPeriodMustStartAfterTheCurrentPeriod'
+      )
+    );
   return {
     financialPeriodID,
     nextFinancialPeriodID,
     retainedEarningsAccountID: positiveId(
       values.retainedEarningsAccountID,
-      'حساب الأرباح المحتجزة'
+      accountingT('accounting:labels.retainedEarningsAccount')
     ),
     reason: reasonText(values.reason),
   };
 };
-
 export const buildReopenPayload = (values) => ({
   reason: reasonText(values.reason),
 });
-
 export const closureRows = (response) => {
   if (Array.isArray(response)) return response;
   const payload = response?.data ?? response;

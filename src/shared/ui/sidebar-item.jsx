@@ -1,11 +1,22 @@
+import { useTranslation } from 'react-i18next';
+import { navigationLabel } from '../utils/sidebar-data';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, LockKeyhole } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 
-const SidebarItem = ({ item, openSidebar, depth = 0, isOpen: controlledOpen, onToggle }) => {
+const SidebarItem = ({
+  item,
+  openSidebar,
+  depth = 0,
+  isOpen: controlledOpen,
+  onToggle,
+}) => {
+  const { t, i18n } = useTranslation('navigation');
+  const label = navigationLabel(item, t);
   const [internalOpen, setInternalOpen] = useState(false);
   const isOpen = controlledOpen ?? internalOpen;
-  const toggle = () => (onToggle ? onToggle() : setInternalOpen((prev) => !prev));
+  const toggle = () =>
+    onToggle ? onToggle() : setInternalOpen((prev) => !prev);
   const groupRef = useRef(null);
   const Icon = item.icon;
   const hasChildren = Array.isArray(item.sub) && item.sub.length > 0;
@@ -20,7 +31,10 @@ const SidebarItem = ({ item, openSidebar, depth = 0, isOpen: controlledOpen, onT
     if (rect.top < sRect.top + 8) {
       scroller.scrollBy({ top: rect.top - sRect.top - 8, behavior: 'smooth' });
     } else if (rect.bottom > sRect.bottom - 8) {
-      scroller.scrollBy({ top: rect.bottom - sRect.bottom + 64, behavior: 'smooth' });
+      scroller.scrollBy({
+        top: rect.bottom - sRect.bottom + 64,
+        behavior: 'smooth',
+      });
     }
   }, [isOpen, openSidebar]);
 
@@ -29,7 +43,11 @@ const SidebarItem = ({ item, openSidebar, depth = 0, isOpen: controlledOpen, onT
       <li>
         <NavLink
           to={item.link || '#'}
-          title={item.permissionRequired ? `يتطلب صلاحية عرض ${item.name}` : undefined}
+          title={
+            item.permissionRequired
+              ? t('requiresPermission', { name: label })
+              : undefined
+          }
           className={({ isActive }) =>
             `flex items-center gap-3 rounded-lg transition-colors
             ${depth === 0 ? 'py-2.5 pl-3 pr-3 text-[17px]' : ''}
@@ -46,11 +64,18 @@ const SidebarItem = ({ item, openSidebar, depth = 0, isOpen: controlledOpen, onT
           {depth >= 2 ? (
             <span className="mx-1 h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-50" />
           ) : (
-            <Icon size={depth === 0 ? (openSidebar ? 20 : 26) : 16} className="shrink-0" />
+            <Icon
+              size={depth === 0 ? (openSidebar ? 20 : 26) : 16}
+              className="shrink-0"
+            />
           )}
-          {openSidebar && <span className="truncate">{item.name}</span>}
+          {openSidebar && <span className="truncate">{label}</span>}
           {openSidebar && item.permissionRequired && (
-            <LockKeyhole size={13} className="ms-auto shrink-0 text-white/50" aria-label="تحتاج صلاحية العرض" />
+            <LockKeyhole
+              size={13}
+              className="ms-auto shrink-0 text-white/50"
+              aria-label={t('viewPermission')}
+            />
           )}
         </NavLink>
       </li>
@@ -81,14 +106,18 @@ const SidebarItem = ({ item, openSidebar, depth = 0, isOpen: controlledOpen, onT
           >
             <Icon size={isTopLevel ? (openSidebar ? 18 : 24) : 14} />
           </span>
-          {openSidebar && <span>{item.name}</span>}
+          {openSidebar && <span>{label}</span>}
         </span>
 
         {openSidebar && (
           <ChevronLeft
             size={16}
             className={`transition-transform duration-200 ${
-              isOpen ? 'rotate-90 text-white' : 'text-white/40'
+              isOpen
+                ? '-rotate-90 text-white'
+                : i18n.dir() === 'rtl'
+                  ? 'text-white/40'
+                  : 'rotate-180 text-white/40'
             }`}
           />
         )}
@@ -97,8 +126,8 @@ const SidebarItem = ({ item, openSidebar, depth = 0, isOpen: controlledOpen, onT
       {/* Children */}
       {openSidebar && isOpen && (
         <ul
-          className={`mt-1 space-y-1 border-r border-white/10 ${
-            isTopLevel ? 'mr-6 pr-3' : 'mr-4 pr-2'
+          className={`mt-1 space-y-1 border-s border-white/10 ${
+            isTopLevel ? 'ms-6 ps-3' : 'ms-4 ps-2'
           }`}
         >
           {item.sub.map((child) => (

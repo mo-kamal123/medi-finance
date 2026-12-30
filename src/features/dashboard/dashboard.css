@@ -245,7 +245,7 @@
   height: 160px;
   border: 26px solid #ffffff06;
   border-radius: 50%;
-  left: -80px;
+  inset-inline-end: -80px;
   top: 30px;
 }
 .dash-stat-featured .dash-stat-heading,
@@ -651,7 +651,7 @@
   position: absolute;
   content: '';
   width: 1px;
-  right: 19px;
+  inset-inline-start: 19px;
   top: 44px;
   bottom: 4px;
   background: var(--dash-border);

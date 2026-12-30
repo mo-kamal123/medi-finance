@@ -1,0 +1,34 @@
+{
+  "language": {
+    "label": "اللغة"
+  },
+  "actions": {
+    "save": "حفظ",
+    "cancel": "إلغاء",
+    "search": "بحث",
+    "add": "إضافة",
+    "edit": "تعديل",
+    "delete": "حذف",
+    "close": "إغلاق",
+    "retry": "إعادة المحاولة",
+    "confirm": "تأكيد"
+  },
+  "status": {
+    "loading": "جاري التحميل...",
+    "noData": "لا توجد بيانات"
+  },
+  "confirmation": {
+    "title": "تأكيد العملية",
+    "description": "هل أنت متأكد من رغبتك بتنفيذ هذه العملية؟",
+    "deleting": "جاري الحذف..."
+  },
+  "filters": {
+    "additional": "فلاتر إضافية"
+  },
+  "calendar": {
+    "open": "فتح التقويم",
+    "previousMonth": "الشهر السابق",
+    "nextMonth": "الشهر التالي",
+    "today": "اليوم"
+  }
+}

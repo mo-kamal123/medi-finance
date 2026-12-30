@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useId, useState } from 'react';
 import {
   useIsMutating,
@@ -16,6 +17,9 @@ import { companyLabel, switchableCompanies } from './companies.utils';
 import { applyCompanySwitch } from './company-switch-session';
 
 const CompanySwitcher = ({ currentCompany, disabled = false }) => {
+  const { t, i18n } = useTranslation('navigation');
+  const displayCompany = (company) =>
+    companyLabel(company, i18n.resolvedLanguage, t('currentCompany'));
   const admin = isSuperAdmin(useAuthProfile());
   const token = useSelector((state) => state.auth.token);
   const client = useQueryClient();
@@ -36,7 +40,7 @@ const CompanySwitcher = ({ currentCompany, disabled = false }) => {
     retry: false,
     mutationFn: async ({ companyID, previousToken }) => {
       if (!admin || localStorage.getItem('token') !== previousToken)
-        throw new Error('ليس لديك صلاحية للوصول إلى هذه العملية');
+        throw new Error(t('unauthorized'));
       return switchCompany(companyID);
     },
     onSuccess: async (result, variables) => {
@@ -45,7 +49,7 @@ const CompanySwitcher = ({ currentCompany, disabled = false }) => {
         queryClient: client,
         navigate,
       });
-      toast.success(`تم الانتقال إلى ${companyLabel(company)}`);
+      toast.success(t('switchedCompany', { company: displayCompany(company) }));
     },
   });
   if (!admin) return null;
@@ -67,7 +71,7 @@ const CompanySwitcher = ({ currentCompany, disabled = false }) => {
       <button
         type="button"
         disabled={busy || disabled || !currentCompany || !token}
-        aria-label="تبديل الشركة"
+        aria-label={t('switchCompany')}
         onClick={() => {
           setOpen(true);
           setSelectedID('');
@@ -76,12 +80,12 @@ const CompanySwitcher = ({ currentCompany, disabled = false }) => {
         className="inline-flex shrink-0 items-center gap-1 rounded-md border border-primary/20 px-2 py-0.5 text-xs text-primary hover:bg-primary/5 disabled:opacity-40"
       >
         <ArrowLeftRight size={12} aria-hidden="true" />
-        تبديل
+        {t('switch')}
       </button>
       {open && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-          dir="rtl"
+          dir={i18n.dir()}
         >
           <form
             role="dialog"
@@ -92,11 +96,11 @@ const CompanySwitcher = ({ currentCompany, disabled = false }) => {
           >
             <div className="flex items-center justify-between">
               <h2 id={titleId} className="text-lg font-bold">
-                تبديل الشركة النشطة
+                {t('switchCompanyTitle')}
               </h2>
               <button
                 type="button"
-                aria-label="إغلاق تبديل الشركة"
+                aria-label={t('closeCompanySwitch')}
                 disabled={mutation.isPending}
                 onClick={() => setOpen(false)}
                 className="rounded-lg p-1 hover:bg-gray-100"
@@ -105,34 +109,35 @@ const CompanySwitcher = ({ currentCompany, disabled = false }) => {
               </button>
             </div>
             <p className="text-gray-600">
-              الشركة الحالية: <strong>{companyLabel(currentCompany)}</strong>
+              {t('currentCompanyLabel')}{' '}
+              <strong>{displayCompany(currentCompany)}</strong>
             </p>
             {companies.isPending ? (
-              <p role="status">جاري تحميل الشركات...</p>
+              <p role="status">{t('loadingCompanies')}</p>
             ) : companies.isError ? (
               <p role="alert" className="text-red-700">
-                {getErrorMessage(companies.error, 'تعذر تحميل الشركات')}{' '}
+                {getErrorMessage(companies.error, t('companiesError'))}{' '}
                 <button
                   type="button"
                   className="underline"
                   onClick={() => companies.refetch()}
                 >
-                  إعادة المحاولة
+                  {t('common:actions.retry')}
                 </button>
               </p>
             ) : (
               <label className="block font-medium">
-                الشركة الجديدة
+                {t('newCompany')}
                 <select
                   value={selectedID}
                   disabled={mutation.isPending}
                   onChange={(event) => setSelectedID(event.target.value)}
                   className="mt-2 w-full rounded-lg border border-gray-200 bg-white px-3 py-2"
                 >
-                  <option value="">اختر الشركة</option>
+                  <option value="">{t('chooseCompany')}</option>
                   {choices.map((company) => (
                     <option key={company.companyID} value={company.companyID}>
-                      {companyLabel(company)}
+                      {displayCompany(company)}
                       {company.companyCode ? ` (${company.companyCode})` : ''}
                     </option>
                   ))}
@@ -140,15 +145,14 @@ const CompanySwitcher = ({ currentCompany, disabled = false }) => {
               </label>
             )}
             {companies.isSuccess && !choices.length && (
-              <p className="text-gray-500">لا توجد شركات نشطة أخرى متاحة.</p>
+              <p className="text-gray-500">{t('noCompanies')}</p>
             )}
             <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
-              سيتم فتح الشركة المختارة والعودة إلى الرئيسية. ستُفقد التغييرات
-              غير المحفوظة في الشاشة الحالية.
+              {t('switchWarning')}
             </p>
             {mutation.error && (
               <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-700">
-                {getErrorMessage(mutation.error, 'تعذر تبديل الشركة')}
+                {getErrorMessage(mutation.error, t('switchError'))}
               </p>
             )}
             <div className="flex justify-end gap-2">
@@ -158,14 +162,14 @@ const CompanySwitcher = ({ currentCompany, disabled = false }) => {
                 onClick={() => setOpen(false)}
                 className="rounded-lg border border-gray-200 px-4 py-2 disabled:opacity-40"
               >
-                إلغاء
+                {t('common:actions.cancel')}
               </button>
               <button
                 type="submit"
                 disabled={!selected || busy || disabled || companies.isError}
                 className="rounded-lg bg-primary px-4 py-2 text-white disabled:opacity-40"
               >
-                {mutation.isPending ? 'جاري التبديل...' : 'تبديل الشركة'}
+                {mutation.isPending ? t('switching') : t('switchCompany')}
               </button>
             </div>
           </form>

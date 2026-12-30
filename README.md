@@ -17,6 +17,36 @@ and business data. This repository contains the frontend application only.
 | Banking        | Banks, bank accounts, transfers, cheques, and reconciliations.                                                                                  |
 | Reports        | General ledger, customer/supplier statements, aging, trial balance, income statement, balance sheet, and banking reports with export workflows. |
 
+## Localization
+
+i18next is initialized in `src/app/i18n/index.js` before React renders. Arabic
+(`ar`) is the default and fallback; English (`en`) is also supported. The navbar
+selector saves the choice under `medi-finance-language` in localStorage. HTML
+`lang` and `dir` update with the language (Arabic RTL, English LTR).
+
+Existing hardcoded text and explicit direction overrides will be migrated module
+by module. Shared labels live in `src/app/i18n/locales/{ar,en}/common.json`.
+For each module, add matching files such as `locales/ar/customers.json` and
+`locales/en/customers.json` inside the i18n folder, with the same keys in both
+languages. Filenames are automatically registered as namespaces by Vite; restart
+the dev server after adding files.
+
+```jsx
+import { useTranslation } from 'react-i18next';
+
+function CustomersPage() {
+  const { t } = useTranslation('customers');
+  return <h1>{t('title')}</h1>;
+}
+```
+
+Use `useTranslation('common')` for shared labels such as `actions.save`. Outside
+React, import the default i18n instance and call `i18n.t('customers:title')` when
+needed. Avoid translations at module scope so messages follow the current
+language. Use interpolation (`{{name}}`) instead of joining translated fragments,
+and prefer logical CSS utilities (`ps-`, `pe-`, `ms-`, `me-`, `text-start`) during
+migration.
+
 ## Technology stack
 
 - React 19 with JavaScript and JSX.

@@ -1,3 +1,4 @@
+import { accountingT } from '../accounting-i18n.js';
 // Session-scoped backend contracts are deliberately not guessed here.
 // Supply real transport methods when the backend publishes paths and schemas.
 // A preview must be nonmutating; commit must use its server preview ID.
@@ -21,7 +22,11 @@ export const createOpeningImportsApi = (transport = {}) =>
           execute: (...args) => {
             if (typeof transport[operation] !== 'function')
               return Promise.reject(
-                new Error('واجهة استيراد الجلسة غير متاحة من الخادم بعد')
+                new Error(
+                  accountingT(
+                    'accounting:messages.theSessionImportEndpointIsNotYetAvailable'
+                  )
+                )
               );
             return transport[operation](...args);
           },

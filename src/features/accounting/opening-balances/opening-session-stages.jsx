@@ -1,3 +1,6 @@
+import { accountingName } from '../accounting-i18n.js';
+import i18n from '../../../app/i18n/index.js';
+import { useTranslation } from 'react-i18next';
 import { Upload, Download, Plus } from 'lucide-react';
 import { Amount } from './opening-balance-ui';
 import { OpeningTable } from './opening-review';
@@ -15,13 +18,13 @@ const needsDetail = (r) =>
 const source = (r) =>
   r.sourceName ??
   {
-    TrialBalance: 'ميزان المراجعة',
-    Manual: 'إضافة يدوية',
-    CustomerImport: 'استيراد العملاء',
-    SupplierAging: 'ملف أعمار الذمم',
+    TrialBalance: i18n.t('accounting:labels.trialBalance'),
+    Manual: i18n.t('accounting:labels.manualEntry'),
+    CustomerImport: i18n.t('accounting:labels.importCustomers'),
+    SupplierAging: i18n.t('accounting:labels.agingFile'),
   }[r.source] ??
   r.source ??
-  'سطر محفوظ';
+  i18n.t('accounting:labels.savedLine');
 export default function OpeningSessionStage({
   step,
   batch,
@@ -30,6 +33,7 @@ export default function OpeningSessionStage({
   onAdd,
   onRemove,
 }) {
+  const { t } = useTranslation('accounting');
   const trial =
     batch?.trialBalanceLines ??
     lines.filter((r) => ['general', 'banks', 'cash'].includes(lineSection(r)));
@@ -39,10 +43,10 @@ export default function OpeningSessionStage({
     batch?.supplierLines ?? lines.filter((r) => lineSection(r) === 'suppliers');
   const upload =
     step === 0
-      ? 'رفع ميزان المراجعة Excel'
+      ? t('accounting:labels.uploadTrialBalanceExcelFile')
       : step === 1
-        ? 'رفع تفاصيل العملاء والبوالص'
-        : 'رفع ملف أعمار الذمم والباتشات';
+        ? t('accounting:labels.uploadCustomerAndPolicyDetails')
+        : t('accounting:labels.uploadAgingAndBatchFile');
   const operation =
     step === 0
       ? 'previewTrialBalance'
@@ -61,7 +65,7 @@ export default function OpeningSessionStage({
       className={btn}
     >
       <Plus size={16} />
-      إضافة سطر يدوي
+      {t('accounting:labels.addManualLine')}
     </button>
   );
   const removeColumn = onRemove
@@ -75,7 +79,7 @@ export default function OpeningSessionStage({
                 className="text-red-700 underline"
                 onClick={() => onRemove(r.localKey)}
               >
-                حذف السطر
+                {t('accounting:labels.deleteLine')}
               </button>
             ) : null,
         ],
@@ -87,7 +91,7 @@ export default function OpeningSessionStage({
         <button
           type="button"
           disabled={!available}
-          title="بانتظار واجهة الاستيراد الخاصة بالجلسة"
+          title={t('accounting:labels.awaitingTheSessionImportEndpoint')}
           className={btn}
         >
           <Upload size={16} />
@@ -97,57 +101,66 @@ export default function OpeningSessionStage({
           <button
             type="button"
             disabled={!openingImportsApi.downloadTrialBalanceTemplate.available}
-            title="بانتظار نموذج الخادم"
+            title={t('accounting:labels.awaitingTheServerTemplate')}
             className={btn}
           >
             <Download size={16} />
-            تحميل نموذج الميزان
+            {t('accounting:labels.downloadTrialBalanceTemplate')}
           </button>
         )}
         {manual}
       </div>
       {!available && (
         <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-          رفع الملفات{step === 0 ? ' وتحميل النموذج' : ''} بانتظار واجهات الخادم
-          الخاصة بجلسة الأرصدة الافتتاحية. لا توجد نتائج استيراد أو مطابقة
-          افتراضية.
+          {t('accounting:labels.uploadFiles')}
+          {step === 0 ? t('accounting:labels.andDownloadTheTemplate') : ''}
+          {t(
+            'accounting:messages.awaitingTheOpeningBalanceSessionEndpointsNoSimulatedImport'
+          )}
         </p>
       )}
       {step === 0 && (
         <>
           <p className="text-sm text-gray-500">
-            تظهر الحسابات بعد الاستيراد أو الإضافة فقط. حسابات العملاء والموردين
-            تحتاج تفصيلًا؛ لا تُضاف إجمالياتها مرة أخرى إلى القيد.
+            {t(
+              'accounting:messages.accountsAppearOnlyAfterImportingOrAddingThemCustomer'
+            )}
           </p>
           <OpeningTable
             rows={trial}
             columns={[
-              ['كود الحساب', (r) => r.accountCode],
+              [t('accounting:labels.accountCode'), (r) => r.accountCode],
               [
-                'اسم الحساب',
-                (r) => r.accountNameAr ?? r.accountName ?? r.label,
+                t('accounting:labels.accountName'),
+                (r) => accountingName(r, 'accountName') || r.label,
               ],
-              ['المستوى', (r) => r.level],
-              ['مدين افتتاحي', (r) => <Amount value={r.openingDebit} />],
-              ['دائن افتتاحي', (r) => <Amount value={r.openingCredit} />],
+              [t('accounting:labels.level'), (r) => r.level],
               [
-                'مصدر السطر',
+                t('accounting:labels.openingDebit'),
+                (r) => <Amount value={r.openingDebit} />,
+              ],
+              [
+                t('accounting:labels.openingCredit'),
+                (r) => <Amount value={r.openingCredit} />,
+              ],
+              [
+                t('accounting:labels.lineSource'),
                 (r) =>
                   batch?.trialBalanceLines?.includes(r)
-                    ? 'ميزان المراجعة'
+                    ? t('accounting:labels.trialBalance')
                     : source(r),
               ],
               [
-                'الحالة',
+                t('accounting:labels.status'),
                 (r) =>
                   needsDetail(r) ? (
                     <span className="rounded bg-amber-50 px-2 py-1 text-amber-800">
-                      تحتاج تفصيل
+                      {t('accounting:labels.detailsRequired')}
                     </span>
                   ) : (
                     (r.statusName ??
                     r.importStatus ??
-                    (r.localKey ? 'غير محفوظ' : '—'))
+                    (r.localKey ? t('accounting:labels.unsaved') : '—'))
                   ),
               ],
               ...removeColumn,
@@ -158,30 +171,45 @@ export default function OpeningSessionStage({
       {step === 1 && (
         <>
           <p className="text-sm text-gray-500">
-            اختيار المتعامل باسم البوليصة من حسابات العملاء. يُحفظ حساب الترحيل
-            والعميل والبوليصة كما أعادها الخادم.
+            {t(
+              'accounting:messages.selectThePartyByPolicyNameFromCustomerAccounts'
+            )}
           </p>
           <OpeningTable
             rows={customers}
             columns={[
-              ['العميل', (r) => r.customerNameAr ?? r.customerName],
               [
-                'البوليصة / المتعامل',
-                (r) => r.policyNameAr ?? r.accountNameAr ?? r.policyName,
+                t('accounting:labels.customer'),
+                (r) => accountingName(r, 'customerName'),
               ],
               [
-                'حساب الترحيل',
+                t('accounting:labels.policyParty'),
                 (r) =>
-                  r.postingAccountNameAr ??
-                  r.controlAccountNameAr ??
+                  accountingName(r, 'policyName') ||
+                  accountingName(r, 'accountName'),
+              ],
+              [
+                t('accounting:labels.postingAccount'),
+                (r) =>
+                  accountingName(r, 'postingAccountName') ||
+                  accountingName(r, 'controlAccountName') ||
                   r.accountID,
               ],
-              ['مدين افتتاحي', (r) => <Amount value={r.openingDebit} />],
-              ['دائن افتتاحي', (r) => <Amount value={r.openingCredit} />],
               [
-                'الحالة / مصدر البيانات',
+                t('accounting:labels.openingDebit'),
+                (r) => <Amount value={r.openingDebit} />,
+              ],
+              [
+                t('accounting:labels.openingCredit'),
+                (r) => <Amount value={r.openingCredit} />,
+              ],
+              [
+                t('accounting:labels.statusDataSource'),
                 (r) =>
-                  (r.importStatus ?? (r.localKey ? 'غير محفوظ' : 'محفوظ')) +
+                  (r.importStatus ??
+                    (r.localKey
+                      ? t('accounting:labels.unsaved')
+                      : t('accounting:labels.saved2'))) +
                   ' / ' +
                   source(r),
               ],
@@ -193,27 +221,52 @@ export default function OpeningSessionStage({
       {step === 2 && (
         <>
           <p className="text-sm text-gray-500">
-            المتبقي بالباتشات هو تفصيل رصيد المورد. لا تُكرر إجمالي المورد من
-            الميزان؛ السطر المباشر للمورد دون باتشات فقط.
+            {t(
+              'accounting:messages.theRemainingBatchAmountsDetailTheSupplierBalanceDo'
+            )}
           </p>
           <OpeningTable
             rows={suppliers}
             columns={[
-              ['المورد', (r) => r.supplierNameAr ?? r.supplierName],
               [
-                'رقم الباتش',
-                (r) => r.batchNumber ?? (r.localKey ? 'سطر مورد مباشر' : null),
+                t('accounting:labels.supplier2'),
+                (r) => accountingName(r, 'supplierName'),
               ],
-              ['قيمة الباتش', (r) => <Amount value={r.batchAmount} />],
-              ['المدفوع', (r) => <Amount value={r.paidAmount} />],
-              ['المتبقي', (r) => <Amount value={r.remainingAmount} />],
-              ['رصيد افتتاحي دائن', (r) => <Amount value={r.openingCredit} />],
-              ['رصيد افتتاحي مدين', (r) => <Amount value={r.openingDebit} />],
               [
-                'حالة الاستيراد',
+                t('accounting:labels.batchNumber'),
+                (r) =>
+                  r.batchNumber ??
+                  (r.localKey
+                    ? t('accounting:labels.directSupplierLine')
+                    : null),
+              ],
+              [
+                t('accounting:labels.batchAmount'),
+                (r) => <Amount value={r.batchAmount} />,
+              ],
+              [
+                t('accounting:labels.paid'),
+                (r) => <Amount value={r.paidAmount} />,
+              ],
+              [
+                t('accounting:labels.remaining'),
+                (r) => <Amount value={r.remainingAmount} />,
+              ],
+              [
+                t('accounting:labels.openingCreditBalance'),
+                (r) => <Amount value={r.openingCredit} />,
+              ],
+              [
+                t('accounting:labels.openingDebitBalance'),
+                (r) => <Amount value={r.openingDebit} />,
+              ],
+              [
+                t('accounting:labels.importStatus'),
                 (r) =>
                   r.importStatus ??
-                  (r.localKey ? 'إضافة يدوية — غير محفوظ' : '—'),
+                  (r.localKey
+                    ? t('accounting:labels.manualEntryUnsaved')
+                    : '—'),
               ],
               ...removeColumn,
             ]}

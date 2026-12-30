@@ -1,15 +1,17 @@
+import { useTranslation } from 'react-i18next';
 import { useRef, useState } from 'react';
 import { MoreVertical } from 'lucide-react';
 import Dropdown from '../../../../shared/ui/dropdown';
-
 const AccountActionsMenu = ({ node, actions }) => {
+  const { t } = useTranslation('accounting');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuRef = useRef(null);
-
   return (
     <div className="relative" ref={menuRef}>
       <button
         type="button"
+        aria-label={t('labels.actions')}
+        aria-expanded={isMenuOpen}
         onClick={(e) => {
           e.stopPropagation();
           setIsMenuOpen(!isMenuOpen);
@@ -34,11 +36,7 @@ const AccountActionsMenu = ({ node, actions }) => {
                 action.onClick(node);
                 setIsMenuOpen(false);
               }}
-              className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                action.danger
-                  ? 'text-red-600 hover:bg-red-50'
-                  : 'text-gray-700 hover:bg-gray-50'
-              }`}
+              className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${action.danger ? 'text-red-600 hover:bg-red-50' : 'text-gray-700 hover:bg-gray-50'}`}
             >
               {Icon ? (
                 <Icon
@@ -54,5 +52,4 @@ const AccountActionsMenu = ({ node, actions }) => {
     </div>
   );
 };
-
 export default AccountActionsMenu;

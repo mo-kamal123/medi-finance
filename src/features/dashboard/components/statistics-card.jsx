@@ -1,6 +1,8 @@
+import { useTranslation } from 'react-i18next';
 import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react';
 
 const StatisticsCard = ({ stat }) => {
+  const { t } = useTranslation('dashboard');
   const MetricIcon = stat.icon;
   const TrendIcon =
     stat.trend === 'up'
@@ -23,17 +25,17 @@ const StatisticsCard = ({ stat }) => {
       <dd className="dash-stat-footer">
         <span
           dir="ltr"
-          title={stat.changeLabel || 'التغير مقارنة بالفترة السابقة'}
+          title={stat.changeLabel || t('changeComparison')}
           className={`dash-stat-change ${stat.trend === 'neutral' ? 'bg-gray-100 text-gray-600' : stat.positive ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}
         >
           <TrendIcon size={13} aria-hidden="true" />
           {stat.change}
         </span>
-        <span>{stat.changeLabel || 'عن الفترة السابقة'}</span>
+        <span>{stat.changeLabel || t('sincePrevious')}</span>
       </dd>
       {stat.previousValue !== undefined && (
         <dd className="dash-stat-previous">
-          الفترة السابقة: <bdi>{stat.previousValue}</bdi> {stat.currency}
+          {t('previousValue')} <bdi>{stat.previousValue}</bdi> {stat.currency}
         </dd>
       )}
     </div>

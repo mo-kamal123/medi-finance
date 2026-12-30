@@ -9,6 +9,7 @@ import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom';
 const payload = {
   companyId: 1,
   companyName: 'ميدي كونسلت',
+  companyNameEn: 'MediConsult',
   fullName: 'Ahmed Ali',
   greetingAr: 'صباح الخير',
   period: {
@@ -168,6 +169,46 @@ test('home dashboard API and rendering respect the response and permissions', as
       html.indexOf('صافي الربح')
     );
     assert.match(expenses, /bg-emerald-50 text-emerald-700/);
+
+    const { default: i18n } = await server.ssrLoadModule(
+      '/src/app/i18n/index.js'
+    );
+    await i18n.changeLanguage('en');
+    const english = render();
+    for (const text of [
+      'Financial dashboard',
+      'Total revenue',
+      'Total expenses',
+      'Net profit',
+      'Period summary',
+      'Financial performance view',
+      'Quick actions',
+      'Chart of accounts',
+      'Manage accounts',
+      'Recent activity',
+      'EGP',
+      'Hello, Ahmed Ali',
+      'MediConsult',
+      'Nov',
+      'dir="ltr"',
+      'JRN-001',
+    ])
+      assert.ok(english.includes(text), text);
+    assert.doesNotMatch(
+      english,
+      /لوحة الأداء المالي|ج\.م|صباح الخير|href="\/entries"/
+    );
+    const workspace = render({
+      Dashboard: { View: false },
+      ChartOfAccounts: { View: true },
+    });
+    assert.match(workspace, /Your available sections|Chart of accounts/);
+    assert.doesNotMatch(workspace, /125,430|JRN-001|Ahmed Ali/);
+    client.setQueryData(key, { ...payload, recentActivities: [] });
+    assert.match(render(), /No activity during this period/);
+    await i18n.changeLanguage('ar');
+    client.setQueryData(key, payload);
+    assert.match(render(), /لوحة الأداء المالي/);
 
     client.setQueryData(key, { ...payload, canViewActivities: false });
     assert.doesNotMatch(render(), /النشاط الأخير|JRN-001/);

@@ -1,3 +1,5 @@
+import { accountingName } from '../../../accounting-i18n.js';
+import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import { PencilLine } from 'lucide-react';
 import Breadcrumb from '../../../../../shared/ui/breadcrumb';
@@ -6,50 +8,55 @@ import CostCenterForm from '../components/cost-form';
 import useCostTree from '../hooks/use-cost-tree';
 import useCostById from '../hooks/use-cost-by-id';
 import useUpdateCost from '../hooks/use-update-cost';
-
 const UpdateCost = () => {
+  const { t } = useTranslation('accounting');
   const { id } = useParams();
   const { data: centerData, isPending, isError, refetch } = useCostById(id);
   const { data: parentCenters = [] } = useCostTree();
   const { mutate, isPending: isUpdating } = useUpdateCost();
-
   const handleUpdate = (data) => {
     mutate({
       id,
       body: data,
     });
   };
-
-  if (isPending) return <PageLoader label="جاري تحميل مركز التكلفة..." />;
+  if (isPending)
+    return <PageLoader label={t('accounting:labels.loadingCostCenter')} />;
   if (isError || !centerData) {
     return (
       <div
         role="alert"
         className="rounded-xl border border-red-200 bg-red-50 p-6 text-red-700"
       >
-        تعذر تحميل مركز التكلفة.
+        {t('accounting:labels.unableToLoadTheCostCenter')}
         <button
           type="button"
           className="mx-3 underline"
           onClick={() => void refetch()}
         >
-          إعادة المحاولة
+          {t('accounting:labels.retry')}
         </button>
         <Link to="/cost-tree" className="underline">
-          العودة إلى شجرة مراكز التكلفة
+          {t('accounting:labels.backToCostCenterTree')}
         </Link>
       </div>
     );
   }
-
   return (
     <div className="min-h-screen p-6">
       <div className="mx-auto w-full">
         <div className="mb-6">
           <Breadcrumb
             items={[
-              { label: 'شجرة مراكز التكلفة', to: '/cost-tree' },
-              { label: centerData.nameAr || 'تفاصيل مركز التكلفة' },
+              {
+                label: t('accounting:labels.costCenterTree'),
+                to: '/cost-tree',
+              },
+              {
+                label:
+                  accountingName(centerData) ||
+                  t('accounting:labels.costCenterDetails'),
+              },
             ]}
           />
         </div>
@@ -60,10 +67,13 @@ const UpdateCost = () => {
             </div>
             <div>
               <h1 className="text-2xl font-bold">
-                {centerData.nameAr || 'تحديث مركز تكلفة'}
+                {accountingName(centerData) ||
+                  t('accounting:labels.updateCostCenter')}
               </h1>
               <p className="mt-1 text-sm text-white/80">
-                يمكنك تعديل بيانات المركز وحفظ التغييرات
+                {t(
+                  'accounting:messages.editCostCenterDetailsAndSaveYourChanges'
+                )}
               </p>
             </div>
           </div>
@@ -82,5 +92,4 @@ const UpdateCost = () => {
     </div>
   );
 };
-
 export default UpdateCost;

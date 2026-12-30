@@ -1,3 +1,4 @@
+import { accountingT } from '../accounting-i18n.js';
 export const batchId = (batch) =>
   batch?.openingBalanceBatchID ??
   batch?.openingBalanceBatchId ??
@@ -30,12 +31,24 @@ export const batchStatus = (batch) => {
   );
 };
 export const sectionLabels = {
-  general: 'الحسابات العامة',
-  customers: 'العملاء والبوالص',
-  suppliers: 'الموردون والباتشات',
-  banks: 'البنوك',
-  cash: 'الصناديق',
-  cheques: 'الشيكات القائمة',
+  get general() {
+    return accountingT('accounting:labels.generalAccounts');
+  },
+  get customers() {
+    return accountingT('accounting:labels.customersAndPolicies');
+  },
+  get suppliers() {
+    return accountingT('accounting:labels.suppliersAndBatches');
+  },
+  get banks() {
+    return accountingT('accounting:labels.banks');
+  },
+  get cash() {
+    return accountingT('accounting:labels.cashAccounts');
+  },
+  get cheques() {
+    return accountingT('accounting:labels.outstandingCheques');
+  },
 };
 export const lineSection = (line) => {
   if (line.customerID != null) return 'customers';
@@ -70,17 +83,33 @@ export const validationErrors = (value) => {
     data?.validationErrors ?? data?.errors ?? data?.validation?.errors ?? [];
   if (Array.isArray(errors))
     return errors.map((error) =>
-      typeof error === 'string' ? { message: error } : error
+      typeof error === 'string'
+        ? {
+            message: error,
+          }
+        : error
     );
   if (errors && typeof errors === 'object')
     return Object.entries(errors).flatMap(([section, messages]) =>
       (Array.isArray(messages) ? messages : [messages]).map((message) =>
         typeof message === 'object'
-          ? { section, ...message }
-          : { section, message: String(message) }
+          ? {
+              section,
+              ...message,
+            }
+          : {
+              section,
+              message: String(message),
+            }
       )
     );
-  return typeof errors === 'string' ? [{ message: errors }] : [];
+  return typeof errors === 'string'
+    ? [
+        {
+          message: errors,
+        },
+      ]
+    : [];
 };
 export const canApproveBatch = (batch, dirty = false, validation) => {
   const difference = reconciliationTotals(batch).difference;
@@ -112,7 +141,11 @@ export const editAmount = (line, field, value) => {
   return {
     ...line,
     [field]: value,
-    ...(Number(value) > 0 ? { [other]: '' } : {}),
+    ...(Number(value) > 0
+      ? {
+          [other]: '',
+        }
+      : {}),
   };
 };
 const specialFields = [
@@ -165,14 +198,14 @@ export const createBatchPayload = (
 ) => {
   const period = Number(form.financialPeriodID);
   if (!Number.isSafeInteger(period) || period <= 0)
-    throw new Error('اختر الفترة المالية');
+    throw new Error(accountingT('accounting:labels.selectAFinancialPeriod'));
   const date = String(form.openingDate ?? '').split('T')[0];
   if (
     !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
     Number.isNaN(Date.parse(date)) ||
     new Date(date).toISOString().slice(0, 10) !== date
   )
-    throw new Error('أدخل تاريخ افتتاح صحيحًا');
+    throw new Error(accountingT('accounting:labels.enterAValidOpeningDate'));
   const keys = new Set();
   const generalAccounts = new Set();
   const specialAccounts = new Set();
@@ -184,25 +217,56 @@ export const createBatchPayload = (
         !amountIsValid(line[field])
       )
         throw new Error(
-          `السطر ${index + 1}: المبلغ يجب أن يكون موجبًا وبدقتين عشريتين`
+          accountingT(
+            'accounting:messages.lineTheAmountMustBePositiveWithAtMost',
+            {
+              v0: index + 1,
+            }
+          )
         );
     }
     const openingDebit = Number(line.openingDebit || 0);
     const openingCredit = Number(line.openingCredit || 0);
     if (!openingDebit && !openingCredit) return [];
     if (openingDebit && openingCredit)
-      throw new Error(`السطر ${index + 1}: لا يمكن إدخال مدين ودائن معًا`);
+      throw new Error(
+        accountingT(
+          'accounting:messages.lineDebitAndCreditCannotBothBeEntered',
+          {
+            v0: index + 1,
+          }
+        )
+      );
     if (
       !Number.isSafeInteger(Number(line.accountID)) ||
       Number(line.accountID) <= 0
     )
-      throw new Error(`السطر ${index + 1}: حساب الشجرة غير محدد من الخادم`);
+      throw new Error(
+        accountingT(
+          'accounting:messages.lineTheChartAccountWasNotIdentifiedByThe',
+          {
+            v0: index + 1,
+          }
+        )
+      );
     const key = lineKey(line);
-    if (keys.has(key)) throw new Error(`السطر ${index + 1}: رصيد مكرر`);
+    if (keys.has(key))
+      throw new Error(
+        accountingT('accounting:messages.lineDuplicateBalance', {
+          v0: index + 1,
+        })
+      );
     keys.add(key);
     const section = lineSection(line);
     if (section === 'suppliers' && line.hasBatches === true)
-      throw new Error(`السطر ${index + 1}: رصيد المورد مدرج ضمن الباتشات`);
+      throw new Error(
+        accountingT(
+          'accounting:messages.lineTheSupplierBalanceIsIncludedInBatches',
+          {
+            v0: index + 1,
+          }
+        )
+      );
     (section === 'general' ? generalAccounts : specialAccounts).add(
       String(line.accountID)
     );
@@ -224,28 +288,50 @@ export const createBatchPayload = (
         value != null &&
         (!Number.isSafeInteger(Number(value)) || Number(value) <= 0)
       )
-        throw new Error(`السطر ${index + 1}: معرف غير صحيح`);
+        throw new Error(
+          accountingT('accounting:messages.lineInvalidId', {
+            v0: index + 1,
+          })
+        );
       result[field] = value == null ? null : Number(value);
     }
     if (result.customerPolicyID != null && result.customerID == null)
-      throw new Error(`السطر ${index + 1}: البوليصة غير مرتبطة بعميل`);
+      throw new Error(
+        accountingT('accounting:messages.lineThePolicyIsNotLinkedToACustomer', {
+          v0: index + 1,
+        })
+      );
     if (
       ['customerID', 'supplierID', 'bankAccountID', 'cashAccountID'].filter(
         (field) => result[field] != null
       ).length > 1
     )
       throw new Error(
-        `السطر ${index + 1}: لا يمكن تكرار الرصيد في أكثر من قسم`
+        accountingT(
+          'accounting:messages.lineTheBalanceCannotBeRepeatedInMoreThan',
+          {
+            v0: index + 1,
+          }
+        )
       );
     return [result];
   });
   if (!lines.length && !allowEmpty)
-    throw new Error('أدخل رصيدًا افتتاحيًا واحدًا على الأقل');
+    throw new Error(
+      accountingT('accounting:labels.enterAtLeastOneOpeningBalance')
+    );
   if ([...generalAccounts].some((id) => specialAccounts.has(id)))
-    throw new Error('لا تدخل رصيد الحساب الفرعي مرة أخرى في الحسابات العامة');
-  return { financialPeriodID: period, openingDate: `${date}T00:00:00`, lines };
+    throw new Error(
+      accountingT(
+        'accounting:messages.doNotEnterTheSubledgerAccountBalanceAgainUnder'
+      )
+    );
+  return {
+    financialPeriodID: period,
+    openingDate: `${date}T00:00:00`,
+    lines,
+  };
 };
-
 export const getOpeningBalanceAccess = (permissions) => {
   const resource = permissions?.OpeningBalances;
   const canView = resource?.View === true;
@@ -301,10 +387,9 @@ export const canValidateBatch = (batch, dirty = false) =>
   batch?.canValidate !== false &&
   reconciliationReady(batch) &&
   !validationErrors(batch).length;
-
-export const openingSteps = [
-  'ميزان المراجعة',
-  'العملاء والبوالص',
-  'الموردون والباتشات',
-  'المراجعة والترحيل',
+export const getOpeningSteps = () => [
+  accountingT('accounting:labels.trialBalance'),
+  accountingT('accounting:labels.customersAndPolicies'),
+  accountingT('accounting:labels.suppliersAndBatches'),
+  accountingT('accounting:labels.reviewAndPosting'),
 ];

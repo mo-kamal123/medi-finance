@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import AuthForm from '../components/auth-form';
+import { Trans, useTranslation } from 'react-i18next';
 import { useLogin } from '../hooks/useLogin';
 import { useSearchParams } from 'react-router-dom';
 import { getErrorMessage } from '../../../shared/lib/toast';
@@ -11,6 +12,7 @@ const autofillData = {
 };
 
 const Login = () => {
+  const { t } = useTranslation('auth');
   const [loginData, setLoginData] = useState({
     mobileNumber: '',
     password: '',
@@ -37,26 +39,32 @@ const Login = () => {
         <span className="auth-login-icon">
           <LogIn size={24} strokeWidth={1.6} aria-hidden="true" />
         </span>
-        <span className="auth-login-eyebrow">لنبدأ يوم عمل جديد</span>
-        <h1>أهلاً بعودتك</h1>
+        <span className="auth-login-eyebrow">{t('newWorkday')}</span>
+        <h1>{t('welcomeBack')}</h1>
         <p>
-          {autofillData?.mobileNumber && autofillData.password ? (
-            <button
-              type="button"
-              disabled={isPending}
-              className="auth-welcome-button"
-              aria-label="أهلاً بك، ملء بيانات تسجيل الدخول"
-              onClick={() => {
-                reset();
-                setLoginData(autofillData);
-              }}
-            >
-              أهلاً بك
-            </button>
-          ) : (
-            'أهلاً بك'
-          )}
-          ، سجّل دخولك للمتابعة إلى حسابك.
+          <Trans
+            t={t}
+            i18nKey="loginDescription"
+            components={{
+              welcome:
+                autofillData?.mobileNumber && autofillData.password ? (
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    className="auth-welcome-button"
+                    aria-label={t('autofill')}
+                    onClick={() => {
+                      reset();
+                      setLoginData(autofillData);
+                    }}
+                  >
+                    {t('welcome')}
+                  </button>
+                ) : (
+                  <span />
+                ),
+            }}
+          />
         </p>
       </div>
 
@@ -69,17 +77,14 @@ const Login = () => {
           {typeof error?.response?.data === 'string' &&
           error.response.data.trim()
             ? error.response.data
-            : getErrorMessage(
-                error,
-                'تعذر تسجيل الدخول، يرجى المحاولة مرة أخرى'
-              )}
+            : getErrorMessage(error, t('loginError'))}
         </div>
       ) : searchParams.get('sessionExpired') === '1' ? (
         <div
           role="status"
           className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
         >
-          انتهت صلاحية الجلسة، يرجى تسجيل الدخول مرة أخرى
+          {t('sessionExpired')}
         </div>
       ) : null}
       <AuthForm
@@ -90,10 +95,10 @@ const Login = () => {
       />
       <div className="auth-login-note">
         <ShieldCheck size={17} aria-hidden="true" />
-        <span>مساحتك لإدارة حساباتك وأعمالك المالية</span>
+        <span>{t('accountSpace')}</span>
       </div>
       <div className="auth-help">
-        تواجه مشكلة في الدخول؟ <span>تواصل مع مسؤول النظام</span>
+        <Trans t={t} i18nKey="help" components={{ contact: <span /> }} />
       </div>
     </div>
   );

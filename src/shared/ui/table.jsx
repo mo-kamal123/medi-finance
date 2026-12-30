@@ -1,4 +1,5 @@
-﻿import { useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Trash2, Columns3, Check, RotateCcw } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import Spinner from './spinner';
@@ -17,17 +18,41 @@ const Table = ({
   onDelete,
   footer,
   onRowClick,
-  emptyMessage = 'لا توجد بيانات',
+  emptyMessage,
   extraRenderArg,
   showColumnPicker = true,
   tableClassName = '',
   resizableColumns = false,
   showTopScrollbar = false,
 }) => {
+  const { t, i18n } = useTranslation('table');
+  const direction = i18n.dir();
   const [columnWidths, setColumnWidths] = useState({});
   const [showColPicker, setShowColPicker] = useState(false);
   const pickerBtnRef = useRef(null);
   const [dropdownStyle, setDropdownStyle] = useState(null);
+  useLayoutEffect(() => {
+    if (!showColPicker || !pickerBtnRef.current) return;
+    const updatePosition = () => {
+      const rect = pickerBtnRef.current.getBoundingClientRect();
+      const width = Math.min(256, window.innerWidth - 32);
+      const left = direction === 'rtl' ? rect.left : rect.right - width;
+      setDropdownStyle({
+        position: 'fixed',
+        top: rect.bottom + 8,
+        left: Math.max(16, Math.min(left, window.innerWidth - width - 16)),
+        width,
+        zIndex: 9999,
+      });
+    };
+    updatePosition();
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
+    return () => {
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
+    };
+  }, [showColPicker, direction]);
   const hasActions = !!onDelete;
   const nonActionColumns = hasActions ? columns.slice(0, -1) : columns;
 
@@ -114,15 +139,6 @@ const Table = ({
   };
 
   const openPicker = () => {
-    if (pickerBtnRef.current) {
-      const rect = pickerBtnRef.current.getBoundingClientRect();
-      setDropdownStyle({
-        position: 'fixed',
-        top: rect.bottom + 8,
-        left: Math.max(rect.right - 256, 16),
-        zIndex: 9999,
-      });
-    }
     setShowColPicker(true);
   };
 
@@ -135,7 +151,7 @@ const Table = ({
     typeof footer === 'function' ? footer(visibleColumns) : footer;
 
   return (
-    <div className="relative space-y-2 ">
+    <div dir={direction} className="relative space-y-2">
       {showColumnPicker && (
         <div className="flex justify-end">
           <button
@@ -143,10 +159,11 @@ const Table = ({
             type="button"
             onClick={() => (showColPicker ? closePicker() : openPicker())}
             className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm text-gray-600 transition-colors hover:border-primary/40 hover:text-primary"
-            title="إظهار/إخفاء الأعمدة"
+            title={t('toggleColumns')}
+            aria-expanded={showColPicker}
           >
             <Columns3 size={16} />
-            <span>الأعمدة</span>
+            <span>{t('columns')}</span>
           </button>
         </div>
       )}
@@ -156,16 +173,19 @@ const Table = ({
             <>
               <div className="fixed inset-0 z-9998" onClick={closePicker} />
               <div
+                dir={direction}
                 style={dropdownStyle}
                 className="w-64 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl"
               >
                 <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
-                  <p className="text-sm font-semibold text-gray-800">الأعمدة</p>
+                  <p className="text-sm font-semibold text-gray-800">
+                    {t('columns')}
+                  </p>
                   <button
                     type="button"
                     onClick={resetColumns}
-                    title="إعادة تعيين الأعمدة"
-                    aria-label="إعادة تعيين الأعمدة"
+                    title={t('resetColumns')}
+                    aria-label={t('resetColumns')}
                     className="rounded-md p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-primary"
                   >
                     <RotateCcw size={16} />
@@ -181,7 +201,7 @@ const Table = ({
                         disabled={isVisible && visibleSelectableCount <= 1}
                         aria-pressed={isVisible}
                         onClick={() => toggleCol(index)}
-                        className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-start text-sm transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <span
                           className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
@@ -235,7 +255,7 @@ const Table = ({
                 <th
                   key={index}
                   scope="col"
-                  className={`p-3 text-center font-semibold ${resizableColumns ? 'relative border border-gray-200' : ''}`}
+                  className={`p-3 ${columnAlignment(col)} font-semibold ${resizableColumns ? 'relative border border-gray-200' : ''}`}
                 >
                   {resizableColumns ? (
                     <>
@@ -269,7 +289,7 @@ const Table = ({
                 <td colSpan={colSpan} className="border border-gray-200 p-6">
                   <div className="flex items-center justify-center gap-3 text-gray-500">
                     <Spinner size="md" />
-                    <span className="font-medium">جاري تحميل البيانات...</span>
+                    <span className="font-medium">{t('loading')}</span>
                   </div>
                 </td>
               </tr>
@@ -289,7 +309,7 @@ const Table = ({
                     return (
                       <td
                         key={colIndex}
-                        className={`border border-gray-200 p-3 align-middle text-center ${resizableColumns ? 'overflow-hidden text-ellipsis' : ''}`}
+                        className={`border border-gray-200 p-3 align-middle ${columnAlignment(col)} ${resizableColumns ? 'overflow-hidden text-ellipsis' : ''}`}
                       >
                         {withEmptyCellPlaceholder(
                           renderCell(
@@ -308,6 +328,7 @@ const Table = ({
                     <td className="border border-gray-200 p-3 text-center">
                       <button
                         type="button"
+                        aria-label={t('deleteRow', { number: rowIndex + 1 })}
                         onClick={() => onDelete(rowIndex)}
                         className="text-red-500 transition-colors hover:text-red-700"
                       >
@@ -323,7 +344,7 @@ const Table = ({
                   colSpan={colSpan}
                   className="border border-gray-200 p-6 text-center text-gray-400"
                 >
-                  {emptyMessage}
+                  {emptyMessage ?? t('empty')}
                 </td>
               </tr>
             )}
@@ -336,6 +357,12 @@ const Table = ({
     </div>
   );
 };
+
+// Logical alignment follows the language; columns can opt into center/end alignment.
+const columnAlignment = (column) =>
+  ({ start: 'text-start', center: 'text-center', end: 'text-end' })[
+    column.align
+  ] ?? 'text-start';
 
 const withEmptyCellPlaceholder = (content) => {
   if (

@@ -168,7 +168,7 @@ test('payables shows every resizable column and filters without the page header;
     for (const amount of ['4,170.00', '3,943.40', '400.00', '3,543.40'])
       assert.ok(summary.includes(amount), amount);
     assert.ok(
-      html.indexOf('aria-label="ملخص التقرير"') > html.indexOf('</table>')
+      html.indexOf('aria-label="ملخص التقرير"') < html.indexOf('id="payables-batch-number"')
     );
     for (const amount of ['0.00', '12.00', '368.00', '400.00'])
       assert.ok(html.includes(amount), amount);
@@ -181,9 +181,11 @@ test('payables shows every resizable column and filters without the page header;
       data: [
         {
           supplierName: 'بيانات بدون خصومات',
+          governorate: 'N/A',
           batchDiscounts: null,
           paymentMethod: null,
         },
+        { governorate: ' n/a ', supplierName: 'مورد بدون محافظة' },
       ],
     });
     const missingDiscounts = renderToStaticMarkup(
@@ -194,6 +196,14 @@ test('payables shows every resizable column and filters without the page header;
       )
     );
     assert.match(missingDiscounts, /بيانات بدون خصومات/);
+    const missingGovernorates = [
+      ...missingDiscounts.matchAll(/<tr\b[^>]*>\s*<td\b[^>]*>([\s\S]*?)<\/td>/g),
+    ];
+    assert.equal(missingGovernorates.length, 2);
+    for (const [, cell] of missingGovernorates) {
+      assert.match(cell, />-<|^-$/);
+      assert.doesNotMatch(cell, /n\/a/i);
+    }
     assert.doesNotMatch(missingDiscounts, /aria-label="ملخص التقرير"/);
     assert.doesNotMatch(missingDiscounts, /\[object Object\]|undefined|NaN/);
     const ordinary = renderToStaticMarkup(

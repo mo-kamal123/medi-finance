@@ -1,61 +1,78 @@
+import { accountingName } from '../accounting-i18n.js';
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { editAmount, lineKey } from './opening-balances.utils';
 import { Amount } from './opening-balance-ui';
-
 const inputClass =
   'w-32 rounded-md border border-gray-200 bg-white px-3 py-2 text-left tabular-nums outline-none focus:border-primary focus:ring-1 focus:ring-primary disabled:bg-gray-50 disabled:text-gray-400';
-export const BalanceCells = ({ line, disabled, onChange }) => (
-  <>
-    {['openingDebit', 'openingCredit'].map((field) => (
-      <td key={field} className="p-2">
+export const BalanceCells = ({ line, disabled, onChange }) => {
+  const { t } = useTranslation('accounting');
+  return (
+    <>
+      {['openingDebit', 'openingCredit'].map((field) => (
+        <td key={field} className="p-2">
+          {disabled ? (
+            <Amount value={line[field]} />
+          ) : (
+            <input
+              aria-label={t('accounting:messages.opening', {
+                v0:
+                  field === 'openingDebit'
+                    ? t('accounting:labels.debit')
+                    : t('accounting:labels.credit'),
+                v1: line.label ?? line.accountNameAr ?? '',
+              })}
+              dir="ltr"
+              type="text"
+              inputMode="decimal"
+              placeholder="0.00"
+              autoComplete="off"
+              className={inputClass}
+              value={line[field] ?? ''}
+              disabled={
+                Number(
+                  line[
+                    field === 'openingDebit' ? 'openingCredit' : 'openingDebit'
+                  ]
+                ) > 0 || !line.accountID
+              }
+              onChange={(event) =>
+                onChange(editAmount(line, field, event.target.value))
+              }
+              onBlur={() => {
+                if (line[field] !== '' && line[field] != null)
+                  onChange({
+                    ...line,
+                    [field]: Number(line[field]).toFixed(2),
+                  });
+              }}
+            />
+          )}
+        </td>
+      ))}
+      <td className="p-2">
         {disabled ? (
-          <Amount value={line[field]} />
+          line.descriptionAr || '—'
         ) : (
           <input
-            aria-label={`${field === 'openingDebit' ? 'مدين' : 'دائن'} افتتاحي ${line.label ?? line.accountNameAr ?? ''}`}
-            dir="ltr"
-            type="text"
-            inputMode="decimal"
-            placeholder="0.00"
-            autoComplete="off"
-            className={inputClass}
-            value={line[field] ?? ''}
-            disabled={
-              Number(
-                line[
-                  field === 'openingDebit' ? 'openingCredit' : 'openingDebit'
-                ]
-              ) > 0 || !line.accountID
-            }
+            aria-label={t('accounting:messages.descriptionFor', {
+              v0: line.label ?? '',
+            })}
+            className="min-w-48 rounded-md border border-gray-200 px-3 py-2 outline-none focus:border-primary"
+            maxLength={1000}
+            value={line.descriptionAr ?? ''}
             onChange={(event) =>
-              onChange(editAmount(line, field, event.target.value))
+              onChange({
+                ...line,
+                descriptionAr: event.target.value,
+              })
             }
-            onBlur={() => {
-              if (line[field] !== '' && line[field] != null)
-                onChange({ ...line, [field]: Number(line[field]).toFixed(2) });
-            }}
           />
         )}
       </td>
-    ))}
-    <td className="p-2">
-      {disabled ? (
-        line.descriptionAr || '—'
-      ) : (
-        <input
-          aria-label={`وصف ${line.label ?? ''}`}
-          className="min-w-48 rounded-md border border-gray-200 px-3 py-2 outline-none focus:border-primary"
-          maxLength={1000}
-          value={line.descriptionAr ?? ''}
-          onChange={(event) =>
-            onChange({ ...line, descriptionAr: event.target.value })
-          }
-        />
-      )}
-    </td>
-  </>
-);
-
+    </>
+  );
+};
 const BalanceGrid = ({
   rows,
   drafts,
@@ -64,6 +81,7 @@ const BalanceGrid = ({
   bank = false,
   general = false,
 }) => {
+  const { t } = useTranslation('accounting');
   const [search, setSearch] = useState('');
   const [type, setType] = useState('');
   const [level, setLevel] = useState('');
@@ -83,8 +101,8 @@ const BalanceGrid = ({
     <div className="space-y-4">
       <div className="flex flex-wrap gap-3">
         <input
-          aria-label="بحث بالكود والاسم"
-          placeholder="بحث بالكود أو الاسم"
+          aria-label={t('accounting:labels.searchByCodeAndName')}
+          placeholder={t('accounting:labels.searchByCodeOrName')}
           value={search}
           onChange={(event) => {
             setSearch(event.target.value);
@@ -95,7 +113,7 @@ const BalanceGrid = ({
         {general && (
           <>
             <select
-              aria-label="نوع الحساب"
+              aria-label={t('accounting:labels.accountType')}
               value={type}
               onChange={(event) => {
                 setType(event.target.value);
@@ -103,7 +121,7 @@ const BalanceGrid = ({
               }}
               className="rounded-lg border border-gray-200 px-3 py-2"
             >
-              <option value="">كل الأنواع</option>
+              <option value="">{t('accounting:labels.allTypes')}</option>
               {[
                 ...new Set(
                   rows
@@ -117,7 +135,7 @@ const BalanceGrid = ({
               ))}
             </select>
             <select
-              aria-label="مستوى الحساب"
+              aria-label={t('accounting:labels.accountLevel')}
               value={level}
               onChange={(event) => {
                 setLevel(event.target.value);
@@ -125,7 +143,7 @@ const BalanceGrid = ({
               }}
               className="rounded-lg border border-gray-200 px-3 py-2"
             >
-              <option value="">كل المستويات</option>
+              <option value="">{t('accounting:labels.allLevels')}</option>
               {[
                 ...new Set(
                   rows.map((row) => row.level).filter((value) => value != null)
@@ -142,29 +160,48 @@ const BalanceGrid = ({
         )}
       </div>
       <div className="overflow-x-auto rounded-xl border border-gray-200">
-        <table className="w-full whitespace-nowrap text-right text-sm">
+        <table className="w-full whitespace-nowrap text-start text-sm">
           <thead className="bg-primary text-white">
             <tr>
               {(bank
-                ? ['البنك', 'رقم الحساب', 'العملة', 'سعر الصرف']
+                ? [
+                    t('accounting:labels.bank'),
+                    t('accounting:labels.accountNumber'),
+                    t('accounting:labels.currency'),
+                    t('accounting:labels.exchangeRate'),
+                  ]
                 : [
-                    'كود الحساب',
-                    'اسم الحساب',
-                    ...(general ? ['المستوى', 'نوع الحساب'] : []),
+                    t('accounting:labels.accountCode'),
+                    t('accounting:labels.accountName'),
+                    ...(general
+                      ? [
+                          t('accounting:labels.level'),
+                          t('accounting:labels.accountType'),
+                        ]
+                      : []),
                   ]
               ).map((label) => (
                 <th key={label} className="px-4 py-3">
                   {label}
                 </th>
               ))}
-              <th className="px-4 py-3">مدين افتتاحي</th>
-              <th className="px-4 py-3">دائن افتتاحي</th>
-              <th className="px-4 py-3">الوصف</th>
+              <th className="px-4 py-3">
+                {t('accounting:labels.openingDebit')}
+              </th>
+              <th className="px-4 py-3">
+                {t('accounting:labels.openingCredit')}
+              </th>
+              <th className="px-4 py-3">
+                {t('accounting:labels.description')}
+              </th>
             </tr>
           </thead>
           <tbody>
             {filtered.slice((current - 1) * 50, current * 50).map((row) => {
-              const line = { ...row, ...drafts[lineKey(row)] };
+              const line = {
+                ...row,
+                ...drafts[lineKey(row)],
+              };
               return (
                 <tr
                   key={lineKey(row)}
@@ -172,7 +209,7 @@ const BalanceGrid = ({
                 >
                   <td className="px-4 py-3 font-mono">
                     {bank
-                      ? (row.bankNameAr ?? row.bankName ?? '—')
+                      ? accountingName(row, 'bankName') || '—'
                       : (row.accountCode ?? '—')}
                   </td>
                   <td className="px-4 py-3">
@@ -211,7 +248,9 @@ const BalanceGrid = ({
             {!filtered.length && (
               <tr>
                 <td colSpan={7} className="p-10 text-center text-gray-500">
-                  لا توجد حسابات مطابقة متاحة للإدخال
+                  {t(
+                    'accounting:labels.noMatchingAccountsAreAvailableForEntry'
+                  )}
                 </td>
               </tr>
             )}
@@ -226,10 +265,11 @@ const BalanceGrid = ({
             onClick={() => setPage(current - 1)}
             className="rounded-lg border px-3 py-2 disabled:opacity-40"
           >
-            السابق
+            {t('accounting:labels.previous')}
           </button>
           <span>
-            صفحة {current} من {pages}
+            {t('accounting:labels.page')}
+            {current} {t('accounting:labels.of')} {pages}
           </span>
           <button
             type="button"
@@ -237,13 +277,13 @@ const BalanceGrid = ({
             onClick={() => setPage(current + 1)}
             className="rounded-lg border px-3 py-2 disabled:opacity-40"
           >
-            التالي
+            {t('accounting:labels.next')}
           </button>
         </div>
       )}
       {!disabled && (
         <p className="text-xs text-gray-500">
-          استخدم Tab للانتقال بين الخلايا. امسح المدين قبل إدخال الدائن والعكس.
+          {t('accounting:messages.useTabToMoveBetweenCellsClearTheDebit')}
         </p>
       )}
     </div>

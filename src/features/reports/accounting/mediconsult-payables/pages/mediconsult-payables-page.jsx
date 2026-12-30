@@ -48,7 +48,16 @@ const paymentStatusStyles = {
   Paid: 'border-emerald-200 bg-emerald-50 text-emerald-700',
 };
 const columns = [
-  { header: 'المحافظة', key: 'governorate' },
+  {
+    header: 'المحافظة',
+    key: 'governorate',
+    type: 'custom',
+    render: (row) =>
+      typeof row.governorate === 'string' &&
+      row.governorate.trim().toUpperCase() === 'N/A'
+        ? '-'
+        : row.governorate,
+  },
   { header: 'المورد', key: 'supplierName' },
   { header: 'رقم الباتش', key: 'BatchNumber' },
   {
@@ -175,6 +184,7 @@ const MediconsultPayablesPage = () => {
   return (
     <div className="space-y-6 p-6">
       <Breadcrumb items={[{ label: 'التقارير' }, { label: title }]} />
+      {!isError && data?.summary && <PayablesSummary summary={data.summary} />}
       <FilterBar
         gridClassName="xl:grid-cols-4"
         activeCount={
@@ -284,7 +294,6 @@ const MediconsultPayablesPage = () => {
             loading={isPending}
             emptyMessage="لا توجد باتشات لعرضها"
           />
-          {data?.summary && <PayablesSummary summary={data.summary} />}
           {data && (
             <Pagination
               currentPage={data.pageNumber}

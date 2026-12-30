@@ -1,3 +1,6 @@
+import { accountingName } from '../accounting-i18n.js';
+import i18n from '../../../app/i18n/index.js';
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -32,8 +35,8 @@ import {
   ErrorPanel,
   QueryState,
 } from './opening-balance-ui';
-
 const OpeningBatchesPage = () => {
+  const { t } = useTranslation('accounting');
   const access = getOpeningBalanceAccess(useOutletContext());
   const [period, setPeriod] = useState('');
   const [validation, setValidation] = useState(null);
@@ -48,14 +51,18 @@ const OpeningBatchesPage = () => {
     retry: false,
     mutationFn: async ({ batch, operation }) => {
       if (operation === 'validate' ? !access.canEdit : !access.canPost)
-        throw new Error('ليس لديك صلاحية لتنفيذ هذه العملية');
+        throw new Error(
+          t('accounting:messages.youDoNotHavePermissionToPerformThisAction')
+        );
       const response = await getOpeningBatch(batchId(batch));
       const current = response?.batch ?? response;
       if (batchStatus(current) === 'Posted')
-        throw new Error('لا يمكن تغيير دفعة مرحّلة');
+        throw new Error(t('accounting:labels.aPostedBatchCannotBeChanged'));
       if (operation === 'validate' && !canValidateBatch(current))
         throw new Error(
-          'التحقق يتطلب مطابقة الميزان وتفاصيل العملاء والموردين من الخادم'
+          t(
+            'accounting:messages.validationRequiresReconciliationOfTheTrialBalanceAndCustomer'
+          )
         );
       if (
         operation === 'approve' &&
@@ -65,25 +72,31 @@ const OpeningBatchesPage = () => {
           String(batchId(batch)) === String(validationId) ? validation : null
         )
       )
-        throw new Error('الاعتماد يتطلب دفعة مراجعة بدون فرق أو أخطاء');
+        throw new Error(
+          t(
+            'accounting:messages.approvalRequiresAValidatedBatchWithNoDifferencesOr'
+          )
+        );
       return runBatchAction(batchId(batch), operation);
     },
     onSuccess: (data, variables) => {
       setValidationId(batchId(variables.batch));
       setValidation(data);
       if (data?.isValid !== false && data?.success !== false)
-        toast.success('تم تنفيذ العملية');
+        toast.success(t('accounting:labels.actionCompleted'));
     },
     onError: (error, variables) => {
       setValidationId(batchId(variables.batch));
       setValidation(error.response?.data);
     },
     onSettled: () =>
-      client.invalidateQueries({ queryKey: ['opening-balances'] }),
+      client.invalidateQueries({
+        queryKey: ['opening-balances'],
+      }),
   });
   const columns = [
     {
-      header: 'رقم الجلسة',
+      header: t('accounting:labels.sessionNumber'),
       key: 'batchNumber',
       type: 'custom',
       render: (row) => (
@@ -96,12 +109,11 @@ const OpeningBatchesPage = () => {
       ),
     },
     {
-      header: 'الفترة المالية',
+      header: t('accounting:labels.financialPeriod'),
       key: 'financialPeriodID',
       type: 'custom',
       render: (row) =>
-        row.financialPeriodNameAr ??
-        row.financialPeriodName ??
+        accountingName(row, 'financialPeriodName') ||
         periodLabel(
           periods.data?.find(
             (item) =>
@@ -111,15 +123,15 @@ const OpeningBatchesPage = () => {
         ),
     },
     {
-      header: 'تاريخ الافتتاح',
+      header: t('accounting:labels.openingDate'),
       key: 'openingDate',
       type: 'custom',
       render: (row) => formatDate(row.openingDate),
     },
     ...[
-      ['إجمالي المدين', 'debit'],
-      ['إجمالي الدائن', 'credit'],
-      ['الفرق', 'difference'],
+      [t('accounting:labels.totalDebit'), 'debit'],
+      [t('accounting:labels.totalCredit'), 'credit'],
+      [t('accounting:labels.difference'), 'difference'],
     ].map(([header, key]) => ({
       header,
       key,
@@ -139,15 +151,15 @@ const OpeningBatchesPage = () => {
       ),
     })),
     {
-      header: 'الحالة',
+      header: t('accounting:labels.status'),
       key: 'status',
       type: 'custom',
       render: (row) => <StatusBadge batch={row} />,
     },
     ...[
-      ['المنشئ', 'createdBy'],
-      ['المعتمد', 'approvedBy'],
-      ['المرحّل', 'postedBy'],
+      [t('accounting:labels.createdBy'), 'createdBy'],
+      [t('accounting:labels.approvedBy'), 'approvedBy'],
+      [t('accounting:labels.postedBy'), 'postedBy'],
     ].flatMap(([header, key]) => [
       {
         header,
@@ -156,7 +168,14 @@ const OpeningBatchesPage = () => {
         render: (row) => row[`${key}Name`] ?? row[key] ?? '—',
       },
       {
-        header: `تاريخ ${header === 'المنشئ' ? 'الإنشاء' : header === 'المعتمد' ? 'الاعتماد' : 'الترحيل'}`,
+        header: t('accounting:messages.date', {
+          v0:
+            key === 'createdBy'
+              ? t('accounting:labels.creation')
+              : key === 'approvedBy'
+                ? t('accounting:labels.approval')
+                : t('accounting:labels.posting'),
+        }),
         key: `${key}Date`,
         type: 'custom',
         render: (row) =>
@@ -167,14 +186,14 @@ const OpeningBatchesPage = () => {
       },
     ]),
     {
-      header: 'رقم القيد الناتج',
+      header: t('accounting:labels.generatedEntryNumber'),
       key: 'journalEntryNumber',
       type: 'custom',
       render: (row) =>
         row.journalEntryNumber ?? row.openingBalanceJournalEntryNumber ?? '—',
     },
     {
-      header: 'الإجراءات',
+      header: t('accounting:labels.actions'),
       key: 'actions',
       type: 'custom',
       render: (row) => (
@@ -183,7 +202,7 @@ const OpeningBatchesPage = () => {
             to={`/opening-balance-batches/${batchId(row)}`}
             className="rounded-lg border border-gray-200 px-3 py-2 text-sm"
           >
-            التفاصيل
+            {t('accounting:labels.details')}
           </Link>
           <BatchActions
             batch={row}
@@ -191,22 +210,38 @@ const OpeningBatchesPage = () => {
               String(batchId(row)) === String(validationId) ? validation : null
             }
             busy={action.isPending}
-            onAction={(operation) => action.mutate({ batch: row, operation })}
+            onAction={(operation) =>
+              action.mutate({
+                batch: row,
+                operation,
+              })
+            }
           />
         </div>
       ),
     },
   ];
   return (
-    <div className="space-y-6 p-6" dir="rtl">
+    <div className="space-y-6 p-6" dir={i18n.dir()}>
       <Breadcrumb
-        items={[{ label: 'المحاسبة' }, { label: 'إعداد الأرصدة الافتتاحية' }]}
+        items={[
+          {
+            label: t('accounting:labels.accounting'),
+          },
+          {
+            label: t('accounting:labels.openingBalanceSetup'),
+          },
+        ]}
       />
       <header className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-gray-200 bg-white p-6">
         <div>
-          <h1 className="text-2xl font-bold">إعداد الأرصدة الافتتاحية</h1>
+          <h1 className="text-2xl font-bold">
+            {t('accounting:labels.openingBalanceSetup')}
+          </h1>
           <p className="mt-1 text-sm text-gray-500">
-            جلسات استيراد أرصدة بداية الفترة ومراجعتها واعتمادها
+            {t(
+              'accounting:labels.importReviewAndApproveOpeningBalanceSessions'
+            )}
           </p>
         </div>
         {access.canCreate && (
@@ -215,15 +250,15 @@ const OpeningBatchesPage = () => {
             className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-white"
           >
             <Plus size={18} />
-            جلسة جديدة
+            {t('accounting:labels.newSession')}
           </Link>
         )}
       </header>
       <div className="flex flex-wrap items-end gap-4 rounded-xl border border-gray-200 bg-white p-5">
         <div className="w-full sm:w-80">
           <SearchableSelect
-            label="الفترة المالية"
-            placeholder="كل الفترات"
+            label={t('accounting:labels.financialPeriod')}
+            placeholder={t('accounting:labels.allPeriods')}
             value={period}
             options={(periods.data ?? []).map((item) => ({
               value: String(periodId(item)),
@@ -242,33 +277,40 @@ const OpeningBatchesPage = () => {
             size={16}
             className={list.isFetching ? 'animate-spin' : ''}
           />
-          تحديث
+          {t('accounting:labels.refresh')}
         </button>
       </div>
       {periods.isError && (
         <p role="alert" className="text-red-700">
-          تعذر تحميل الفترات المالية.{' '}
+          {t('accounting:labels.unableToLoadFinancialPeriods')}{' '}
           <button className="underline" onClick={() => periods.refetch()}>
-            إعادة المحاولة
+            {t('accounting:labels.retry')}
           </button>
         </p>
       )}
       <ErrorPanel
         value={validation}
         message={
-          action.error && getErrorMessage(action.error, 'تعذر تنفيذ العملية')
+          action.error &&
+          getErrorMessage(
+            action.error,
+            t('accounting:labels.unableToCompleteTheAction')
+          )
         }
       />
       <QueryState query={list}>
         <Table
           columns={columns}
           data={list.data ?? []}
-          emptyMessage="لا توجد جلسات لهذه الفترة المالية"
+          emptyMessage={t(
+            'accounting:labels.noSessionsExistForThisFinancialPeriod'
+          )}
         />
       </QueryState>
       <p className="text-sm text-gray-500">
-        الجلسات المرحّلة للعرض فقط. استيراد الملفات وترحيل الجلسات وتحديث السطور
-        المحفوظة غير متاحين حاليًا.
+        {t(
+          'accounting:messages.postedSessionsAreReadOnlyFileImportsSessionPosting'
+        )}
       </p>
     </div>
   );

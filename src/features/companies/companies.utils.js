@@ -11,8 +11,14 @@ export const companyRows = (value) => {
   if (!Array.isArray(rows)) throw new Error('تعذر قراءة قائمة الشركات');
   return rows;
 };
-export const companyLabel = (company) =>
-  company?.nameAr || company?.nameEn || 'الشركة الحالية';
+export const companyLabel = (
+  company,
+  language = 'ar',
+  fallback = 'الشركة الحالية'
+) =>
+  (language === 'en'
+    ? company?.nameEn || company?.nameAr
+    : company?.nameAr || company?.nameEn) || fallback;
 export const normalizedCompanyCode = (value) =>
   String(value ?? '')
     .trim()

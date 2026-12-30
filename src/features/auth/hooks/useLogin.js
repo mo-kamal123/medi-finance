@@ -1,11 +1,13 @@
 import { useMutation } from '@tanstack/react-query';
 import { login } from '../api/auh-api';
+import { useTranslation } from 'react-i18next';
 import { addToLocalStorage } from '../../../shared/utils/local-storage-actions';
 import { useDispatch } from 'react-redux';
 import { setCredentials } from '../store/auth-slice';
 import { toast } from '../../../shared/lib/toast';
 
 export const useLogin = () => {
+  const { t } = useTranslation('auth');
   const dispatch = useDispatch();
   return useMutation({
     mutationFn: login,
@@ -17,7 +19,7 @@ export const useLogin = () => {
       addToLocalStorage('token', token);
       addToLocalStorage('user', JSON.stringify(user));
       dispatch(setCredentials({ user, token }));
-      toast.success('تم تسجيل الدخول بنجاح');
+      toast.success(t('loginSuccess'));
     },
   });
 };

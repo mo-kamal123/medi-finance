@@ -1,3 +1,5 @@
+import { accountingName } from '../accounting-i18n.js';
+import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import {
   accountId,
@@ -10,8 +12,8 @@ import {
 } from './opening-balances.api';
 import { QueryState } from './opening-balance-ui';
 import BalanceGrid from './balance-grid';
-
 const LookupBalances = ({ tab, drafts, onChange, disabled }) => {
+  const { t } = useTranslation('accounting');
   const accounts = useQuery({
     queryKey: ['opening-balances', 'final-accounts'],
     queryFn: ({ signal }) => getFinalAccounts(signal),
@@ -44,11 +46,7 @@ const LookupBalances = ({ tab, drafts, onChange, disabled }) => {
         tab === 'banks'
           ? (account.accountID ?? account.accountId)
           : accountId(account),
-      label:
-        account.nameAr ??
-        account.accountNameAr ??
-        account.nameEn ??
-        account.accountNameEn,
+      label: accountingName(account) || accountingName(account, 'accountName'),
       ...(tab === 'banks'
         ? {
             bankAccountID:
@@ -68,10 +66,16 @@ const LookupBalances = ({ tab, drafts, onChange, disabled }) => {
       <div className="space-y-4">
         <p className="text-sm text-gray-500">
           {tab === 'general'
-            ? 'الحسابات النهائية النشطة المتاحة للقيد فقط؛ حسابات العملاء والموردين والبنوك والصناديق تُدخل في تبويباتها.'
+            ? t(
+                'accounting:messages.onlyActivePostingAccountsAreAvailableHereEnterCustomer'
+              )
             : tab === 'cash'
-              ? 'الصناديق الموجودة والمعرّفة صراحة من الخادم فقط. لا يتم إنشاء حسابات جديدة.'
-              : 'الحسابات البنكية الموجودة فقط. العملة وسعر الصرف كما يردان من الخادم؛ لا تُحسب تحويلات عملة هنا.'}
+              ? t(
+                  'accounting:messages.onlyExistingCashAccountsExplicitlyIdentifiedByTheServer'
+                )
+              : t(
+                  'accounting:messages.existingBankAccountsOnlyCurrencyAndExchangeRatesCome'
+                )}
         </p>
         <BalanceGrid
           key={tab}
@@ -84,8 +88,9 @@ const LookupBalances = ({ tab, drafts, onChange, disabled }) => {
         />
         {tab === 'cash' && !rows.length && (
           <p className="text-sm text-amber-800">
-            لم تُرجع قائمة الحسابات تعريفًا واضحًا لحسابات الصندوق. لن نختار
-            حسابًا بديلًا تلقائيًا.
+            {t(
+              'accounting:messages.theAccountListDidNotClearlyIdentifyCashAccounts'
+            )}
           </p>
         )}
       </div>

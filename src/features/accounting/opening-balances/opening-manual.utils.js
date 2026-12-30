@@ -1,3 +1,4 @@
+import { accountingT } from '../accounting-i18n.js';
 import {
   accountId,
   isGeneralAccount,
@@ -8,30 +9,44 @@ export const manualOpeningLine = (type, record) => {
   const raw = unwrap(record) ?? {};
   const r =
     type === 'suppliers'
-      ? { ...raw.basicInfo, ...raw.financeInfo, ...raw }
+      ? {
+          ...raw.basicInfo,
+          ...raw.financeInfo,
+          ...raw,
+        }
       : raw;
   if (r.isActive === false || r.isActivated === false)
-    throw new Error('السطر غير نشط');
+    throw new Error(accountingT('accounting:labels.theLineIsInactive'));
   const line = {
     accountID: r.accountID ?? r.accountId,
     accountNameAr:
       r.accountNameAr ?? r.accountName ?? r.nameAr ?? r.accountNumber,
     accountCode: r.accountCode,
     level: r.level,
-    sourceName: 'إضافة يدوية',
+    sourceName: accountingT('accounting:labels.manualEntry'),
   };
   if (type === 'general') {
     if (!isGeneralAccount(r))
-      throw new Error('اختر حسابًا عامًا نهائيًا نشطًا');
+      throw new Error(
+        accountingT('accounting:labels.selectAnActiveGeneralPostingAccount')
+      );
     line.accountID = accountId(r);
     line.accountNameAr = r.nameAr ?? r.accountNameAr;
   } else if (type === 'customers') {
     line.customerID = r.customerID ?? r.customerId;
-    if (!line.customerID) throw new Error('العميل غير محدد من الخادم');
+    if (!line.customerID)
+      throw new Error(
+        accountingT(
+          'accounting:messages.theCustomerWasNotIdentifiedByTheServer'
+        )
+      );
     line.customerPolicyID = r.customerPolicyID ?? r.customerPolicyId ?? null;
     line.customerNameAr = r.customerNameAr ?? r.customerName;
     line.policyNameAr = r.accountNameAr ?? r.accountNameEn;
-    if (!line.policyNameAr) throw new Error('لم يرجع الخادم اسم البوليصة');
+    if (!line.policyNameAr)
+      throw new Error(
+        accountingT('accounting:messages.theServerDidNotReturnThePolicyName')
+      );
     line.accountNameAr = r.postingAccountNameAr ?? r.controlAccountNameAr;
   } else if (type === 'suppliers') {
     const batches = r.batches;
@@ -40,32 +55,55 @@ export const manualOpeningLine = (type, record) => {
       Number(r.batchCount) > 0 ||
       (Array.isArray(batches) && batches.length)
     )
-      throw new Error('رصيد المورد مفصّل بالباتشات؛ لا تضف إجماليه مرة أخرى');
+      throw new Error(
+        accountingT(
+          'accounting:messages.theSupplierBalanceIsDetailedInBatchesDoNot'
+        )
+      );
     if (
       r.hasBatches !== false &&
       r.batchCount !== 0 &&
       !(Array.isArray(batches) && !batches.length)
     )
       throw new Error(
-        'يلزم تأكيد الخادم أن المورد بلا باتشات لتجنب تكرار الرصيد'
+        accountingT(
+          'accounting:messages.theServerMustConfirmThatTheSupplierHasNo'
+        )
       );
     line.supplierID = r.supplierID ?? r.supplierId ?? r.id;
-    if (!line.supplierID) throw new Error('المورد غير محدد من الخادم');
+    if (!line.supplierID)
+      throw new Error(
+        accountingT(
+          'accounting:messages.theSupplierWasNotIdentifiedByTheServer'
+        )
+      );
     line.supplierNameAr = r.supplierNameAr ?? r.providerNameAr ?? r.nameAr;
     line.hasBatches = false;
   } else if (type === 'banks') {
     line.bankAccountID = r.bankAccountID ?? r.bankAccountId ?? r.id;
-    if (!line.bankAccountID) throw new Error('الحساب البنكي غير محدد');
+    if (!line.bankAccountID)
+      throw new Error(
+        accountingT('accounting:labels.theBankAccountWasNotIdentified')
+      );
   } else if (type === 'cash') {
-    if (!isCashAccount(r)) throw new Error('اختر حساب خزنة معرّفًا من الخادم');
+    if (!isCashAccount(r))
+      throw new Error(
+        accountingT(
+          'accounting:messages.selectACashAccountIdentifiedByTheServer'
+        )
+      );
     line.accountID = accountId(r);
     line.cashAccountID = r.cashAccountID ?? r.cashAccountId ?? accountId(r);
     line.accountNameAr = r.nameAr ?? r.accountNameAr;
-  } else throw new Error('نوع السطر غير صحيح');
+  } else throw new Error(accountingT('accounting:labels.invalidLineType'));
   if (
     !Number.isSafeInteger(Number(line.accountID)) ||
     Number(line.accountID) <= 0
   )
-    throw new Error('لم يحدد الخادم حساب الترحيل لهذا السطر');
+    throw new Error(
+      accountingT(
+        'accounting:messages.theServerDidNotIdentifyThePostingAccountFor'
+      )
+    );
   return line;
 };

@@ -1,3 +1,4 @@
+import { accountingT } from '../accounting-i18n.js';
 import { axiosInstance } from '../../../app/api/axiosInstance';
 import {
   financialDate,
@@ -6,32 +7,43 @@ import {
   resolvedPeriod,
   unwrapPeriodResponse,
 } from './financial-periods.utils';
-
 const periodPath = (id) => {
   if (!Number.isSafeInteger(Number(id)) || Number(id) <= 0)
-    throw new Error('معرف الفترة المالية غير صحيح');
+    throw new Error(accountingT('accounting:labels.invalidFinancialPeriodId'));
   return `/financial-periods/${Number(id)}`;
 };
-
 export const getFinancialPeriods = async (searchName = '', signal) => {
   const { data } = await axiosInstance.get('/financial-periods', {
-    params: searchName ? { searchName } : {},
+    params: searchName
+      ? {
+          searchName,
+        }
+      : {},
     signal,
   });
   return financialPeriodRows(data);
 };
 export const getFinancialPeriod = async (id, signal) => {
-  const { data } = await axiosInstance.get(periodPath(id), { signal });
+  const { data } = await axiosInstance.get(periodPath(id), {
+    signal,
+  });
   const result = unwrapPeriodResponse(data);
   const period = result?.financialPeriod ?? result?.period ?? result;
   if (!period || typeof period !== 'object' || Array.isArray(period))
-    throw new Error('تعذر قراءة تفاصيل الفترة المالية');
+    throw new Error(
+      accountingT('accounting:labels.unableToReadFinancialPeriodDetails')
+    );
   if (
     financialPeriodId(period) != null &&
     Number(financialPeriodId(period)) !== Number(id)
   )
-    throw new Error('بيانات الفترة لا تطابق الطلب');
-  return { ...period, financialPeriodID: Number(id) };
+    throw new Error(
+      accountingT('accounting:labels.periodDataDoesNotMatchTheRequest')
+    );
+  return {
+    ...period,
+    financialPeriodID: Number(id),
+  };
 };
 export const saveFinancialPeriod = async ({ id, payload }) => {
   const { data } =
@@ -41,14 +53,17 @@ export const saveFinancialPeriod = async ({ id, payload }) => {
   return unwrapPeriodResponse(data);
 };
 export const changeFinancialPeriodState = async ({ id, action }) => {
-  if (!['close', 'reopen'].includes(action)) throw new Error('إجراء غير صحيح');
+  if (!['close', 'reopen'].includes(action))
+    throw new Error(accountingT('accounting:labels.invalidAction'));
   const { data } = await axiosInstance.post(`${periodPath(id)}/${action}`);
   return unwrapPeriodResponse(data);
 };
 export const resolveFinancialPeriod = async (value, signal) => {
   const date = financialDate(value);
   const { data } = await axiosInstance.get('/financial-periods/resolve', {
-    params: { date },
+    params: {
+      date,
+    },
     signal,
   });
   return resolvedPeriod(data, date);

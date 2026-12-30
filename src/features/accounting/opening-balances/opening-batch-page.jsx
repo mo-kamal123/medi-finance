@@ -1,3 +1,5 @@
+import i18n from '../../../app/i18n/index.js';
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -22,7 +24,7 @@ import {
   batchStatus,
   canApproveBatch,
   canValidateBatch,
-  openingSteps,
+  getOpeningSteps,
   getOpeningBalanceAccess,
   createBatchPayload,
   lineKey,
@@ -42,8 +44,8 @@ import {
 import OpeningReview from './opening-review';
 import OpeningSessionStage from './opening-session-stages';
 import OpeningManualLine from './opening-manual-line';
-
 const OpeningBatchEditor = ({ batch: initialBatch, id }) => {
+  const { t } = useTranslation('accounting');
   const access = getOpeningBalanceAccess(useOutletContext());
   const navigate = useNavigate(),
     client = useQueryClient(),
@@ -74,7 +76,9 @@ const OpeningBatchEditor = ({ batch: initialBatch, id }) => {
   const create = useMutation({
     mutationFn: async (payload) => {
       if (!access.canCreate)
-        throw new Error('ليس لديك صلاحية إنشاء أرصدة افتتاحية');
+        throw new Error(
+          t('accounting:messages.youDoNotHavePermissionToCreateOpeningBalances')
+        );
       return createOpeningSession(payload);
     },
     retry: false,
@@ -82,21 +86,27 @@ const OpeningBatchEditor = ({ batch: initialBatch, id }) => {
       const result = data?.batch ?? data;
       setCreated(result ?? {});
       setDrafts([]);
-      await client.invalidateQueries({ queryKey: ['opening-balances'] });
-      toast.success('تم حفظ جلسة الأرصدة الافتتاحية');
+      await client.invalidateQueries({
+        queryKey: ['opening-balances'],
+      });
+      toast.success(t('accounting:labels.openingBalanceSessionSaved'));
       const newId =
         batchId(result) ??
         (Number.isSafeInteger(Number(result)) && Number(result) > 0
           ? Number(result)
           : null);
       if (newId != null)
-        navigate('/opening-balance-batches/' + newId, { replace: true });
+        navigate('/opening-balance-batches/' + newId, {
+          replace: true,
+        });
     },
   });
   const action = useMutation({
     mutationFn: async (operation) => {
       if (operation === 'validate' ? !access.canEdit : !access.canPost)
-        throw new Error('ليس لديك صلاحية لتنفيذ هذه العملية');
+        throw new Error(
+          t('accounting:messages.youDoNotHavePermissionToPerformThisAction')
+        );
       const response = await getOpeningBatch(id);
       const latest = response?.batch ?? response;
       if (
@@ -105,7 +115,9 @@ const OpeningBatchEditor = ({ batch: initialBatch, id }) => {
           : !canApproveBatch(latest, false, validation)
       )
         throw new Error(
-          'تتطلب العملية مطابقة الميزان وتفاصيل العملاء والموردين وحالة جلسة مناسبة'
+          t(
+            'accounting:messages.thisActionRequiresTrialBalanceReconciliationCustomerAndSupplier'
+          )
         );
       return runBatchAction(id, operation);
     },
@@ -113,10 +125,12 @@ const OpeningBatchEditor = ({ batch: initialBatch, id }) => {
     onSuccess: (data) => {
       setValidation(data);
       if (data?.isValid !== false && data?.success !== false)
-        toast.success('تم تنفيذ العملية');
+        toast.success(t('accounting:labels.actionCompleted'));
     },
     onSettled: () =>
-      client.invalidateQueries({ queryKey: ['opening-balances'] }),
+      client.invalidateQueries({
+        queryKey: ['opening-balances'],
+      }),
   });
   const busy = create.isPending || action.isPending;
   const canAdd =
@@ -135,38 +149,59 @@ const OpeningBatchEditor = ({ batch: initialBatch, id }) => {
         (p) => String(periodId(p)) === String(form.financialPeriodID)
       );
       if (!period || periodState(period) !== 'open')
-        throw new Error('اختر فترة مالية مفتوحة');
+        throw new Error(t('accounting:labels.selectAnOpenFinancialPeriod'));
       if (
         (period.startDate &&
           form.openingDate < period.startDate.slice(0, 10)) ||
         (period.endDate && form.openingDate > period.endDate.slice(0, 10))
       )
-        throw new Error('تاريخ الافتتاح خارج الفترة المالية المختارة');
+        throw new Error(
+          t(
+            'accounting:messages.theOpeningDateFallsOutsideTheSelectedFinancialPeriod'
+          )
+        );
       setLocalError('');
-      create.mutate(createBatchPayload(form, drafts, { allowEmpty: true }));
+      create.mutate(
+        createBatchPayload(form, drafts, {
+          allowEmpty: true,
+        })
+      );
     } catch (error) {
       setLocalError(error.message);
     }
   }
   function addLine(line) {
-    if (!canAdd) throw new Error('حفظ السطور غير متاح في حالة الجلسة الحالية');
+    if (!canAdd)
+      throw new Error(
+        t('accounting:messages.linesCannotBeSavedInTheCurrentSessionStatus')
+      );
     if (drafts.some((r) => lineKey(r) === lineKey(line)))
-      throw new Error('هذا السطر موجود بالفعل');
+      throw new Error(t('accounting:labels.thisLineAlreadyExists'));
     createBatchPayload(form, [...drafts, line]);
     setDrafts((previous) => [
       ...previous,
-      { ...line, localKey: lineKey(line) },
+      {
+        ...line,
+        localKey: lineKey(line),
+      },
     ]);
     setLocalError('');
   }
   const lines = saved ? (batch?.lines ?? []) : drafts;
   return (
-    <div className="space-y-6 p-4 sm:p-6" dir="rtl">
+    <div className="space-y-6 p-4 sm:p-6" dir={i18n.dir()}>
       <Breadcrumb
         items={[
-          { label: 'المحاسبة' },
-          { label: 'جلسات الأرصدة الافتتاحية', to: '/opening-balance-batches' },
-          { label: 'إعداد الأرصدة الافتتاحية' },
+          {
+            label: t('accounting:labels.accounting'),
+          },
+          {
+            label: t('accounting:labels.openingBalanceSessions'),
+            to: '/opening-balance-batches',
+          },
+          {
+            label: t('accounting:labels.openingBalanceSetup'),
+          },
         ]}
       />
       <header className="space-y-5 rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
@@ -176,18 +211,27 @@ const OpeningBatchEditor = ({ batch: initialBatch, id }) => {
               <WalletCards size={26} />
             </div>
             <div>
-              <h1 className="text-2xl font-bold">إعداد الأرصدة الافتتاحية</h1>
+              <h1 className="text-2xl font-bold">
+                {t('accounting:labels.openingBalanceSetup')}
+              </h1>
               <p className="mt-1 text-sm text-gray-500">
-                جلسة واحدة للفترة: استيراد الميزان والتفاصيل، ثم المطابقة وقيد
-                افتتاحي واحد.
+                {t(
+                  'accounting:messages.oneSessionPerPeriodImportTheTrialBalanceAnd'
+                )}
               </p>
             </div>
           </div>
-          <StatusBadge batch={batch ?? { status: 'Draft' }} />
+          <StatusBadge
+            batch={
+              batch ?? {
+                status: 'Draft',
+              }
+            }
+          />
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
           <SearchableSelect
-            label="الفترة المالية"
+            label={t('accounting:labels.financialPeriod')}
             required
             disabled={saved || busy || !access.canCreate}
             value={String(form.financialPeriodID)}
@@ -209,18 +253,27 @@ const OpeningBatchEditor = ({ batch: initialBatch, id }) => {
           />
           <FormInput
             id="opening-date"
-            label="تاريخ الافتتاح"
+            label={t('accounting:labels.openingDate')}
             type="date"
             required
             value={form.openingDate}
             disabled={saved || busy || !access.canCreate}
-            onChange={(e) => setForm({ ...form, openingDate: e.target.value })}
+            onChange={(e) =>
+              setForm({
+                ...form,
+                openingDate: e.target.value,
+              })
+            }
           />
           {saved && (
             <FormInput
               id="session-number"
-              label="رقم الجلسة"
-              value={batch?.batchNumber ?? batchId(batch) ?? 'تم الحفظ'}
+              label={t('accounting:labels.sessionNumber')}
+              value={
+                batch?.batchNumber ??
+                batchId(batch) ??
+                t('accounting:labels.saved')
+              }
               disabled
             />
           )}
@@ -245,30 +298,30 @@ const OpeningBatchEditor = ({ batch: initialBatch, id }) => {
             >
               <Save size={16} />
               {create.isPending
-                ? 'جاري الحفظ...'
-                : 'حفظ جلسة الأرصدة الافتتاحية'}
+                ? t('accounting:labels.saving')
+                : t('accounting:labels.saveOpeningBalanceSession')}
             </button>
           )}
           <Link
             to="/opening-balance-batches"
             className="rounded-lg border border-gray-200 px-4 py-2 text-sm"
           >
-            سجل الجلسات
+            {t('accounting:labels.sessionHistory')}
           </Link>
         </div>
         {posted ? (
           <p className="text-sm text-indigo-700">
-            هذه الجلسة مرحّلة ومقفلة للتعديل والحذف.
+            {t(
+              'accounting:messages.thisSessionIsPostedAndLockedAgainstEditingAnd'
+            )}
           </p>
         ) : saved ? (
           <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-            الجلسة محفوظة. استيراد الملفات وتعديل السطور المحفوظة ينتظران واجهات
-            الجلسة من الخادم. لا تُنشئ جلسة أخرى لنفس الفترة.
+            {t('accounting:messages.theSessionIsSavedFileImportsAndEditsTo')}
           </p>
         ) : (
           <p className="text-sm text-gray-500">
-            اختر الفترة وتاريخ الافتتاح ثم احفظ الجلسة. يمكنك إضافة سطور
-            اختيارية قبل الحفظ؛ الاستيراد سيتاح عند ربط واجهاته.
+            {t('accounting:messages.selectAPeriodAndOpeningDateThenSaveThe')}
           </p>
         )}
         {existingSession && (
@@ -276,29 +329,31 @@ const OpeningBatchEditor = ({ batch: initialBatch, id }) => {
             role="alert"
             className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900"
           >
-            توجد جلسة أرصدة افتتاحية لهذه الفترة.{' '}
+            {t(
+              'accounting:messages.anOpeningBalanceSessionExistsForThisPeriod'
+            )}{' '}
             <Link
               className="font-bold underline"
               to={'/opening-balance-batches/' + batchId(existingSession)}
             >
-              فتح الجلسة الموجودة
+              {t('accounting:labels.openExistingSession')}
             </Link>
           </p>
         )}
       </header>
       {periods.isError && (
         <p role="alert" className="text-red-700">
-          تعذر تحميل الفترات المالية.{' '}
+          {t('accounting:labels.unableToLoadFinancialPeriods')}{' '}
           <button onClick={() => periods.refetch()} className="underline">
-            إعادة المحاولة
+            {t('accounting:labels.retry')}
           </button>
         </p>
       )}
       {!saved && form.financialPeriodID && existing.isError && (
         <p role="alert" className="text-red-700">
-          تعذر التأكد من عدم وجود جلسة لهذه الفترة.{' '}
+          {t('accounting:messages.unableToCheckWhetherASessionExistsForThis')}{' '}
           <button onClick={() => existing.refetch()} className="underline">
-            إعادة المحاولة
+            {t('accounting:labels.retry')}
           </button>
         </p>
       )}
@@ -308,16 +363,24 @@ const OpeningBatchEditor = ({ batch: initialBatch, id }) => {
         value={create.error?.response?.data ?? action.error?.response?.data}
         message={
           localError ||
-          (create.error && getErrorMessage(create.error, 'تعذر حفظ الجلسة')) ||
-          (action.error && getErrorMessage(action.error, 'تعذر تنفيذ العملية'))
+          (create.error &&
+            getErrorMessage(
+              create.error,
+              t('accounting:labels.unableToSaveTheSession')
+            )) ||
+          (action.error &&
+            getErrorMessage(
+              action.error,
+              t('accounting:labels.unableToCompleteTheAction')
+            ))
         }
       />
       <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
         <nav
-          aria-label="مراحل إعداد الأرصدة الافتتاحية"
+          aria-label={t('accounting:labels.openingBalanceSetupStages')}
           className="grid grid-cols-2 border-b border-gray-200 bg-gray-50 md:grid-cols-4"
         >
-          {openingSteps.map((label, index) => (
+          {getOpeningSteps().map((label, index) => (
             <button
               key={label}
               type="button"
@@ -344,13 +407,18 @@ const OpeningBatchEditor = ({ batch: initialBatch, id }) => {
         </nav>
         <div className="space-y-5 p-5">
           <h2 className="text-lg font-bold">
-            المرحلة {step + 1}: {openingSteps[step]}
+            {t('accounting:labels.stage')}
+            {step + 1}: {getOpeningSteps()[step]}
           </h2>
           {step === 3 ? (
             <>
               <OpeningReview batch={batch} />
               <BatchActions
-                batch={batch ?? { status: 'Draft' }}
+                batch={
+                  batch ?? {
+                    status: 'Draft',
+                  }
+                }
                 dirty={!saved}
                 busy={busy}
                 validation={validation}
@@ -358,9 +426,9 @@ const OpeningBatchEditor = ({ batch: initialBatch, id }) => {
               />
               {!posted && (
                 <p className="text-xs text-amber-800">
-                  التحقق يتطلب توازن الميزان وصفر فرق للعملاء والموردين من
-                  الخادم. الاعتماد بعد التحقق؛ الترحيل ينتظر واجهة الخادم الخاصة
-                  بالجلسة.
+                  {t(
+                    'accounting:messages.validationRequiresABalancedTrialBalanceAndZeroDifferences'
+                  )}
                 </p>
               )}
             </>
@@ -390,7 +458,7 @@ const OpeningBatchEditor = ({ batch: initialBatch, id }) => {
             className="flex items-center gap-2 rounded-lg border px-4 py-2 text-sm disabled:opacity-40"
           >
             <ChevronRight size={16} />
-            السابق
+            {t('accounting:labels.previous')}
           </button>
           <span className="text-xs text-gray-400">{step + 1} / 4</span>
           <button
@@ -399,7 +467,7 @@ const OpeningBatchEditor = ({ batch: initialBatch, id }) => {
             onClick={() => setStep(step + 1)}
             className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm text-white disabled:opacity-40"
           >
-            التالي
+            {t('accounting:labels.next')}
             <ChevronLeft size={16} />
           </button>
         </div>
@@ -416,6 +484,7 @@ const OpeningBatchEditor = ({ batch: initialBatch, id }) => {
   );
 };
 const OpeningBatchPage = () => {
+  useTranslation('accounting');
   const { id } = useParams();
   const query = useQuery({
     queryKey: ['opening-balances', 'batch', id],

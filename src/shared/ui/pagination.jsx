@@ -1,5 +1,6 @@
 import SearchableSelect from './searchable-select';
 import { formatNumber } from '../utils/formatters';
+import { useTranslation } from 'react-i18next';
 
 const Pagination = ({
   currentPage = 1,
@@ -8,6 +9,7 @@ const Pagination = ({
   onPageChange,
   onPageSizeChange,
 }) => {
+  const { t, i18n } = useTranslation('table');
   if (totalPages <= 1 && !onPageSizeChange) return null;
 
   const pages = [];
@@ -19,7 +21,11 @@ const Pagination = ({
   }
 
   return (
-    <div className="flex flex-col items-center justify-between gap-4 rounded-xl border border-gray-200 bg-white px-4 py-3 md:flex-row">
+    <nav
+      dir={i18n.dir()}
+      aria-label={t('pagination')}
+      className="flex flex-col items-center justify-between gap-4 rounded-xl border border-gray-200 bg-white px-4 py-3 md:flex-row"
+    >
       <div className="flex items-center gap-2">
         <button
           type="button"
@@ -27,7 +33,7 @@ const Pagination = ({
           disabled={currentPage <= 1}
           className="rounded-lg border border-gray-300 px-3 py-2 text-sm disabled:opacity-50"
         >
-          السابق
+          {t('previous')}
         </button>
 
         <div className="flex items-center gap-2">
@@ -35,6 +41,8 @@ const Pagination = ({
             <button
               key={page}
               type="button"
+              aria-label={t('page', { page })}
+              aria-current={page === currentPage ? 'page' : undefined}
               onClick={() => onPageChange?.(page)}
               className={`rounded-lg border px-3 py-2 text-sm ${
                 page === currentPage
@@ -53,18 +61,22 @@ const Pagination = ({
           disabled={currentPage >= totalPages}
           className="rounded-lg border border-gray-300 px-3 py-2 text-sm disabled:opacity-50"
         >
-          التالي
+          {t('next')}
         </button>
       </div>
 
       <div className="flex items-center gap-3 text-sm text-gray-600">
         <span>
-          صفحة {formatNumber(currentPage, { useGrouping: false })} من {formatNumber(totalPages, { useGrouping: false })}
+          {t('pageSummary', {
+            current: formatNumber(currentPage, { useGrouping: false }),
+            total: formatNumber(totalPages, { useGrouping: false }),
+          })}
         </span>
 
         {onPageSizeChange ? (
           <div className="w-24">
             <SearchableSelect
+              aria-label={t('pageSize')}
               value={pageSize}
               onChange={(event) => onPageSizeChange(Number(event.target.value))}
               options={[5, 10, 20, 50]}
@@ -72,7 +84,7 @@ const Pagination = ({
           </div>
         ) : null}
       </div>
-    </div>
+    </nav>
   );
 };
 

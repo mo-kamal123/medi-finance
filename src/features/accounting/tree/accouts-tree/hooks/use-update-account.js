@@ -1,10 +1,9 @@
+import { accountingT } from '../../../accounting-i18n.js';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { updateAccount } from '../api/accounts-tree';
 import { getErrorMessage, toast } from '../../../../../shared/lib/toast';
-
 const useUpdateAccount = () => {
   const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: updateAccount,
     onSuccess: (_, variables) => {
@@ -16,12 +15,18 @@ const useUpdateAccount = () => {
         queryKey: ['account', variables.id],
         refetchType: 'all',
       });
-      toast.success('تم تحديث الحساب بنجاح');
+      toast.success(
+        accountingT('accounting:labels.accountUpdatedSuccessfully')
+      );
     },
     onError: (err) => {
-      toast.error(getErrorMessage(err, 'تعذر تحديث الحساب'));
+      toast.error(
+        getErrorMessage(
+          err,
+          accountingT('accounting:labels.unableToUpdateTheAccount')
+        )
+      );
     },
   });
 };
-
 export default useUpdateAccount;

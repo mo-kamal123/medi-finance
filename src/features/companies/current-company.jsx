@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import CompanySwitcher from './company-switcher';
 import { useAuthProfile } from '../auth/auth-profile-context';
 import { isSuperAdmin } from '../auth/authorization';
@@ -8,6 +9,9 @@ import { companyLabel } from './companies.utils';
 import { getErrorMessage } from '../../shared/lib/toast';
 
 const CurrentCompany = () => {
+  const { t, i18n } = useTranslation('navigation');
+  const displayCompany = (company) =>
+    companyLabel(company, i18n.resolvedLanguage, t('currentCompany'));
   const admin = isSuperAdmin(useAuthProfile());
   const company = useQuery({
     queryKey: ['companies', 'current'],
@@ -18,7 +22,7 @@ const CurrentCompany = () => {
   return (
     <div
       className="flex min-w-0 items-center gap-1.5 text-xs sm:text-sm"
-      aria-label="الشركة الحالية"
+      aria-label={t('currentCompany')}
     >
       <Building2
         size={15}
@@ -27,16 +31,16 @@ const CurrentCompany = () => {
       />
       {company.isPending ? (
         <span role="status" className="text-gray-400">
-          جاري تحميل الشركة...
+          {t('loadingCompany')}
         </span>
       ) : company.isError ? (
         <>
           <span role="alert" className="truncate text-red-700">
-            {getErrorMessage(company.error, 'تعذر تحميل الشركة الحالية')}
+            {getErrorMessage(company.error, t('companyError'))}
           </span>
           <button
             type="button"
-            aria-label="إعادة تحميل الشركة الحالية"
+            aria-label={t('reloadCompany')}
             onClick={() => company.refetch()}
             className="shrink-0 rounded p-1 hover:bg-gray-100"
           >
@@ -46,10 +50,10 @@ const CurrentCompany = () => {
       ) : (
         <span
           dir="auto"
-          title={companyLabel(company.data)}
+          title={displayCompany(company.data)}
           className="truncate font-semibold text-primary"
         >
-          {companyLabel(company.data)}
+          {displayCompany(company.data)}
         </span>
       )}
       {admin && (

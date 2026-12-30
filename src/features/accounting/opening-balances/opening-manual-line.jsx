@@ -1,3 +1,6 @@
+import { accountingName } from '../accounting-i18n.js';
+import i18n from '../../../app/i18n/index.js';
+import { useTranslation } from 'react-i18next';
 import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { X } from 'lucide-react';
@@ -21,11 +24,21 @@ import {
 } from './opening-balances.utils';
 import { manualOpeningLine } from './opening-manual.utils';
 const types = {
-  general: 'حساب عام',
-  customers: 'عميل وبوليصة',
-  suppliers: 'مورد',
-  banks: 'حساب بنكي',
-  cash: 'خزنة',
+  get general() {
+    return i18n.t('accounting:labels.generalAccount');
+  },
+  get customers() {
+    return i18n.t('accounting:labels.customerAndPolicy');
+  },
+  get suppliers() {
+    return i18n.t('accounting:labels.supplier');
+  },
+  get banks() {
+    return i18n.t('accounting:labels.bankAccount');
+  },
+  get cash() {
+    return i18n.t('accounting:labels.cashAccount');
+  },
 };
 const input = 'w-full rounded-lg border border-gray-200 bg-white px-3 py-2';
 export default function OpeningManualLine({
@@ -34,6 +47,7 @@ export default function OpeningManualLine({
   onAdd,
   onClose,
 }) {
+  const { t } = useTranslation('accounting');
   const title = useId();
   const [type, setType] = useState(initialType),
     [search, setSearch] = useState(''),
@@ -97,14 +111,13 @@ export default function OpeningManualLine({
   });
   function label(r) {
     return type === 'customers'
-      ? (r.accountNameAr ?? r.accountNameEn ?? 'بوليصة بلا اسم')
-      : (r.nameAr ??
-          r.accountNameAr ??
-          r.supplierNameAr ??
-          r.providerNameAr ??
-          r.supplierName ??
-          r.accountNumber ??
-          '—');
+      ? accountingName(r, 'accountName') || t('accounting:labels.unnamedPolicy')
+      : accountingName(r) ||
+          accountingName(r, 'accountName') ||
+          accountingName(r, 'supplierName') ||
+          accountingName(r, 'providerName') ||
+          r.accountNumber ||
+          '—';
   }
   function submit(event) {
     event.preventDefault();
@@ -116,14 +129,19 @@ export default function OpeningManualLine({
         lookup.isError ||
         search !== querySearch
       )
-        throw new Error('اختر السطر من نتائج البحث الحالية');
+        throw new Error(
+          t('accounting:messages.selectALineFromTheCurrentSearchResults')
+        );
       if (type === 'suppliers' && (supplier.isPending || supplier.isError))
-        throw new Error('تعذر قراءة بيانات المورد');
+        throw new Error(t('accounting:labels.unableToReadSupplierData'));
       const line = {
         ...manualOpeningLine(
           type,
           type === 'suppliers'
-            ? { ...record, ...unwrap(supplier.data) }
+            ? {
+                ...record,
+                ...unwrap(supplier.data),
+              }
             : record
         ),
         ...amounts,
@@ -138,7 +156,7 @@ export default function OpeningManualLine({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-      dir="rtl"
+      dir={i18n.dir()}
     >
       <form
         onSubmit={submit}
@@ -149,14 +167,18 @@ export default function OpeningManualLine({
       >
         <div className="flex items-center justify-between">
           <h2 id={title} className="text-xl font-bold">
-            إضافة سطر يدوي
+            {t('accounting:labels.addManualLine')}
           </h2>
-          <button type="button" aria-label="إغلاق" onClick={onClose}>
+          <button
+            type="button"
+            aria-label={t('accounting:labels.close2')}
+            onClick={onClose}
+          >
             <X size={20} />
           </button>
         </div>
         <label className="block text-sm">
-          نوع السطر
+          {t('accounting:labels.lineType')}
           <select
             className={input}
             value={type}
@@ -176,7 +198,7 @@ export default function OpeningManualLine({
           </select>
         </label>
         <label className="block text-sm">
-          بحث بالاسم أو الكود
+          {t('accounting:labels.searchByNameOrCode')}
           <input
             className={input}
             value={search}
@@ -189,18 +211,23 @@ export default function OpeningManualLine({
         </label>
         {lookup.isError ? (
           <p role="alert" className="text-red-700">
-            {getErrorMessage(lookup.error, 'تعذر تحميل النتائج')}{' '}
+            {getErrorMessage(
+              lookup.error,
+              t('accounting:labels.unableToLoadResults')
+            )}{' '}
             <button
               type="button"
               className="underline"
               onClick={() => lookup.refetch()}
             >
-              إعادة المحاولة
+              {t('accounting:labels.retry')}
             </button>
           </p>
         ) : (
           <label className="block text-sm">
-            {type === 'customers' ? 'البوليصة / المتعامل' : 'الحساب / المورد'}
+            {type === 'customers'
+              ? t('accounting:labels.policyParty')
+              : t('accounting:labels.accountSupplier')}
             <select
               className={input}
               value={selected}
@@ -211,7 +238,9 @@ export default function OpeningManualLine({
               }}
             >
               <option value="">
-                {lookup.isFetching ? 'جاري البحث...' : 'اختر'}
+                {lookup.isFetching
+                  ? t('accounting:labels.searching')
+                  : t('accounting:labels.select')}
               </option>
               {rows.map((r, i) => (
                 <option key={i} value={i}>
@@ -232,9 +261,11 @@ export default function OpeningManualLine({
                 setSelected('');
               }}
             >
-              السابق
+              {t('accounting:labels.previous')}
             </button>
-            <span>صفحة {page}</span>
+            <span>
+              {t('accounting:labels.page')} {page}
+            </span>
             <button
               type="button"
               disabled={rows.length < 50 || lookup.isFetching}
@@ -243,20 +274,21 @@ export default function OpeningManualLine({
                 setSelected('');
               }}
             >
-              التالي
+              {t('accounting:labels.next')}
             </button>
           </div>
         )}
         {type === 'customers' && (
           <p className="text-xs text-gray-500">
-            اسم المتعامل هو اسم البوليصة. حساب الترحيل والعميل والبوليصة تؤخذ من
-            الخادم؛ لا تحتاج حساب شجرة شخصيًا.
+            {t('accounting:messages.thePartyNameIsThePolicyNameThePosting')}
           </p>
         )}
         <div className="grid grid-cols-2 gap-3">
           {['openingDebit', 'openingCredit'].map((field) => (
             <label key={field} className="text-sm">
-              {field === 'openingDebit' ? 'مدين افتتاحي' : 'دائن افتتاحي'}
+              {field === 'openingDebit'
+                ? t('accounting:labels.openingDebit')
+                : t('accounting:labels.openingCredit')}
               <input
                 dir="ltr"
                 inputMode="decimal"
@@ -287,13 +319,16 @@ export default function OpeningManualLine({
           ))}
         </div>
         <label className="block text-sm">
-          الوصف
+          {t('accounting:labels.description')}
           <input
             maxLength={1000}
             className={input}
             value={amounts.descriptionAr}
             onChange={(e) =>
-              setAmounts({ ...amounts, descriptionAr: e.target.value })
+              setAmounts({
+                ...amounts,
+                descriptionAr: e.target.value,
+              })
             }
           />
         </label>
@@ -311,7 +346,7 @@ export default function OpeningManualLine({
             onClick={onClose}
             className="rounded-lg border px-4 py-2"
           >
-            إلغاء
+            {t('accounting:labels.cancel')}
           </button>
           <button
             type="submit"
@@ -323,7 +358,7 @@ export default function OpeningManualLine({
             }
             className="rounded-lg bg-primary px-4 py-2 text-white disabled:opacity-40"
           >
-            إضافة السطر
+            {t('accounting:labels.addLine')}
           </button>
         </div>
       </form>

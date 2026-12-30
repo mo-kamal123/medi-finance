@@ -1,10 +1,9 @@
+import { accountingT } from '../../../accounting-i18n.js';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createAccount } from '../api/accounts-tree';
 import { getErrorMessage, toast } from '../../../../../shared/lib/toast';
-
 const useCreateAccount = () => {
   const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: createAccount,
     onSuccess: () => {
@@ -12,12 +11,20 @@ const useCreateAccount = () => {
         queryKey: ['accounts'],
         refetchType: 'all',
       });
-      toast.success('تم إنشاء الحساب بنجاح');
+      toast.success(
+        accountingT('accounting:labels.accountCreatedSuccessfully')
+      );
     },
     onError: (err) => {
-      toast.error(getErrorMessage(err, 'تعذر إنشاء الحساب. تحقق من البيانات.'));
+      toast.error(
+        getErrorMessage(
+          err,
+          accountingT(
+            'accounting:messages.unableToCreateTheAccountCheckTheData'
+          )
+        )
+      );
     },
   });
 };
-
 export default useCreateAccount;

@@ -1,9 +1,9 @@
+import { accountingName, accountingT } from '../accounting-i18n.js';
 export const financialPeriodId = (period) =>
   period?.financialPeriodID ?? period?.financialPeriodId ?? period?.id;
 export const financialPeriodName = (period) =>
-  period?.nameAr ??
-  period?.financialPeriodNameAr ??
-  period?.nameEn ??
+  accountingName(period) ||
+  accountingName(period, 'financialPeriodName') ||
   String(financialPeriodId(period) ?? '');
 export const financialDate = (value) => {
   const date = String(value ?? '').split('T')[0];
@@ -12,7 +12,7 @@ export const financialDate = (value) => {
     Number.isNaN(Date.parse(date)) ||
     new Date(date).toISOString().slice(0, 10) !== date
   )
-    throw new Error('أدخل تاريخًا صحيحًا');
+    throw new Error(accountingT('accounting:labels.enterAValidDate'));
   return date;
 };
 export const todayInCairo = (now = new Date()) => {
@@ -29,8 +29,17 @@ export const todayInCairo = (now = new Date()) => {
 export const unwrapPeriodResponse = (value) => {
   if (value?.success === false || value?.isSuccess === false)
     throw Object.assign(
-      new Error(value.message || 'تعذر تنفيذ عملية الفترة المالية'),
-      { response: { data: value } }
+      new Error(
+        value.message ||
+          accountingT(
+            'accounting:labels.unableToCompleteTheFinancialPeriodAction'
+          )
+      ),
+      {
+        response: {
+          data: value,
+        },
+      }
     );
   return value?.data != null ? unwrapPeriodResponse(value.data) : value;
 };
@@ -39,7 +48,10 @@ export const financialPeriodRows = (value) => {
   const rows = Array.isArray(data)
     ? data
     : (data?.items ?? data?.financialPeriods ?? data?.periods);
-  if (!Array.isArray(rows)) throw new Error('تعذر قراءة قائمة الفترات المالية');
+  if (!Array.isArray(rows))
+    throw new Error(
+      accountingT('accounting:labels.unableToReadTheFinancialPeriodList')
+    );
   return rows;
 };
 export const periodState = (period) => {
@@ -66,30 +78,60 @@ export const resolvedPeriod = (value, date) => {
   const data = unwrapPeriodResponse(value);
   const period = data?.financialPeriod ?? data?.period ?? data;
   if (!period || Array.isArray(period))
-    throw new Error('لم يحدد الخادم فترة مالية واحدة لهذا التاريخ');
+    throw new Error(
+      accountingT(
+        'accounting:messages.theServerDidNotIdentifyASingleFinancialPeriod'
+      )
+    );
   const id = typeof period === 'number' ? period : financialPeriodId(period);
   if (!Number.isSafeInteger(Number(id)) || Number(id) <= 0)
-    throw new Error('لا توجد فترة مالية مناسبة لتاريخ الحركة');
+    throw new Error(
+      accountingT(
+        'accounting:messages.noSuitableFinancialPeriodExistsForTheTransactionDate'
+      )
+    );
   if (periodState(period) === 'closed')
-    throw new Error('الفترة المالية لتاريخ الحركة مقفلة');
+    throw new Error(
+      accountingT(
+        'accounting:messages.theFinancialPeriodForTheTransactionDateIsClosed'
+      )
+    );
   if (periodState(period) === 'inactive')
-    throw new Error('الفترة المالية لتاريخ الحركة غير نشطة');
+    throw new Error(
+      accountingT(
+        'accounting:messages.theFinancialPeriodForTheTransactionDateIsInactive'
+      )
+    );
   if ((period.startDate || period.endDate) && !periodContainsDate(period, date))
-    throw new Error('الفترة المسترجعة لا تشمل تاريخ الحركة');
+    throw new Error(
+      accountingT(
+        'accounting:messages.theReturnedPeriodDoesNotIncludeTheTransactionDate'
+      )
+    );
   return typeof period === 'number'
-    ? { financialPeriodID: period }
-    : { ...period, financialPeriodID: Number(id) };
+    ? {
+        financialPeriodID: period,
+      }
+    : {
+        ...period,
+        financialPeriodID: Number(id),
+      };
 };
 export const buildFinancialPeriodPayload = (values) => {
   const nameAr = String(values.nameAr ?? '').trim();
   const nameEn = String(values.nameEn ?? '').trim();
-  if (!nameAr || !nameEn) throw new Error('أدخل اسم الفترة بالعربي والإنجليزي');
+  if (!nameAr || !nameEn)
+    throw new Error(
+      accountingT('accounting:messages.enterThePeriodNameInArabicAndEnglish')
+    );
   const startDate = financialDate(values.startDate);
   const endDate = financialDate(values.endDate);
   if (endDate < startDate)
-    throw new Error('تاريخ نهاية الفترة يجب ألا يسبق تاريخ البداية');
+    throw new Error(
+      accountingT('accounting:messages.thePeriodEndDateMustNotPrecedeTheStart')
+    );
   if (values.periodType == null || values.periodType === '')
-    throw new Error('اختر نوع الفترة');
+    throw new Error(accountingT('accounting:labels.selectAPeriodType'));
   return {
     nameAr,
     nameEn,

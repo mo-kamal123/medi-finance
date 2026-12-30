@@ -11,6 +11,7 @@ import {
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Search } from 'lucide-react';
 import { cn } from '../lib/cn';
+import { useTranslation } from 'react-i18next';
 
 const normalizeOption = (option) => {
   if (
@@ -21,7 +22,9 @@ const normalizeOption = (option) => {
     return {
       value: String(option.value ?? ''),
       label: String(option.label ?? option.value ?? ''),
-      searchText: String(option.searchText ?? option.label ?? option.value ?? ''),
+      searchText: String(
+        option.searchText ?? option.label ?? option.value ?? ''
+      ),
     };
   }
 
@@ -38,9 +41,9 @@ const SearchableSelect = forwardRef(
       label,
       options = [],
       children,
-      placeholder = 'اختر',
-      searchPlaceholder = 'ابحث...',
-      emptyMessage = 'لا توجد نتائج',
+      placeholder: placeholderProp,
+      searchPlaceholder: searchPlaceholderProp,
+      emptyMessage: emptyMessageProp,
       error,
       disabled = false,
       value,
@@ -57,6 +60,11 @@ const SearchableSelect = forwardRef(
     },
     forwardedRef
   ) => {
+    const { t, i18n } = useTranslation('table');
+    const direction = props.dir ?? i18n.dir();
+    const placeholder = placeholderProp ?? t('select');
+    const searchPlaceholder = searchPlaceholderProp ?? t('search');
+    const emptyMessage = emptyMessageProp ?? t('noResults');
     const generatedId = useId();
     const fieldId = props.id || generatedId;
 
@@ -87,12 +95,14 @@ const SearchableSelect = forwardRef(
     );
 
     const normalizedOptions = useMemo(() => {
-      const source = Array.isArray(options) && options.length ? options : parsedChildrenOptions;
+      const source =
+        Array.isArray(options) && options.length
+          ? options
+          : parsedChildrenOptions;
       const normalized = source.map(normalizeOption);
-      // For required fields the placeholder ("اختر", value '') is display-only:
-      // it must not appear as a selectable row, otherwise '' bypasses UX validation.
-      // Optional (non-required) selects keep the empty option as a clear action.
-      return required ? normalized.filter((option) => option.value !== '') : normalized;
+      return required
+        ? normalized.filter((option) => option.value !== '')
+        : normalized;
     }, [options, parsedChildrenOptions, required]);
 
     const selectedValue =
@@ -129,7 +139,9 @@ const SearchableSelect = forwardRef(
 
         setDropdownStyle({
           position: 'fixed',
-          top: openUp ? 'auto' : Math.min(rect.bottom + 8, window.innerHeight - viewportPadding),
+          top: openUp
+            ? 'auto'
+            : Math.min(rect.bottom + 8, window.innerHeight - viewportPadding),
           bottom: openUp
             ? Math.max(window.innerHeight - rect.top + 8, viewportPadding)
             : 'auto',
@@ -154,7 +166,7 @@ const SearchableSelect = forwardRef(
         window.removeEventListener('scroll', updateDropdownPosition, true);
         window.removeEventListener('resize', updateDropdownPosition);
       };
-    }, [dropdownPosition, isOpen]);
+    }, [dropdownPosition, isOpen, direction]);
 
     useLayoutEffect(() => {
       if (!isOpen) return;
@@ -271,13 +283,15 @@ const SearchableSelect = forwardRef(
 
           <button
             type="button"
+            dir={direction}
+            aria-label={props['aria-label'] || label || placeholder}
             disabled={disabled}
             onClick={() => {
               setQuery('');
               setIsOpen((prev) => !prev);
             }}
             className={cn(
-              'flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border bg-white px-4 py-2 text-right transition',
+              'flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border bg-white px-4 py-2 text-start transition',
               error
                 ? 'border-red-400'
                 : isOpen
@@ -313,6 +327,7 @@ const SearchableSelect = forwardRef(
           ? createPortal(
               <div
                 ref={portalRef}
+                dir={direction}
                 style={dropdownStyle}
                 className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl"
               >
@@ -348,9 +363,7 @@ const SearchableSelect = forwardRef(
                               : 'hover:bg-gray-50'
                           )}
                         >
-                          <span className="text-right">
-                            {option.label}
-                          </span>
+                          <span className="text-start">{option.label}</span>
 
                           {isSelected ? <Check size={16} /> : null}
                         </button>
@@ -366,7 +379,6 @@ const SearchableSelect = forwardRef(
               document.body
             )
           : null}
-
       </div>
     );
   }

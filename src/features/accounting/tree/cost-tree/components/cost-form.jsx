@@ -1,3 +1,6 @@
+import { accountingName } from '../../../accounting-i18n.js';
+import { useTranslation } from 'react-i18next';
+import { useEffect } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Save } from 'lucide-react';
@@ -6,7 +9,6 @@ import FormInput from '../../../../../shared/ui/input';
 import SearchableSelect from '../../../../../shared/ui/searchable-select';
 import Toggle from '../../../../../shared/ui/toggle';
 import { costSchema } from '../validation/cost-validation';
-
 const CostCenterForm = ({
   mode = 'create',
   defaultValues = {},
@@ -14,10 +16,12 @@ const CostCenterForm = ({
   onSubmit,
   isPending = false,
 }) => {
+  const { t, i18n } = useTranslation('accounting');
   const {
     register,
     control,
     handleSubmit,
+    trigger,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(costSchema),
@@ -32,17 +36,30 @@ const CostCenterForm = ({
       ...defaultValues,
     },
   });
-  const isActive = useWatch({ control, name: 'isActive' });
-  const isFinal = useWatch({ control, name: 'isFinal' });
+  useEffect(() => {
+    const refreshErrors = () => {
+      const fields = Object.keys(errors);
+      if (fields.length) void trigger(fields);
+    };
+    i18n.on('languageChanged', refreshErrors);
+    return () => i18n.off('languageChanged', refreshErrors);
+  }, [errors, trigger, i18n]);
+  const isActive = useWatch({
+    control,
+    name: 'isActive',
+  });
+  const isFinal = useWatch({
+    control,
+    name: 'isFinal',
+  });
   const saving = isSubmitting || isPending;
-
   return (
     <form noValidate onSubmit={handleSubmit(onSubmit)}>
       <fieldset disabled={saving} className="min-w-0 space-y-8">
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           <FormInput
-            label="رقم المركز"
-            placeholder="أدخل رقم المركز"
+            label={t('accounting:labels.costCenterCode')}
+            placeholder={t('accounting:labels.enterTheCostCenterCode')}
             {...register('ccCode')}
             error={errors.ccCode?.message}
             disabled={mode === 'update'}
@@ -55,30 +72,35 @@ const CostCenterForm = ({
               <SearchableSelect
                 {...field}
                 value={String(field.value ?? '')}
-                label="المركز الأب"
-                placeholder="بدون مركز أب"
-                searchPlaceholder="ابحث باسم المركز أو الكود..."
+                label={t('accounting:labels.parentCostCenter')}
+                placeholder={t('accounting:labels.noParentCostCenter')}
+                searchPlaceholder={t(
+                  'accounting:labels.searchByCenterNameOrCode'
+                )}
                 disabled={saving}
                 error={errors.parentID?.message}
                 options={[
-                  { value: '0', label: 'بدون مركز أب' },
+                  {
+                    value: '0',
+                    label: t('accounting:labels.noParentCostCenter'),
+                  },
                   ...parentCenters.map((center) => ({
                     value: String(center.costCenterID),
-                    label: `${center.ccCode} - ${center.nameAr}`,
+                    label: `${center.ccCode} - ${accountingName(center)}`,
                   })),
                 ]}
               />
             )}
           />
           <FormInput
-            label="الاسم بالعربية"
-            placeholder="أدخل اسم المركز بالعربية"
+            label={t('accounting:labels.nameInArabic')}
+            placeholder={t('accounting:labels.enterTheCostCenterNameInArabic')}
             {...register('nameAr')}
             error={errors.nameAr?.message}
             required
           />
           <FormInput
-            label="الاسم بالإنجليزية"
+            label={t('accounting:labels.nameInEnglish')}
             placeholder="Enter the cost center name"
             dir="ltr"
             {...register('nameEn')}
@@ -86,8 +108,8 @@ const CostCenterForm = ({
             required
           />
           <FormInput
-            label="المستخدم"
-            placeholder="أدخل اسم المستخدم"
+            label={t('accounting:labels.user')}
+            placeholder={t('accounting:labels.enterTheUsername')}
             {...register('user')}
             error={errors.user?.message}
             required
@@ -99,7 +121,7 @@ const CostCenterForm = ({
           >
             <Toggle
               {...register('isFinal')}
-              label="مركز نهائي"
+              label={t('accounting:labels.postingCostCenter')}
               role="switch"
               disabled={saving}
             />
@@ -109,7 +131,7 @@ const CostCenterForm = ({
           >
             <Toggle
               {...register('isActive')}
-              label="المركز نشط"
+              label={t('accounting:labels.activeCostCenter')}
               role="switch"
               disabled={saving}
             />
@@ -120,7 +142,7 @@ const CostCenterForm = ({
             to="/cost-tree"
             className="flex items-center gap-2 rounded-lg border border-gray-200 px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
           >
-            إلغاء
+            {t('accounting:labels.cancel')}
           </Link>
           <button
             type="submit"
@@ -129,15 +151,14 @@ const CostCenterForm = ({
           >
             <Save size={18} />
             {saving
-              ? 'جاري الحفظ...'
+              ? t('accounting:labels.saving')
               : mode === 'create'
-                ? 'إنشاء المركز'
-                : 'حفظ التعديلات'}
+                ? t('accounting:labels.createCostCenter')
+                : t('accounting:labels.saveChanges')}
           </button>
         </div>
       </fieldset>
     </form>
   );
 };
-
 export default CostCenterForm;

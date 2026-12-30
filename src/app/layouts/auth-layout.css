@@ -129,6 +129,9 @@
   object-position: right center;
   margin-bottom: 40px;
 }
+.auth-shell[dir='ltr'] .auth-story-logo {
+  object-position: left center;
+}
 .auth-eyebrow {
   display: flex;
   align-items: center;
@@ -177,6 +180,9 @@
   margin-inline-start: auto;
   color: #87b4a6;
 }
+.auth-shell[dir='ltr'] .auth-feature-list > div > svg {
+  transform: scaleX(-1);
+}
 .auth-feature-icon {
   width: 33px;
   height: 33px;
@@ -213,14 +219,14 @@
   border-radius: 50%;
 }
 .auth-story-orbit-one {
-  left: -395px;
+  inset-inline-end: -395px;
   top: 30px;
   box-shadow:
     0 0 0 38px #c8e1bc06,
     0 0 0 80px #c8e1bc04;
 }
 .auth-story-orbit-two {
-  left: -260px;
+  inset-inline-end: -260px;
   bottom: -435px;
   box-shadow:
     0 0 0 50px #c8e1bc05,
@@ -319,9 +325,13 @@
   direction: ltr;
   text-align: right;
 }
+.auth-shell[dir='ltr'] .auth-input-wrap input {
+  padding: 12px 15px 12px 44px;
+  text-align: left;
+}
 .auth-input-icon {
   position: absolute;
-  right: 15px;
+  inset-inline-start: 15px;
   top: 18px;
   color: #91a49e;
   pointer-events: none;
@@ -329,9 +339,12 @@
 .auth-input-wrap .auth-password-input {
   padding-left: 46px;
 }
+.auth-shell[dir='ltr'] .auth-input-wrap .auth-password-input {
+  padding-right: 46px;
+}
 .auth-password-toggle {
   position: absolute;
-  left: 6px;
+  inset-inline-end: 6px;
   top: 6px;
   width: 42px;
   height: 42px;
@@ -451,6 +464,9 @@
   }
   .auth-header {
     min-height: 83px;
+    flex-wrap: wrap;
+    row-gap: 12px;
+    padding-block: 16px;
   }
   .auth-wordmark {
     font-size: 19px;
