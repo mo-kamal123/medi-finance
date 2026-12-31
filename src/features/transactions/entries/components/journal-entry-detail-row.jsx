@@ -1,9 +1,14 @@
-import { memo, useMemo } from 'react';
+import { transactionName } from '../../transactions-i18n.js';
+import { useTranslation as useTransactionTranslation } from 'react-i18next';
+import { memo } from 'react';
 import DateInput from '../../../../shared/ui/date-input';
 import FormInput from '../../../../shared/ui/input';
-import { withCurrentOption, journalEntryInputClass, journalEntryFlexInputClass } from '../utils/journal-entry.utils';
+import {
+  withCurrentOption,
+  journalEntryInputClass,
+  journalEntryFlexInputClass,
+} from '../utils/journal-entry.utils';
 import { X } from 'lucide-react';
-
 const JournalEntryDetailRow = memo(function JournalEntryDetailRow({
   row,
   index,
@@ -18,30 +23,20 @@ const JournalEntryDetailRow = memo(function JournalEntryDetailRow({
   readOnly = false,
   rowErrors = {},
 }) {
-  const rowCustomerOptions = useMemo(
-    () =>
-      withCurrentOption(
-        customerOptions,
-        row.customerID,
-        row.customerNameAr || row.customerName
-      ),
-    [customerOptions, row.customerID, row.customerNameAr, row.customerName]
+  const { t: transactionT } = useTransactionTranslation('transactions');
+  const rowCustomerOptions = withCurrentOption(
+    customerOptions,
+    row.customerID,
+    transactionName(row, 'customerName')
   );
-
-  const rowSupplierOptions = useMemo(
-    () =>
-      withCurrentOption(
-        supplierOptions,
-        row.supplierID,
-        row.supplierNameAr || row.supplierName
-      ),
-    [supplierOptions, row.supplierID, row.supplierNameAr, row.supplierName]
+  const rowSupplierOptions = withCurrentOption(
+    supplierOptions,
+    row.supplierID,
+    transactionName(row, 'supplierName')
   );
-
   const hasCustomer = Boolean(row.customerID);
   const hasSupplier = Boolean(row.supplierID);
-
-  const newLocal = "min-w-50 p-2";
+  const newLocal = 'min-w-50 p-2';
   return (
     <tr className="align-top border border-gray-200">
       <td className="min-w-30 p-2">
@@ -84,7 +79,7 @@ const JournalEntryDetailRow = memo(function JournalEntryDetailRow({
           disabled={readOnly}
           error={rowErrors.accountID}
         >
-          <option value="">اختر الحساب</option>
+          <option value="">{transactionT('labels.selectAccount')}</option>
           {accountOptions.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
@@ -102,7 +97,7 @@ const JournalEntryDetailRow = memo(function JournalEntryDetailRow({
           }
           disabled={readOnly}
         >
-          <option value="">اختر مركز التكلفة</option>
+          <option value="">{transactionT('labels.selectCostCenter')}</option>
           {costCenterOptions.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
@@ -120,7 +115,7 @@ const JournalEntryDetailRow = memo(function JournalEntryDetailRow({
           }
           disabled={readOnly || hasSupplier}
         >
-          <option value="">اختر العميل</option>
+          <option value="">{transactionT('labels.selectCustomer')}</option>
           {rowCustomerOptions.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
@@ -138,7 +133,7 @@ const JournalEntryDetailRow = memo(function JournalEntryDetailRow({
           }
           disabled={readOnly || hasCustomer}
         >
-          <option value="">اختر المورد</option>
+          <option value="">{transactionT('labels.selectSupplier')}</option>
           {rowSupplierOptions.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
@@ -198,7 +193,7 @@ const JournalEntryDetailRow = memo(function JournalEntryDetailRow({
               onClick={() => onLoadBatchSummary(index)}
               className="shrink-0 rounded-lg bg-primary px-3 py-2 text-sm text-white hover:bg-primary/90"
             >
-              جلب
+              {transactionT('labels.load')}
             </button>
           ) : null}
         </div>
@@ -218,5 +213,4 @@ const JournalEntryDetailRow = memo(function JournalEntryDetailRow({
     </tr>
   );
 });
-
 export default JournalEntryDetailRow;

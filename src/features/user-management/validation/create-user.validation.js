@@ -1,8 +1,7 @@
+import { userManagementT } from '../user-management-i18n.js';
 import { z } from 'zod';
 import { toEnglishDigits } from '../../../shared/utils/formatters.js';
-
 const normalizePhone = (value) => toEnglishDigits(value).replace(/[ -]/g, '');
-
 export const createUserSchema = (
   roles,
   user,
@@ -10,17 +9,31 @@ export const createUserSchema = (
 ) =>
   z
     .object({
-      firstName: z.string().trim().min(1, 'أدخل الاسم الأول'),
+      firstName: z
+        .string()
+        .trim()
+        .min(1, {
+          error: () =>
+            userManagementT('userManagement:labels.enterTheFirstName'),
+        }),
       lastName: z.string().trim(),
       mobileNumber: z
         .string()
         .trim()
-        .min(1, 'أدخل رقم الهاتف')
+        .min(1, {
+          error: () =>
+            userManagementT('userManagement:labels.enterThePhoneNumber'),
+        })
         .refine(
           (value) =>
             value === user?.mobileNumber?.trim() ||
             /^\+?[0-9]{7,15}$/.test(normalizePhone(value)),
-          'أدخل رقم هاتف صحيحاً من 7 إلى 15 رقماً'
+          {
+            error: () =>
+              userManagementT(
+                'userManagement:labels.enterAValidPhoneNumberWith7To15Digits'
+              ),
+          }
         )
         .transform((value) =>
           value === user?.mobileNumber?.trim()
@@ -29,10 +42,10 @@ export const createUserSchema = (
         ),
       roleId: z
         .string()
-        .refine(
-          (value) => roles.some((role) => String(role.id) === value),
-          'اختر دوراً للمستخدم'
-        )
+        .refine((value) => roles.some((role) => String(role.id) === value), {
+          error: () =>
+            userManagementT('userManagement:labels.selectARoleForTheUser'),
+        })
         .transform(Number),
       ...(allowCompanySelection && !user
         ? {
@@ -50,7 +63,12 @@ export const createUserSchema = (
                         company.isActive === true &&
                         Number(company.companyID) === Number(value)
                     )),
-                'اختر شركة نشطة من القائمة'
+                {
+                  error: () =>
+                    userManagementT(
+                      'userManagement:labels.selectAnActiveCompanyFromTheList'
+                    ),
+                }
               )
               .transform((value) =>
                 value == null || value === '' ? undefined : Number(value)
@@ -58,13 +76,26 @@ export const createUserSchema = (
           }
         : {}),
       ...(user
-        ? { isActive: z.boolean() }
+        ? {
+            isActive: z.boolean(),
+          }
         : {
             password: z
               .string()
-              .min(8, 'أدخل كلمة مرور من 8 أحرف على الأقل')
-              .refine((value) => Boolean(value.trim()), 'أدخل كلمة مرور صالحة'),
-            confirmPassword: z.string().min(1, 'أعد إدخال كلمة المرور'),
+              .min(8, {
+                error: () =>
+                  userManagementT(
+                    'userManagement:labels.enterAPasswordWithAtLeast8Characters'
+                  ),
+              })
+              .refine((value) => Boolean(value.trim()), {
+                error: () =>
+                  userManagementT('userManagement:labels.enterAValidPassword'),
+              }),
+            confirmPassword: z.string().min(1, {
+              error: () =>
+                userManagementT('userManagement:labels.enterThePasswordAgain'),
+            }),
           }),
     })
     .refine(
@@ -74,6 +105,7 @@ export const createUserSchema = (
         values.password === values.confirmPassword,
       {
         path: ['confirmPassword'],
-        message: 'كلمتا المرور غير متطابقتين',
+        error: () =>
+          userManagementT('userManagement:labels.passwordsDoNotMatch'),
       }
     );

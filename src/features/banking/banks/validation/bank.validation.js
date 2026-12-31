@@ -1,28 +1,28 @@
-﻿import { z } from 'zod';
-
-const optionalTrimmedString = (schema) => z.preprocess(
-  (value) => typeof value === 'string' ? value.trim() : value,
-  z.union([z.literal(''), schema, z.null(), z.undefined()])
-);
-
+import { bankingT } from '../../banking-i18n.js';
+import { z } from 'zod';
+const optionalTrimmedString = (schema) =>
+  z.preprocess(
+    (value) => (typeof value === 'string' ? value.trim() : value),
+    z.union([z.literal(''), schema, z.null(), z.undefined()])
+  );
 const optionalEmail = optionalTrimmedString(
-  z.string().email('البريد الإلكتروني غير صحيح')
+  z.string().email({
+    error: () => bankingT('banking:labels.invalidEmailAddress'),
+  })
 );
-
 const optionalHotline = optionalTrimmedString(
-  z.string().regex(/^[0-9]{3,6}$/, 'الخط الساخن يجب أن يتكون من 3 إلى 6 أرقام فقط')
+  z.string().regex(/^[0-9]{3,6}$/, {
+    error: () => bankingT('banking:labels.hotlineMustContain3To6DigitsOnly'),
+  })
 );
-
 const optionalSwift = optionalTrimmedString(
   z
     .string()
     .trim()
-    .regex(
-      /^[A-Za-z0-9]{8}([A-Za-z0-9]{3})?$/,
-      'يجب أن يكون طول الكود 8 أو 11 حرفًا'
-    )
+    .regex(/^[A-Za-z0-9]{8}([A-Za-z0-9]{3})?$/, {
+      error: () => bankingT('banking:labels.codeMustBe8Or11CharactersLong'),
+    })
 );
-
 const optionalWebsite = optionalTrimmedString(
   z
     .string()
@@ -38,27 +38,37 @@ const optionalWebsite = optionalTrimmedString(
           return false;
         }
       },
-      'الموقع الإلكتروني غير صحيح'
+      {
+        error: () => bankingT('banking:labels.invalidWebsite'),
+      }
     )
 );
-
 const optionalEnglishName = optionalTrimmedString(
   z
     .string()
     .trim()
-    .regex(
-      /^[A-Za-z\s.'-]+$/,
-      'الاسم بالإنجليزية يجب أن يحتوي على حروف إنجليزية فقط'
-    )
+    .regex(/^[A-Za-z\s.'-]+$/, {
+      error: () =>
+        bankingT('banking:labels.englishNameMustContainEnglishLettersOnly'),
+    })
 );
-
 export const bankSchema = z.object({
-  bankCode: z.string().trim().min(1, 'كود البنك مطلوب'),
+  bankCode: z
+    .string()
+    .trim()
+    .min(1, {
+      error: () => bankingT('banking:labels.bankCodeIsRequired'),
+    }),
   bankNameAr: z
     .string()
     .trim()
-    .min(1, 'اسم البنك بالعربية مطلوب')
-    .regex(/^[\u0600-\u06FF\s]+$/, 'الاسم بالعربية يجب أن يحتوي على حروف عربية فقط'),
+    .min(1, {
+      error: () => bankingT('banking:labels.bankNameInArabicIsRequired'),
+    })
+    .regex(/^[\u0600-\u06FF\s]+$/, {
+      error: () =>
+        bankingT('banking:labels.arabicNameMustContainArabicLettersOnly'),
+    }),
   bankNameEn: optionalEnglishName,
   swiftCode: optionalSwift,
   phone: optionalHotline,

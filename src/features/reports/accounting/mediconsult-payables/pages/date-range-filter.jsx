@@ -1,24 +1,28 @@
+import { accountingReportsDir } from '../../accounting-reports-i18n.js';
+import { useTranslation as useAccountingReportsTranslation } from 'react-i18next';
 import { useCallback, useId, useRef, useState } from 'react';
 import { Calendar } from 'lucide-react';
 import { formatDate } from '../../../../../shared/utils/report-formatters';
 import Dropdown from '../../../../../shared/ui/dropdown';
-
 const DateRangeFilter = ({ from = '', to = '', onChange }) => {
+  const { t: managementT } =
+    useAccountingReportsTranslation('accountingReports');
   const id = useId();
   const wrapper = useRef(null);
   const [open, setOpen] = useState(false);
-  const [range, setRange] = useState({ from, to });
+  const [range, setRange] = useState({
+    from,
+    to,
+  });
   const invalid = range.from && range.to && range.from > range.to;
-
   const close = useCallback(() => setOpen(false), []);
-
   return (
     <div ref={wrapper} className="relative">
       <label
         htmlFor={id}
         className="mb-1 block text-sm font-medium text-gray-700"
       >
-        الفترة الزمنية
+        {managementT('labels.dateRange')}
       </label>
       <button
         id={id}
@@ -26,22 +30,29 @@ const DateRangeFilter = ({ from = '', to = '', onChange }) => {
         aria-expanded={open}
         aria-controls={`${id}-range`}
         onClick={() => {
-          setRange({ from, to });
+          setRange({
+            from,
+            to,
+          });
           setOpen(!open);
         }}
-        className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-right text-sm"
+        className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-start text-sm"
       >
         <span className="truncate">
           {from || to
-            ? `${from ? formatDate(from) : 'من تاريخ'} – ${to ? formatDate(to) : 'إلى تاريخ'}`
-            : 'من تاريخ – إلى تاريخ'}
+            ? `${from ? formatDate(from) : managementT('labels.fromDate')} – ${to ? formatDate(to) : managementT('labels.toDate')}`
+            : managementT('labels.fromDateToDate')}
         </span>
         <Calendar size={16} className="shrink-0 text-gray-400" />
       </button>
       <Dropdown isOpen={open} onClose={close} anchorRef={wrapper} width={288}>
-        <div id={`${id}-range`} dir="rtl" className="space-y-3 p-4">
+        <div
+          id={`${id}-range`}
+          dir={accountingReportsDir()}
+          className="space-y-3 p-4"
+        >
           <label className="block text-sm text-gray-700">
-            من تاريخ
+            {managementT('labels.fromDate')}
             <input
               type="date"
               value={range.from}
@@ -55,7 +66,7 @@ const DateRangeFilter = ({ from = '', to = '', onChange }) => {
             />
           </label>
           <label className="block text-sm text-gray-700">
-            إلى تاريخ
+            {managementT('labels.toDate')}
             <input
               type="date"
               value={range.to}
@@ -71,7 +82,7 @@ const DateRangeFilter = ({ from = '', to = '', onChange }) => {
           </label>
           {invalid && (
             <p role="alert" className="text-sm text-red-600">
-              تاريخ النهاية يجب أن يكون في تاريخ البداية أو بعده
+              {managementT('labels.theEndDateMustBeOnOrAfterTheStart')}
             </p>
           )}
           <div className="flex justify-end gap-2">
@@ -79,11 +90,14 @@ const DateRangeFilter = ({ from = '', to = '', onChange }) => {
               type="button"
               className="rounded-lg border border-gray-200 px-3 py-2 text-sm"
               onClick={() => {
-                onChange({ from: '', to: '' });
+                onChange({
+                  from: '',
+                  to: '',
+                });
                 setOpen(false);
               }}
             >
-              مسح
+              {managementT('labels.clear')}
             </button>
             <button
               type="button"
@@ -94,7 +108,7 @@ const DateRangeFilter = ({ from = '', to = '', onChange }) => {
                 setOpen(false);
               }}
             >
-              تطبيق
+              {managementT('labels.apply')}
             </button>
           </div>
         </div>
@@ -102,5 +116,4 @@ const DateRangeFilter = ({ from = '', to = '', onChange }) => {
     </div>
   );
 };
-
 export default DateRangeFilter;

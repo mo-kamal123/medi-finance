@@ -1,3 +1,9 @@
+import {
+  masterDataT,
+  masterDataName,
+  masterDataLocale,
+} from '../../master-data-i18n.js';
+import { useTranslation as useMasterDataTranslation } from 'react-i18next';
 import PageHeading from '../../../../shared/ui/page-heading';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -12,35 +18,62 @@ import PartyLedgerButton from '../../../../shared/ui/party-ledger-button';
 import Breadcrumb from '../../../../shared/ui/breadcrumb';
 import { useDebounce } from '../../../../shared/lib/use-debounce';
 import { formatFileSize } from '../../../../shared/utils/formatters';
-import {
-  useSuppliers,
-  useGovernorates,
-} from '../hooks/suppliers.queries';
-
+import { useSuppliers, useGovernorates } from '../hooks/suppliers.queries';
 const STATUS_OPTIONS = [
-  { value: 'activated', label: 'نشط' },
-  { value: 'Deactived', label: 'غير نشط' },
-  { value: 'pending', label: 'قيد الانتظار' },
-  { value: 'hold', label: 'موقوف مؤقتاً' },
+  {
+    value: 'activated',
+    get label() {
+      return masterDataT('masterData:labels.active');
+    },
+  },
+  {
+    value: 'Deactived',
+    get label() {
+      return masterDataT('masterData:labels.inactive');
+    },
+  },
+  {
+    value: 'pending',
+    get label() {
+      return masterDataT('masterData:labels.pending');
+    },
+  },
+  {
+    value: 'hold',
+    get label() {
+      return masterDataT('masterData:labels.onHold');
+    },
+  },
 ];
-
-const CLASS_OPTIONS = ['A', 'B', 'C', 'P'].map((value) => ({ value, label: value }));
-
-const IMPORTANCE_OPTIONS = ['A', 'AA', 'AKK', 'Y', 'X'].map((value) => ({ value, label: value }));
-
+const CLASS_OPTIONS = ['A', 'B', 'C', 'P'].map((value) => ({
+  value,
+  get label() {
+    return value;
+  },
+}));
+const IMPORTANCE_OPTIONS = ['A', 'AA', 'AKK', 'Y', 'X'].map((value) => ({
+  value,
+  get label() {
+    return value;
+  },
+}));
 const StatusBadge = ({ statusName }) => {
-  const normalized = String(statusName || '').trim().toLowerCase();
+  const { t: dataT } = useMasterDataTranslation('masterData');
+  const normalized = String(statusName || '')
+    .trim()
+    .toLowerCase();
   let color = 'bg-gray-100 text-gray-700';
-  let label = statusName || 'غير معروف';
+  let label = statusName || dataT('labels.unknown');
   if (normalized.startsWith('deactiv') || normalized.includes('inactiv')) {
     color = 'bg-red-100 text-red-700';
-    label = 'غير نشط';
+    label = dataT('labels.inactive');
   } else if (normalized.startsWith('activ') || normalized === 'active') {
     color = 'bg-emerald-100 text-emerald-700';
-    label = 'نشط';
+    label = dataT('labels.active');
   } else if (normalized === 'hold' || normalized === 'pending') {
     color = 'bg-amber-100 text-amber-700';
-    label = normalized === 'hold' ? 'موقوف مؤقتاً' : 'قيد الانتظار';
+    label =
+      normalized === 'hold' ? dataT('labels.onHold') : dataT('labels.pending');
   }
   return (
     <span className={`px-3 py-1 rounded-full text-xs font-medium ${color}`}>
@@ -48,45 +81,102 @@ const StatusBadge = ({ statusName }) => {
     </span>
   );
 };
-
-const BooleanBadge = ({ value }) =>
-  value ? (
+const BooleanBadge = ({ value }) => {
+  const { t: dataT } = useMasterDataTranslation('masterData');
+  return value ? (
     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-700">
       <Check size={14} />
-      نعم
+      {dataT('labels.yes')}
     </span>
   ) : (
     <span className="inline-flex items-center rounded-full bg-red-100 px-3 py-1 text-xs font-medium text-red-500">
-      لا
+      {dataT('labels.no')}
     </span>
   );
-
+};
 const Columns = [
-  { header: 'كود المورد', key: 'supplierID' },
-  { header: 'اسم المورد', key: 'supplierNameAr' },
-  { header: 'التصنيف', key: 'categoryName' },
-  { header: 'عدد الفروع', key: 'locationsCount' },
   {
-    header: 'الحالة', key: 'status', type: 'custom',
+    get header() {
+      return masterDataT('masterData:labels.supplierCode');
+    },
+    key: 'supplierID',
+  },
+  {
+    get header() {
+      return masterDataT('masterData:labels.supplierName');
+    },
+    key: 'supplierNameAr',
+    type: 'custom',
+    render: (row) => masterDataName(row, 'supplierName') || '-',
+  },
+  {
+    get header() {
+      return masterDataT('masterData:labels.category');
+    },
+    key: 'categoryName',
+  },
+  {
+    get header() {
+      return masterDataT('masterData:labels.branchCount');
+    },
+    key: 'locationsCount',
+  },
+  {
+    get header() {
+      return masterDataT('masterData:labels.status');
+    },
+    key: 'status',
+    type: 'custom',
     render: (row) => <StatusBadge statusName={row.status} />,
   },
   {
-    header: 'يتعامل مع ميديكارد', key: 'providerWorkWithMedicard', type: 'custom',
+    get header() {
+      return masterDataT('masterData:labels.worksWithMedicard');
+    },
+    key: 'providerWorkWithMedicard',
+    type: 'custom',
     render: (row) => <BooleanBadge value={row.providerWorkWithMedicard} />,
   },
   {
-    header: 'ميديكارد فقط', key: 'isMedicardProvider', type: 'custom',
+    get header() {
+      return masterDataT('masterData:labels.medicardOnly');
+    },
+    key: 'isMedicardProvider',
+    type: 'custom',
     render: (row) => <BooleanBadge value={row.isMedicardProvider} />,
   },
-  { header: 'فئة المورد', key: 'providerClass' },
-  { header: 'الرقم الضريبي', key: 'taxNumber' },
   {
-    header: 'السماح بالأمراض المزمنة', key: 'allowChronicOnPortal', type: 'custom',
+    get header() {
+      return masterDataT('masterData:labels.supplierClass');
+    },
+    key: 'providerClass',
+  },
+  {
+    get header() {
+      return masterDataT('masterData:labels.taxNumber');
+    },
+    key: 'taxNumber',
+  },
+  {
+    get header() {
+      return masterDataT('masterData:labels.allowChronicConditionsOnPortal');
+    },
+    key: 'allowChronicOnPortal',
+    type: 'custom',
     render: (row) => <BooleanBadge value={row.allowChronicOnPortal} />,
   },
-  { header: 'محافظة المقر الرئيسي', key: 'headQuartersGovernorate' },
   {
-    header: 'المرفقات', key: 'attachments', type: 'custom',
+    get header() {
+      return masterDataT('masterData:labels.headOfficeGovernorate');
+    },
+    key: 'headQuartersGovernorate',
+  },
+  {
+    get header() {
+      return masterDataT('masterData:labels.attachments');
+    },
+    key: 'attachments',
+    type: 'custom',
     render: (row, _, openAttachments) => (
       <button
         type="button"
@@ -102,22 +192,35 @@ const Columns = [
     ),
   },
   {
-    header: 'كشف حساب', key: 'ledger', type: 'custom',
-    render: (row) => <PartyLedgerButton partyType="supplier" partyId={row.supplierID ?? row.id} />,
+    get header() {
+      return masterDataT('masterData:labels.accountStatement');
+    },
+    key: 'ledger',
+    type: 'custom',
+    render: (row) => (
+      <PartyLedgerButton
+        partyType="supplier"
+        partyId={row.supplierID ?? row.id}
+      />
+    ),
   },
 ];
-
 const AttachmentsModal = ({ supplier, onClose }) => {
+  const { t: dataT } = useMasterDataTranslation('masterData');
   if (!supplier) return null;
   const attachments = supplier.attachments || [];
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="max-h-[80vh] w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-xl text-right">
+      <div className="max-h-[80vh] w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-xl text-start">
         <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
           <div>
-            <h3 className="text-lg font-bold text-gray-900">مرفقات المورد</h3>
-            <p className="text-sm text-gray-500">{supplier.supplierNameAr || supplier.supplierNameEn}</p>
+            <h3 className="text-lg font-bold text-gray-900">
+              {dataT('labels.supplierAttachments')}
+            </h3>
+            <p className="text-sm text-gray-500">
+              {masterDataName(supplier, 'supplierName') ||
+                supplier.supplierNameEn}
+            </p>
           </div>
           <button
             type="button"
@@ -130,7 +233,9 @@ const AttachmentsModal = ({ supplier, onClose }) => {
 
         <div className="max-h-[60vh] overflow-y-auto p-6">
           {attachments.length === 0 ? (
-            <div className="py-10 text-center text-gray-400">لا توجد مرفقات</div>
+            <div className="py-10 text-center text-gray-400">
+              {dataT('labels.noAttachments')}
+            </div>
           ) : (
             <div className="space-y-3">
               {attachments.map((file) => (
@@ -146,20 +251,27 @@ const AttachmentsModal = ({ supplier, onClose }) => {
                       <Paperclip size={18} />
                     </div>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-gray-900">{file.fileName}</p>
+                      <p className="truncate text-sm font-medium text-gray-900">
+                        {file.fileName}
+                      </p>
                       <p className="text-xs text-gray-500">
                         {formatFileSize(file.fileSize)} ·{' '}
                         {file.uploadDate
-                          ? new Date(file.uploadDate).toLocaleDateString('ar-EG', {
-                              year: 'numeric',
-                              month: 'long',
-                              day: 'numeric',
-                            })
+                          ? new Date(file.uploadDate).toLocaleDateString(
+                              masterDataLocale(),
+                              {
+                                year: 'numeric',
+                                month: 'long',
+                                day: 'numeric',
+                              }
+                            )
                           : '-'}
                       </p>
                     </div>
                   </div>
-                  <span className="shrink-0 text-xs font-medium text-primary">عرض</span>
+                  <span className="shrink-0 text-xs font-medium text-primary">
+                    {dataT('labels.view')}
+                  </span>
                 </a>
               ))}
             </div>
@@ -169,8 +281,8 @@ const AttachmentsModal = ({ supplier, onClose }) => {
     </div>
   );
 };
-
 const SuppliersPage = () => {
+  const { t: dataT } = useMasterDataTranslation('masterData');
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState(null);
@@ -180,17 +292,18 @@ const SuppliersPage = () => {
   const [pageNumber, setPageNumber] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [attachmentsSupplier, setAttachmentsSupplier] = useState(null);
-
   const debouncedSearchTerm = useDebounce(search, 500);
-
   const activeFilterCount = useMemo(
     () =>
-      [search.trim(), status, providerClass, importanceLevel, governorateId].filter(
-        (v) => v !== null && v !== ''
-      ).length,
+      [
+        search.trim(),
+        status,
+        providerClass,
+        importanceLevel,
+        governorateId,
+      ].filter((v) => v !== null && v !== '').length,
     [search, status, providerClass, importanceLevel, governorateId]
   );
-
   const handleReset = () => {
     setSearch('');
     setStatus(null);
@@ -199,9 +312,7 @@ const SuppliersPage = () => {
     setGovernorateId(null);
     setPageNumber(1);
   };
-
   const { data: governorates = [] } = useGovernorates();
-
   const { data: response, isLoading } = useSuppliers({
     search: debouncedSearchTerm || undefined,
     status: status ?? undefined,
@@ -211,22 +322,29 @@ const SuppliersPage = () => {
     pageNumber,
     pageSize,
   });
-
   const { items: suppliers = [], totalPages = 1 } = response || {};
-
   if (isLoading && !response) {
-    return <PageLoader label="جاري تحميل الموردين..." />;
+    return <PageLoader label={dataT('labels.loadingSuppliers')} />;
   }
-
   return (
     <div className="space-y-6 p-6">
-      <Breadcrumb items={[{ label: 'الموردين' }]} />
+      <Breadcrumb
+        items={[
+          {
+            label: dataT('labels.suppliers'),
+          },
+        ]}
+      />
 
       <div className="flex flex-col items-start justify-between gap-4 rounded-xl border border-gray-200 bg-white p-6 sm:flex-row sm:items-center">
         <div className="flex flex-col gap-1">
           <PageHeading icon={<Building2 size={20} />}>
-            <h1 className="text-xl font-bold md:text-2xl">الموردين</h1>
-            <p className="text-sm text-gray-600">إدارة جميع الموردين</p>
+            <h1 className="text-xl font-bold md:text-2xl">
+              {dataT('labels.suppliers')}
+            </h1>
+            <p className="text-sm text-gray-600">
+              {dataT('labels.manageAllSuppliers')}
+            </p>
           </PageHeading>
         </div>
       </div>
@@ -235,19 +353,19 @@ const SuppliersPage = () => {
         primaryFilters={[
           <FormInput
             key="search"
-            label="اسم المورد"
+            label={dataT('labels.supplierName')}
             icon={Search}
             value={search}
             onChange={(event) => {
               setSearch(event.target.value);
               setPageNumber(1);
             }}
-            placeholder="ابحث باسم المورد"
+            placeholder={dataT('labels.searchBySupplierName')}
             autoFocus
           />,
           <NormalSelect
             key="status"
-            label="الحالة"
+            label={dataT('labels.status')}
             options={STATUS_OPTIONS}
             value={status || ''}
             onChange={(event) => {
@@ -255,11 +373,11 @@ const SuppliersPage = () => {
               setPageNumber(1);
             }}
             isClearable
-            placeholder="كل الحالات"
+            placeholder={dataT('labels.allStatuses')}
           />,
           <NormalSelect
             key="class"
-            label="فئة المورد"
+            label={dataT('labels.supplierClass')}
             options={CLASS_OPTIONS}
             value={providerClass || ''}
             onChange={(event) => {
@@ -267,11 +385,11 @@ const SuppliersPage = () => {
               setPageNumber(1);
             }}
             isClearable
-            placeholder="كل الفئات"
+            placeholder={dataT('labels.allClasses')}
           />,
           <NormalSelect
             key="importance"
-            label="مستوى الأهمية"
+            label={dataT('labels.importanceLevel')}
             options={IMPORTANCE_OPTIONS}
             value={importanceLevel || ''}
             onChange={(event) => {
@@ -279,16 +397,16 @@ const SuppliersPage = () => {
               setPageNumber(1);
             }}
             isClearable
-            placeholder="كل المستويات"
+            placeholder={dataT('labels.allLevels')}
           />,
         ]}
         extraFilters={[
           <NormalSelect
             key="governorate"
-            label="المحافظة"
+            label={dataT('labels.governorate')}
             options={governorates.map((governorate) => ({
               value: governorate.id,
-              label: governorate.nameAr,
+              label: masterDataName(governorate, 'name'),
             }))}
             value={governorateId ?? ''}
             onChange={(event) => {
@@ -296,7 +414,7 @@ const SuppliersPage = () => {
               setPageNumber(1);
             }}
             isClearable
-            placeholder="كل المحافظات"
+            placeholder={dataT('labels.allGovernorates')}
           />,
         ]}
         onReset={handleReset}
@@ -310,7 +428,9 @@ const SuppliersPage = () => {
           data={suppliers}
           loading={isLoading}
           extraRenderArg={setAttachmentsSupplier}
-          onRowClick={(row) => navigate(`/suppliers/${row.supplierID || row.id}`)}
+          onRowClick={(row) =>
+            navigate(`/suppliers/${row.supplierID || row.id}`)
+          }
         />
       </div>
 
@@ -332,5 +452,4 @@ const SuppliersPage = () => {
     </div>
   );
 };
-
 export default SuppliersPage;

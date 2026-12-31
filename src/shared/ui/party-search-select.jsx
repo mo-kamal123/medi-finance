@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import {
   customerAccountPartyKey,
   matchesCustomerAccountParty,
@@ -30,7 +31,23 @@ const getEntityId = (entity, idKey) =>
   entity?.providerID ??
   entity?.id ??
   '';
-const getEntityName = (entity, type, customerAccounts = false) => {
+const getEntityName = (
+  entity,
+  type,
+  customerAccounts = false,
+  language = 'ar'
+) => {
+  if (language === 'en') {
+    const record = entity?.basicInfo ?? entity;
+    const name = customerAccounts
+      ? record?.accountNameEn
+      : type === 'supplier'
+        ? record?.supplierNameEn || record?.providerNameEn
+        : record?.clientNameEn ||
+          record?.customerNameEn ||
+          record?.accountNameEn;
+    if (name || record?.nameEn) return name || record.nameEn;
+  }
   if (type === 'supplier' && !customerAccounts) {
     const supplier = entity?.basicInfo ?? entity;
     return (
@@ -83,6 +100,9 @@ const PartySearchSelect = ({
   customerSearchSource = 'customers',
   customerPolicyID = null,
 }) => {
+  const { t, i18n } = useTranslation('common');
+  const getName = (entity, entityType, accounts) =>
+    getEntityName(entity, entityType, accounts, i18n.resolvedLanguage);
   const accountPartySearch =
     customerSearchSource === 'accounts' && !customerAccounts;
   const isCombined = type === 'all';
@@ -225,7 +245,8 @@ const PartySearchSelect = ({
       selectedType !== 'customer' ||
       String(lastSelected.customerPolicyID ?? '') ===
         String(customerPolicyID ?? ''))
-      ? lastSelected.name
+      ? getName(lastSelected.entity, selectedType, customerAccounts) ||
+        lastSelected.name
       : '';
 
   const { data: selectedEntity } = useQuery({
@@ -249,13 +270,12 @@ const PartySearchSelect = ({
   // by-id fetch (edit mode). A truthy-but-nameless by-id response must never
   // shadow the confirmed selection, otherwise the input falls back to the id.
   const selectedName =
-    getEntityName(selectedInResults, selectedType, customerAccounts) ||
+    getName(selectedInResults, selectedType, customerAccounts) ||
     lastSelectedName ||
     (accountPartySearch && isCustomer
-      ? getEntityName(selectedEntity, selectedType, customerAccounts) ||
-        suppliedName
+      ? getName(selectedEntity, selectedType, customerAccounts) || suppliedName
       : suppliedName ||
-        getEntityName(selectedEntity, selectedType, customerAccounts));
+        getName(selectedEntity, selectedType, customerAccounts));
 
   const displayLabel = selectedName || (value ? String(value) : '');
   const hasSelection = Boolean(value);
@@ -312,7 +332,7 @@ const PartySearchSelect = ({
   const handleSelect = (entity) => {
     const entityId = String(resultId(entity));
     const entityType = resultType(entity);
-    const entityName = getEntityName(entity, entityType, customerAccounts);
+    const entityName = getName(entity, entityType, customerAccounts);
     onChange({
       target: {
         value: entityId,
@@ -328,6 +348,7 @@ const PartySearchSelect = ({
     setLastSelected({
       id: entityId,
       name: entityName,
+      entity,
       type: entityType,
       customerPolicyID:
         entityType === 'customer' && accountPartySearch
@@ -358,7 +379,7 @@ const PartySearchSelect = ({
       <div className="relative">
         <Search
           size={16}
-          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400"
+          className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-gray-400"
         />
         <input
           ref={inputRef}
@@ -378,16 +399,16 @@ const PartySearchSelect = ({
           placeholder={
             placeholder ||
             (isCombined
-              ? 'ابحث عن المتعامل'
+              ? t('search.party')
               : isCustomer
-                ? 'ابحث عن عميل'
-                : 'ابحث عن مورد')
+                ? t('search.customer')
+                : t('search.supplier'))
           }
           disabled={disabled}
-          dir="rtl"
+          dir={i18n.dir()}
           className={cn(
-            'w-full rounded-lg border py-2 pr-10 placeholder:text-sm outline-none transition-colors',
-            hasSelection ? 'pl-8' : 'pl-3',
+            'w-full rounded-lg border py-2 ps-10 placeholder:text-sm outline-none transition-colors',
+            hasSelection ? 'pe-8' : 'pe-3',
             error ? 'border-red-500' : 'border-gray-200',
             disabled ? 'cursor-not-allowed bg-gray-100' : 'bg-white'
           )}
@@ -396,7 +417,8 @@ const PartySearchSelect = ({
           <button
             type="button"
             onClick={handleClear}
-            className="absolute left-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
+            aria-label={t('actions.clearSelection')}
+            className="absolute end-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
           >
             <X size={14} />
           </button>
@@ -407,6 +429,7 @@ const PartySearchSelect = ({
         ? createPortal(
             <div
               ref={portalRef}
+              dir={i18n.dir()}
               style={dropdownStyle}
               className="overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-md"
             >
@@ -414,31 +437,35 @@ const PartySearchSelect = ({
                 <div className="p-3 text-sm text-gray-500">
                   {searchHint ||
                     (isCombined
-                      ? 'اكتب اسم العميل أو المورد للبحث'
+                      ? t('search.partyHint')
                       : isCustomer
-                        ? 'اكتب اسم العميل للبحث'
-                        : 'اكتب اسم المورد للبحث')}
+                        ? t('search.customerHint')
+                        : t('search.supplierHint'))}
                 </div>
               ) : isSearching ? (
-                <div className="p-3 text-sm text-gray-500">جاري التحميل...</div>
+                <div className="p-3 text-sm text-gray-500">
+                  {t('status.loading')}
+                </div>
               ) : searchFailed ? (
                 <div role="alert" className="p-3 text-sm text-red-700">
-                  تعذر تحميل نتائج البحث.{' '}
+                  {t('errors.searchFailed')}{' '}
                   <button
                     type="button"
                     className="underline"
                     onClick={() => retrySearch()}
                   >
-                    إعادة المحاولة
+                    {t('actions.retry')}
                   </button>
                 </div>
               ) : searchResults.length === 0 ? (
-                <div className="p-3 text-sm text-gray-500">لا توجد نتائج</div>
+                <div className="p-3 text-sm text-gray-500">
+                  {t('status.noResults')}
+                </div>
               ) : (
                 searchResults.map((entity) => {
                   const entityId = resultId(entity);
                   const entityType = resultType(entity);
-                  const entityName = getEntityName(
+                  const entityName = getName(
                     entity,
                     entityType,
                     customerAccounts
@@ -465,7 +492,11 @@ const PartySearchSelect = ({
                         {entityName}
                         {isCombined && (
                           <span className="shrink-0 text-xs text-gray-500">
-                            {entityType === 'customer' ? 'عميل' : 'مورد'}
+                            {t(
+                              entityType === 'customer'
+                                ? 'party.customer'
+                                : 'party.supplier'
+                            )}
                           </span>
                         )}
                       </div>

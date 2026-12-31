@@ -1,3 +1,4 @@
+import { useTranslation as useTransactionTranslation } from 'react-i18next';
 import PageHeading from '../../../../shared/ui/page-heading';
 // Batch invoices list page.
 
@@ -15,35 +16,42 @@ import {
   useSuppliers,
 } from '../shared/hooks/invoices.queries';
 import { buildBatchPageColumns } from '../shared/utils/invoice-columns';
-
 const BatchInvoicesPage = () => {
+  const { t: transactionT } = useTransactionTranslation('transactions');
   const navigate = useNavigate();
   const [filters, setFilters] = useState({
     pageNumber: 1,
     pageSize: 10,
   });
-
   const { data, isLoading } = useInvoices(filters, 'batch');
   const { data: invoiceTypes } = useInvoiceTypes();
   const { data: customers } = useCustomers();
   const { data: suppliers } = useSuppliers();
-
   const { items = [], totalPages = 1 } = data || {};
-
   const columns = useMemo(
-    () => buildBatchPageColumns({ navigate }),
+    () =>
+      buildBatchPageColumns({
+        navigate,
+      }),
     [navigate]
   );
-
   return (
     <div className="min-w-0 space-y-6 p-6">
-      <Breadcrumb items={[{ label: 'فواتير المطالبات' }]} />
+      <Breadcrumb
+        items={[
+          {
+            label: transactionT('labels.claimInvoices'),
+          },
+        ]}
+      />
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-gray-200 bg-white p-6">
         <div>
           <PageHeading icon={<Files size={20} />}>
-            <h1 className="text-2xl font-bold">فواتير المطالبات</h1>
+            <h1 className="text-2xl font-bold">
+              {transactionT('labels.claimInvoices')}
+            </h1>
             <p className="text-sm text-gray-600">
-              متابعة الفواتير التي تم إنشاؤها من دفعات المطالبات
+              {transactionT('labels.trackInvoicesCreatedFromClaimBatches')}
             </p>
           </PageHeading>
         </div>
@@ -54,7 +62,7 @@ const BatchInvoicesPage = () => {
             className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-white hover:bg-primary/90"
           >
             <Plus size={16} />
-            إنشاء فاتورة دفعة
+            {transactionT('labels.createBatchInvoice')}
           </button>
         </div>
       </div>
@@ -81,14 +89,20 @@ const BatchInvoicesPage = () => {
         totalPages={totalPages}
         pageSize={filters.pageSize}
         onPageChange={(page) =>
-          setFilters((prev) => ({ ...prev, pageNumber: page }))
+          setFilters((prev) => ({
+            ...prev,
+            pageNumber: page,
+          }))
         }
         onPageSizeChange={(value) =>
-          setFilters((prev) => ({ ...prev, pageSize: value, pageNumber: 1 }))
+          setFilters((prev) => ({
+            ...prev,
+            pageSize: value,
+            pageNumber: 1,
+          }))
         }
       />
     </div>
   );
 };
-
 export default BatchInvoicesPage;

@@ -1,4 +1,5 @@
-﻿import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useEffect, useState } from 'react';
 import { CheckCircle2, CircleAlert, Info, X } from 'lucide-react';
 import { subscribeToToasts } from '../lib/toast';
 import { cn } from '../lib/cn';
@@ -16,6 +17,7 @@ const toneByType = {
 };
 
 const ToastProvider = ({ children }) => {
+  const { t, i18n } = useTranslation('common');
   const [toasts, setToasts] = useState([]);
 
   useEffect(() => {
@@ -38,7 +40,10 @@ const ToastProvider = ({ children }) => {
     <>
       {children}
 
-      <div className="pointer-events-none fixed right-4 top-4 z-[100] flex w-full max-w-sm flex-col gap-3">
+      <div
+        dir={i18n.dir()}
+        className="pointer-events-none fixed end-4 top-4 z-[100] flex w-full max-w-sm flex-col gap-3"
+      >
         {toasts.map((toast) => {
           const Icon = iconByType[toast.type] || Info;
 
@@ -65,7 +70,7 @@ const ToastProvider = ({ children }) => {
                 type="button"
                 onClick={() => dismissToast(toast.id)}
                 className="rounded-full p-1 transition hover:bg-black/5"
-                aria-label="Dismiss notification"
+                aria-label={t('notifications.dismiss')}
               >
                 <X className="h-4 w-4" />
               </button>

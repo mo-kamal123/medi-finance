@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ArrowRight, House, FileQuestion, TriangleAlert } from 'lucide-react';
 import {
   isRouteErrorResponse,
@@ -6,6 +7,7 @@ import {
 } from 'react-router-dom';
 
 const RouteErrorPage = () => {
+  const { t, i18n } = useTranslation('common');
   const error = useRouteError();
   const navigate = useNavigate();
   const isNotFound = isRouteErrorResponse(error) && error.status === 404;
@@ -22,7 +24,7 @@ const RouteErrorPage = () => {
 
   return (
     <main
-      dir="rtl"
+      dir={i18n.dir()}
       className="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-10"
     >
       <section
@@ -38,12 +40,14 @@ const RouteErrorPage = () => {
           </p>
         )}
         <h1 id="route-error-title" className="text-2xl font-bold text-gray-900">
-          {isNotFound ? 'الصفحة غير موجودة' : 'تعذر عرض الصفحة'}
+          {t(isNotFound ? 'errors.pageNotFound' : 'errors.pageFailed')}
         </h1>
         <p className="mt-3 leading-7 text-gray-500">
-          {isNotFound
-            ? 'قد يكون الرابط غير صحيح أو تم نقل الصفحة. يمكنك العودة إلى الصفحة السابقة لمتابعة عملك.'
-            : 'حدث خطأ أثناء عرض هذه الصفحة. يمكنك العودة إلى الصفحة السابقة والمحاولة مرة أخرى.'}
+          {t(
+            isNotFound
+              ? 'errors.pageNotFoundDescription'
+              : 'errors.pageFailedDescription'
+          )}
         </p>
         <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
           <button
@@ -51,8 +55,12 @@ const RouteErrorPage = () => {
             onClick={handleBack}
             className="flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 font-medium text-white transition hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            <ArrowRight size={18} aria-hidden="true" />
-            العودة للصفحة السابقة
+            <ArrowRight
+              className="ltr:rotate-180"
+              size={18}
+              aria-hidden="true"
+            />
+            {t('actions.backToPrevious')}
           </button>
           <button
             type="button"
@@ -60,7 +68,7 @@ const RouteErrorPage = () => {
             className="flex items-center justify-center gap-2 rounded-xl border border-gray-200 px-5 py-3 font-medium text-gray-700 transition hover:bg-gray-50"
           >
             <House size={18} aria-hidden="true" />
-            الصفحة الرئيسية
+            {t('actions.home')}
           </button>
         </div>
       </section>

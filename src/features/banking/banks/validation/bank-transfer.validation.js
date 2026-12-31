@@ -1,19 +1,24 @@
+import { bankingT } from '../../banking-i18n.js';
 import { z } from 'zod';
-
 export const transferSchema = z
   .object({
-    transferDate: z.string().date('تاريخ التحويل مطلوب ويجب أن يكون صحيحاً'),
-    transferType: z.enum(['internal', 'external'], {
-      required_error: 'نوع التحويل مطلوب',
+    transferDate: z.string().date({
+      error: () =>
+        bankingT('banking:labels.transferDateIsRequiredAndMustBeValid'),
     }),
-    fromAccountID: z.string().min(1, 'حساب المصدر مطلوب'),
+    transferType: z.enum(['internal', 'external'], {
+      error: () => bankingT('banking:labels.transferTypeIsRequired'),
+    }),
+    fromAccountID: z.string().min(1, {
+      error: () => bankingT('banking:labels.sourceAccountIsRequired'),
+    }),
     toBankID: z.string().optional(),
     toAccountID: z.string().optional(),
     partyType: z.enum(['customer', 'supplier']).optional(),
     partyID: z.string().optional(),
-    amount: z
-      .union([z.string(), z.number()])
-      .refine((val) => Number(val) > 0, 'المبلغ يجب أن يكون أكبر من صفر'),
+    amount: z.union([z.string(), z.number()]).refine((val) => Number(val) > 0, {
+      error: () => bankingT('banking:labels.amountMustBeGreaterThanZero'),
+    }),
     notes: z.string().optional(),
   })
   .superRefine((data, ctx) => {
@@ -22,14 +27,14 @@ export const transferSchema = z
         ctx.addIssue({
           code: 'custom',
           path: ['toBankID'],
-          message: 'البنك الوجهة مطلوب',
+          message: bankingT('banking:labels.destinationBankIsRequired'),
         });
       }
       if (!data.toAccountID) {
         ctx.addIssue({
           code: 'custom',
           path: ['toAccountID'],
-          message: 'حساب الوجهة مطلوب',
+          message: bankingT('banking:labels.destinationAccountIsRequired'),
         });
       }
     }
@@ -37,7 +42,7 @@ export const transferSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['partyID'],
-        message: 'الطرف مطلوب',
+        message: bankingT('banking:labels.partyIsRequired'),
       });
     }
   });

@@ -1,9 +1,9 @@
+import { useTranslation as useTransactionTranslation } from 'react-i18next';
 import { Wallet } from 'lucide-react';
 import { formatCurrency } from '../utils/format-currency';
-
 const InvoiceSummaryCards = ({ invoice, totals, showPayments = true }) => {
+  const { t: transactionT } = useTransactionTranslation('transactions');
   if (!invoice?.invoiceID && !totals) return null;
-
   const totalAmount = totals?.totalAmount ?? invoice?.totalAmount ?? 0;
   const netAmount = totals?.netAmount ?? invoice?.netAmount ?? 0;
   const taxAmount = totals?.taxAmount ?? invoice?.taxAmount ?? 0;
@@ -17,20 +17,39 @@ const InvoiceSummaryCards = ({ invoice, totals, showPayments = true }) => {
     ? netAmount - paidAmount
     : (invoice?.remainingAmount ?? netAmount - paidAmount);
   const items = [
-    { label: 'إجمالي الفاتورة', value: totalAmount, color: 'text-gray-900' },
-    { label: 'إجمالي الخصومات', value: totalDiscounts, color: 'text-rose-600' },
-    { label: 'الضريبة', value: taxAmount, color: 'text-gray-900' },
+    {
+      label: transactionT('labels.invoiceTotal'),
+      value: totalAmount,
+      color: 'text-gray-900',
+    },
+    {
+      label: transactionT('labels.totalDiscounts'),
+      value: totalDiscounts,
+      color: 'text-rose-600',
+    },
+    {
+      label: transactionT('labels.tax441'),
+      value: taxAmount,
+      color: 'text-gray-900',
+    },
     ...(showPayments
       ? [
-          { label: 'المدفوع', value: paidAmount, color: 'text-emerald-600' },
-          { label: 'المتبقي', value: remainingAmount, color: 'text-amber-700' },
+          {
+            label: transactionT('labels.paid'),
+            value: paidAmount,
+            color: 'text-emerald-600',
+          },
+          {
+            label: transactionT('labels.remaining'),
+            value: remainingAmount,
+            color: 'text-amber-700',
+          },
         ]
       : []),
   ];
-
   return (
     <section
-      aria-label="ملخص مبالغ الفاتورة"
+      aria-label={transactionT('labels.invoiceAmountSummary')}
       className="overflow-hidden rounded-2xl border border-gray-200 bg-white"
     >
       <div className="flex flex-col lg:flex-row">
@@ -39,7 +58,9 @@ const InvoiceSummaryCards = ({ invoice, totals, showPayments = true }) => {
             <Wallet size={24} aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <h2 className="text-sm font-medium text-primary">صافي الفاتورة</h2>
+            <h2 className="text-sm font-medium text-primary">
+              {transactionT('labels.netInvoiceAmount')}
+            </h2>
             <p
               className="mt-2 text-2xl font-bold tabular-nums text-primary"
               dir="ltr"
@@ -67,5 +88,4 @@ const InvoiceSummaryCards = ({ invoice, totals, showPayments = true }) => {
     </section>
   );
 };
-
 export default InvoiceSummaryCards;

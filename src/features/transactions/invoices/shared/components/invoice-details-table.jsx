@@ -1,3 +1,4 @@
+import { useTranslation as useTransactionTranslation } from 'react-i18next';
 import { Controller } from 'react-hook-form';
 import { Plus, Trash2 } from 'lucide-react';
 import SearchableSelect from '../../../../../shared/ui/searchable-select';
@@ -8,13 +9,16 @@ import { calculateRowTotal } from '../utils/invoice-form-utils';
 // Small building-block components
 
 /** Label + slot + optional error message for a table cell field. */
-const DetailField = ({ label, children, error }) => (
-  <div className="space-y-1">
-    <label className="text-sm font-medium text-gray-700">{label}</label>
-    {children}
-    {error ? <p className="text-sm text-red-500">{error}</p> : null}
-  </div>
-);
+const DetailField = ({ label, children, error }) => {
+  useTransactionTranslation('transactions');
+  return (
+    <div className="space-y-1">
+      <label className="text-sm font-medium text-gray-700">{label}</label>
+      {children}
+      {error ? <p className="text-sm text-red-500">{error}</p> : null}
+    </div>
+  );
+};
 
 // InvoiceDetailsTable
 
@@ -28,6 +32,7 @@ const InvoiceDetailsTable = ({
   productOptions,
   showTaxAndDiscount = true,
 }) => {
+  const { t: transactionT } = useTransactionTranslation('transactions');
   /** Number input bound to a detail-row field via react-hook-form. */
   const renderDetailNumberInput = (name, index) => (
     <Controller
@@ -72,7 +77,9 @@ const InvoiceDetailsTable = ({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-semibold text-gray-800">تفاصيل الخدمات</h2>
+        <h2 className="text-xl font-semibold text-gray-800">
+          {transactionT('labels.serviceDetails')}
+        </h2>
 
         <button
           type="button"
@@ -80,7 +87,7 @@ const InvoiceDetailsTable = ({
           className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-white transition hover:bg-primary/90"
         >
           <Plus size={16} />
-          إضافة خدمة
+          {transactionT('labels.addService')}
         </button>
       </div>
 
@@ -88,14 +95,26 @@ const InvoiceDetailsTable = ({
         <table className="w-full overflow-hidden rounded-lg border border-gray-200 text-sm">
           <thead className="bg-primary/90 text-white">
             <tr>
-              <th className="p-3 text-right">الخدمة</th>
-              <th className="p-3 text-right">الكمية</th>
-              <th className="p-3 text-right">سعر الوحدة</th>
-              {showTaxAndDiscount && <th className="p-3 text-right">خصم %</th>}
-              <th className="p-3 text-right">
-                {showTaxAndDiscount ? 'ضريبة %' : 'خاضع للضريبة'}
+              <th className="p-3 text-start">
+                {transactionT('labels.service')}
               </th>
-              <th className="p-3 text-right">الإجمالي</th>
+              <th className="p-3 text-start">
+                {transactionT('labels.quantity')}
+              </th>
+              <th className="p-3 text-start">
+                {transactionT('labels.unitPrice')}
+              </th>
+              {showTaxAndDiscount && (
+                <th className="p-3 text-start">
+                  {transactionT('labels.discount')}
+                </th>
+              )}
+              <th className="p-3 text-start">
+                {showTaxAndDiscount
+                  ? transactionT('labels.tax')
+                  : transactionT('labels.taxable')}
+              </th>
+              <th className="p-3 text-start">{transactionT('labels.total')}</th>
               <th></th>
             </tr>
           </thead>
@@ -111,7 +130,6 @@ const InvoiceDetailsTable = ({
               const discount = (gross * discountPercentage) / 100;
               const tax = ((gross - discount) * taxPercentage) / 100;
               const rowTotal = gross - discount + tax;
-
               return (
                 <tr key={field.id} className="align-top border border-gray-200">
                   <td className="min-w-65 p-2">
@@ -172,13 +190,18 @@ const InvoiceDetailsTable = ({
                             type="button"
                             role="switch"
                             aria-checked={Boolean(taxField.value)}
-                            aria-label={`تطبيق الضريبة على الخدمة ${index + 1}`}
+                            aria-label={transactionT(
+                              'labels.applyTaxToService',
+                              {
+                                value1: index + 1,
+                              }
+                            )}
                             onBlur={taxField.onBlur}
                             onClick={() => taxField.onChange(!taxField.value)}
                             className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${taxField.value ? 'bg-primary' : 'bg-gray-300'}`}
                           >
                             <span
-                              className={`absolute left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${taxField.value ? 'translate-x-5' : 'translate-x-0'}`}
+                              className={`absolute start-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${taxField.value ? 'ltr:translate-x-5 rtl:-translate-x-5' : 'translate-x-0'}`}
                             />
                           </button>
                         )}
@@ -209,5 +232,4 @@ const InvoiceDetailsTable = ({
     </div>
   );
 };
-
 export default InvoiceDetailsTable;

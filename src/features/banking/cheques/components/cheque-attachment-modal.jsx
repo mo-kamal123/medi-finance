@@ -1,3 +1,5 @@
+import { bankingDir } from '../../banking-i18n.js';
+import { useTranslation as useBankingTranslation } from 'react-i18next';
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -10,7 +12,6 @@ import {
 } from 'lucide-react';
 import { getErrorMessage } from '../../../../shared/lib/toast';
 import { useUploadChequeAttachment } from '../hooks/cheques.mutations';
-
 const formatFileSize = (size) => {
   const bytes = Number(size);
   if (size == null || !Number.isFinite(bytes) || bytes < 0) return '—';
@@ -18,7 +19,6 @@ const formatFileSize = (size) => {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
-
 const getAttachmentUrl = (url) => {
   if (typeof url !== 'string' || !url.trim()) return null;
   try {
@@ -34,13 +34,13 @@ const getAttachmentUrl = (url) => {
     return null;
   }
 };
-
 const ChequeAttachmentModal = ({
   chequeId,
   chequeNumber,
   attachment = null,
   onClose,
 }) => {
+  const { t: bankT } = useBankingTranslation('banking');
   const [file, setFile] = useState(null);
   const [error, setError] = useState('');
   const submitting = useRef(false);
@@ -50,32 +50,40 @@ const ChequeAttachmentModal = ({
     attachment && typeof attachment === 'object' && !Array.isArray(attachment)
       ? [attachment]
       : [];
-
   const handleSubmit = async (event) => {
     event.preventDefault();
     if (submitting.current) return;
     if (!file || file.size === 0) {
       setError(
-        file ? 'الملف المحدد فارغ. اختر ملفًا آخر.' : 'اختر ملفًا لرفعه'
+        file
+          ? bankT('labels.theSelectedFileIsEmptyChooseAnotherFile')
+          : bankT('labels.chooseAFileToUpload')
       );
       return;
     }
     submitting.current = true;
     setError('');
     try {
-      await upload.mutateAsync({ id: chequeId, file });
+      await upload.mutateAsync({
+        id: chequeId,
+        file,
+      });
       setFile(null);
       if (fileInput.current) fileInput.current.value = '';
     } catch (error) {
-      setError(getErrorMessage(error, 'تعذر رفع المرفق. حاول مرة أخرى.'));
+      setError(
+        getErrorMessage(
+          error,
+          bankT('labels.unableToUploadTheAttachmentPleaseTryAgain')
+        )
+      );
     } finally {
       submitting.current = false;
     }
   };
-
   return createPortal(
     <div
-      dir="rtl"
+      dir={bankingDir()}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
     >
       <section
@@ -91,17 +99,20 @@ const ChequeAttachmentModal = ({
               className="flex items-center gap-2 text-lg font-bold text-gray-900"
             >
               <Paperclip size={20} className="text-primary" />
-              مرفقات الشيك
+              {bankT('labels.chequeAttachments')}
             </h2>
             <p className="mt-1 text-sm text-gray-500">
-              {chequeNumber || `شيك ${chequeId}`}
+              {chequeNumber ||
+                bankT('labels.cheque', {
+                  value1: chequeId,
+                })}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={upload.isPending}
-            aria-label="إغلاق"
+            aria-label={bankT('labels.close')}
             className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 disabled:opacity-50"
           >
             <X size={18} />
@@ -115,13 +126,19 @@ const ChequeAttachmentModal = ({
             id="cheque-existing-attachments"
             className="text-sm font-semibold text-gray-700"
           >
-            المرفقات الحالية ({existingAttachments.length})
+            {bankT('labels.currentAttachments', {
+              value1: existingAttachments.length,
+            })}
           </h3>
           {existingAttachments.length > 0 ? (
             <ul className="space-y-2">
               {existingAttachments.map((attachment, index) => {
                 const url = getAttachmentUrl(attachment.url);
-                const name = attachment.name || `مرفق ${index + 1}`;
+                const name =
+                  attachment.name ||
+                  bankT('labels.attachment', {
+                    value1: index + 1,
+                  });
                 return (
                   <li
                     key={`${attachment.url ?? name}-${index}`}
@@ -141,15 +158,17 @@ const ChequeAttachmentModal = ({
                         href={url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        aria-label={`عرض ${name}`}
+                        aria-label={bankT('labels.view261', {
+                          value1: name,
+                        })}
                         className="flex shrink-0 items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-sm font-medium text-primary hover:bg-primary/10"
                       >
                         <ExternalLink size={16} />
-                        عرض
+                        {bankT('labels.view')}
                       </a>
                     ) : (
                       <span className="text-xs text-gray-400">
-                        الرابط غير متاح
+                        {bankT('labels.linkUnavailable')}
                       </span>
                     )}
                   </li>
@@ -158,7 +177,7 @@ const ChequeAttachmentModal = ({
             </ul>
           ) : (
             <p className="rounded-xl border border-dashed border-gray-200 p-4 text-center text-sm text-gray-500">
-              لا توجد مرفقات لهذا الشيك.
+              {bankT('labels.thisChequeHasNoAttachments')}
             </p>
           )}
         </section>
@@ -169,7 +188,7 @@ const ChequeAttachmentModal = ({
               className="mb-3 flex items-center gap-2 font-medium text-gray-700"
             >
               <Upload size={18} className="text-primary" />
-              اختر المرفق
+              {bankT('labels.chooseAttachment')}
             </label>
             <input
               ref={fileInput}
@@ -214,7 +233,7 @@ const ChequeAttachmentModal = ({
               disabled={upload.isPending}
               className="rounded-lg border border-gray-200 px-5 py-2 text-gray-700 hover:bg-gray-50 disabled:opacity-50"
             >
-              إلغاء
+              {bankT('labels.cancel')}
             </button>
             <button
               type="submit"
@@ -226,7 +245,9 @@ const ChequeAttachmentModal = ({
               ) : (
                 <Upload size={16} />
               )}
-              {upload.isPending ? 'جاري رفع المرفق...' : 'رفع المرفق'}
+              {upload.isPending
+                ? bankT('labels.uploadingAttachment')
+                : bankT('labels.uploadAttachment')}
             </button>
           </div>
         </form>
@@ -235,5 +256,4 @@ const ChequeAttachmentModal = ({
     document.body
   );
 };
-
 export default ChequeAttachmentModal;

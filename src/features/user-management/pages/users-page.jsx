@@ -1,3 +1,8 @@
+import {
+  userManagementT,
+  userManagementMessage,
+} from '../user-management-i18n.js';
+import { useTranslation as useUserManagementTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Plus, Users } from 'lucide-react';
@@ -5,11 +10,17 @@ import ManagementTablePage from '../components/management-table-page';
 import StatusBadge from '../components/status-badge';
 import { useUsers } from '../hooks/users.queries';
 import { formatDate } from '../../../shared/utils/formatters';
-
 const columns = [
-  { header: 'الكود', key: 'id' },
   {
-    header: 'الاسم',
+    get header() {
+      return userManagementT('userManagement:labels.code');
+    },
+    key: 'id',
+  },
+  {
+    get header() {
+      return userManagementT('userManagement:labels.name');
+    },
     key: 'name',
     type: 'custom',
     render: (row) => (
@@ -22,13 +33,17 @@ const columns = [
     ),
   },
   {
-    header: 'رقم الهاتف',
+    get header() {
+      return userManagementT('userManagement:labels.phoneNumber');
+    },
     key: 'mobileNumber',
     type: 'custom',
     render: (row) => <span dir="ltr">{row.mobileNumber}</span>,
   },
   {
-    header: 'الأدوار',
+    get header() {
+      return userManagementT('userManagement:labels.roles');
+    },
     key: 'roles',
     type: 'custom',
     render: (row) => (
@@ -46,32 +61,41 @@ const columns = [
     ),
   },
   {
-    header: 'الحالة',
+    get header() {
+      return userManagementT('userManagement:labels.status');
+    },
     key: 'status',
     type: 'custom',
     render: (row) => <StatusBadge status={row.status} />,
   },
   {
-    header: 'تاريخ الإنشاء',
+    get header() {
+      return userManagementT('userManagement:labels.createdOn');
+    },
     key: 'createdAt',
     type: 'custom',
     render: (row) => formatDate(row.createdAt),
   },
   {
-    header: 'آخر تحديث',
+    get header() {
+      return userManagementT('userManagement:labels.lastUpdated');
+    },
     key: 'updatedAt',
     type: 'custom',
     render: (row) => formatDate(row.updatedAt),
   },
 ];
-
 const UsersPage = () => {
+  const { t: managementT } = useUserManagementTranslation('userManagement');
   const navigate = useNavigate();
   const { state } = useLocation();
   const notice = state?.notice;
   const [pageNumber, setPageNumber] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const [filters, setFilters] = useState({ search: '', status: '' });
+  const [filters, setFilters] = useState({
+    search: '',
+    status: '',
+  });
   const [appliedFilters, setAppliedFilters] = useState(filters);
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -93,7 +117,6 @@ const UsersPage = () => {
       ? appliedFilters.status === 'active'
       : undefined,
   });
-
   return (
     <>
       {notice && (
@@ -101,19 +124,22 @@ const UsersPage = () => {
           role="status"
           className="mb-4 rounded-lg bg-green-50 p-3 text-sm text-green-800"
         >
-          {notice}
+          {userManagementMessage(notice)}
         </p>
       )}
       <ManagementTablePage
-        title="المستخدمون"
+        title={managementT('labels.users')}
         headerIcon={<Users size={20} />}
-        description="عرض المستخدمين وبيانات حساباتهم"
+        description={managementT('labels.viewUsersAndTheirAccountDetails')}
         data={response?.items ?? []}
         isDemo={false}
         loading={isFetching}
         error={isError}
         onRetry={refetch}
-        serverFilters={{ ...filters, onChange: setFilters }}
+        serverFilters={{
+          ...filters,
+          onChange: setFilters,
+        }}
         serverPagination={{
           pageNumber: response?.pageNumber ?? pageNumber,
           pageSize,
@@ -132,15 +158,14 @@ const UsersPage = () => {
             className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-white hover:bg-primary/90"
           >
             <Plus size={18} />
-            إضافة مستخدم جديد
+            {managementT('labels.addNewUser')}
           </Link>
         }
         columns={columns}
         searchKeys={['id', 'name', 'mobileNumber', 'roles']}
-        searchPlaceholder="ابحث بالاسم أو رقم الهاتف أو الدور"
+        searchPlaceholder={managementT('labels.searchByNamePhoneNumberOrRole')}
       />
     </>
   );
 };
-
 export default UsersPage;

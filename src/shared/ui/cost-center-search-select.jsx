@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -17,9 +18,16 @@ const CostCenterSearchSelect = ({
   onBlur,
   disabled,
   error,
-  placeholder = 'ابحث عن مركز تكلفة',
-  searchHint = 'ابدأ بكتابة اسم أو كود مركز التكلفة للبحث',
+  placeholder,
+  searchHint,
 }) => {
+  const { t, i18n } = useTranslation('common');
+  const centerName = (center) =>
+    (i18n.resolvedLanguage === 'en'
+      ? center.nameEn || center.nameAr
+      : center.nameAr || center.nameEn) ||
+    center.name ||
+    '';
   const [searchText, setSearchText] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const wrapperRef = useRef(null);
@@ -28,7 +36,12 @@ const CostCenterSearchSelect = ({
   const [dropdownStyle, setDropdownStyle] = useState(null);
   const debouncedSearch = useDebounce(searchText, 700);
 
-  const { data: searchResults = [], isLoading: isSearching } = useQuery({
+  const {
+    data: searchResults = [],
+    isLoading: isSearching,
+    isError: searchFailed,
+    refetch: retrySearch,
+  } = useQuery({
     queryKey: ['costCenters', 'search', debouncedSearch],
     queryFn: () => searchCostCenters({ searchText: debouncedSearch }),
     enabled: debouncedSearch.length > 0,
@@ -54,7 +67,7 @@ const CostCenterSearchSelect = ({
   const displayCenter = selectedInResults || selectedCenter;
 
   const displayLabel = displayCenter
-    ? `${displayCenter.costCenterCode || displayCenter.code || ''} - ${displayCenter.nameAr || displayCenter.nameEn || displayCenter.name || ''}`
+    ? `${displayCenter.costCenterCode || displayCenter.code || ''} - ${centerName(displayCenter)}`
     : value || '';
 
   useLayoutEffect(() => {
@@ -128,7 +141,7 @@ const CostCenterSearchSelect = ({
       <div className="relative">
         <Search
           size={16}
-          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400"
+          className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-gray-400"
         />
         <input
           ref={inputRef}
@@ -145,12 +158,12 @@ const CostCenterSearchSelect = ({
           onBlur={(event) => {
             onBlur?.(event);
           }}
-          placeholder={placeholder}
+          placeholder={placeholder ?? t('search.costCenter')}
           disabled={disabled}
-          dir="rtl"
+          dir={i18n.dir()}
           className={cn(
-            'w-full rounded-lg border py-2 pr-10 outline-none transition-colors',
-            displayCenter ? 'pl-8' : 'pl-3',
+            'w-full rounded-lg border py-2 ps-10 outline-none transition-colors',
+            displayCenter ? 'pe-8' : 'pe-3',
             error ? 'border-red-500' : 'border-gray-200',
             disabled ? 'cursor-not-allowed bg-gray-100' : 'bg-white'
           )}
@@ -159,7 +172,8 @@ const CostCenterSearchSelect = ({
           <button
             type="button"
             onClick={handleClear}
-            className="absolute left-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
+            aria-label={t('actions.clearSelection')}
+            className="absolute end-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
           >
             <X size={14} />
           </button>
@@ -170,15 +184,33 @@ const CostCenterSearchSelect = ({
         ? createPortal(
             <div
               ref={portalRef}
+              dir={i18n.dir()}
               style={dropdownStyle}
               className="overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg"
             >
               {debouncedSearch.length === 0 ? (
-                <div className="p-3 text-sm text-gray-500">{searchHint}</div>
+                <div className="p-3 text-sm text-gray-500">
+                  {searchHint ?? t('search.costCenterHint')}
+                </div>
               ) : isSearching ? (
-                <div className="p-3 text-sm text-gray-500">جاري التحميل...</div>
+                <div className="p-3 text-sm text-gray-500">
+                  {t('status.loading')}
+                </div>
+              ) : searchFailed ? (
+                <div role="alert" className="p-3 text-sm text-red-700">
+                  {t('errors.searchFailed')}{' '}
+                  <button
+                    type="button"
+                    className="underline"
+                    onClick={() => retrySearch()}
+                  >
+                    {t('actions.retry')}
+                  </button>
+                </div>
               ) : searchResults.length === 0 ? (
-                <div className="p-3 text-sm text-gray-500">لا توجد نتائج</div>
+                <div className="p-3 text-sm text-gray-500">
+                  {t('status.noResults')}
+                </div>
               ) : (
                 searchResults.map((center) => {
                   const centerId = center.costCenterID ?? center.id;
@@ -195,7 +227,7 @@ const CostCenterSearchSelect = ({
                         {center.costCenterCode || center.code || ''}
                       </div>
                       <div className="text-xs text-gray-600">
-                        {center.nameAr || center.nameEn || center.name || ''}
+                        {centerName(center)}
                       </div>
                     </div>
                   );
@@ -206,9 +238,7 @@ const CostCenterSearchSelect = ({
           )
         : null}
 
-      {error ? (
-        <p className="mt-1 text-xs text-red-500">{error}</p>
-      ) : null}
+      {error ? <p className="mt-1 text-xs text-red-500">{error}</p> : null}
     </div>
   );
 };

@@ -1,3 +1,10 @@
+import { useTransactionFormLanguage } from '../../use-transaction-form-language.js';
+import {
+  transactionsT,
+  transactionName,
+  transactionLabel,
+} from '../../transactions-i18n.js';
+import { useTranslation as useTransactionTranslation } from 'react-i18next';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -24,13 +31,26 @@ import {
   mapCashVoucherToFormValues,
 } from '../utils/mapCashVoucherValues';
 import { cashVoucherSchema } from '../validation/cash-voucher.validation';
-
 const PAYMENT_MODE_OPTIONS = [
-  { value: '1', label: 'شيك' },
-  { value: '2', label: 'صندوق' },
-  { value: '3', label: 'تحويل بنكي' },
+  {
+    value: '1',
+    get label() {
+      return transactionsT('transactions:labels.cheque');
+    },
+  },
+  {
+    value: '2',
+    get label() {
+      return transactionsT('transactions:labels.cash');
+    },
+  },
+  {
+    value: '3',
+    get label() {
+      return transactionsT('transactions:labels.bankTransfer');
+    },
+  },
 ];
-
 const getFinalNodes = (nodes = []) => {
   let finalNodes = [];
   nodes.forEach((node) => {
@@ -40,13 +60,11 @@ const getFinalNodes = (nodes = []) => {
   });
   return finalNodes;
 };
-
 const normalizeCollection = (value) => {
   if (Array.isArray(value)) return value;
   if (Array.isArray(value?.data)) return value.data;
   return [];
 };
-
 const getDefaultFormValues = (defaultValues, initialPaymentMode) => {
   const mapped = mapCashVoucherToFormValues(defaultValues || {});
   return {
@@ -64,20 +82,36 @@ const getDefaultFormValues = (defaultValues, initialPaymentMode) => {
     details:
       mapped.details?.length > 0
         ? mapped.details
-        : [{ partyID: '', partyName: '', amount: '', notes: '' }],
+        : [
+            {
+              partyID: '',
+              partyName: '',
+              amount: '',
+              notes: '',
+            },
+          ],
   };
 };
-
 const voucherTypeOptions = [
-  { value: 'receipt', label: 'سند قبض' },
-  { value: 'payment', label: 'سند صرف' },
+  {
+    value: 'receipt',
+    get label() {
+      return transactionsT('transactions:labels.receiptVoucher');
+    },
+  },
+  {
+    value: 'payment',
+    get label() {
+      return transactionsT('transactions:labels.disbursementVoucher');
+    },
+  },
 ];
-
 const CashVoucherForm = ({
   defaultValues,
   mode = 'create',
   initialPaymentMode,
 }) => {
+  const { t: transactionT } = useTransactionTranslation('transactions');
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const bankIdFromUrl = searchParams.get('bankId');
@@ -85,66 +119,78 @@ const CashVoucherForm = ({
   const updateMutation = useUpdateCashVoucher();
   const isViewMode = mode === 'view';
   const isEditMode = mode === 'edit';
-
   const { data: banksResponse = [] } = useBanks();
   const { data: allBankAccountsRes = [] } = useAllBankAccounts();
   const { data: costTree = [] } = useCostTree();
   const { data: statuses = [] } = useCashVoucherStatuses();
-
   const {
     control,
     handleSubmit,
     reset,
     setValue,
     formState: { errors },
+    trigger: triggerTransactionValidation,
   } = useForm({
     defaultValues: getDefaultFormValues(defaultValues, initialPaymentMode),
     resolver: zodResolver(cashVoucherSchema),
   });
-
+  useTransactionFormLanguage(errors, triggerTransactionValidation);
   const { fields } = useFieldArray({
     control,
     name: 'details',
   });
-
-  const watchedIsReceipt = useWatch({ control, name: 'isReceipt' });
-  const watchedDetails = useWatch({ control, name: 'details' });
-  const watchedBankId = useWatch({ control, name: 'bankId' });
-  const watchedBankAccountId = useWatch({ control, name: 'bankAccountId' });
-  const watchedPaymentModeId = useWatch({ control, name: 'paymentModeId' });
-  const watchedStatusId = useWatch({ control, name: 'statusId' });
-  const watchedInvoiceNumber = useWatch({ control, name: 'invoiceNumber' });
-
+  const watchedIsReceipt = useWatch({
+    control,
+    name: 'isReceipt',
+  });
+  const watchedDetails = useWatch({
+    control,
+    name: 'details',
+  });
+  const watchedBankId = useWatch({
+    control,
+    name: 'bankId',
+  });
+  const watchedBankAccountId = useWatch({
+    control,
+    name: 'bankAccountId',
+  });
+  const watchedPaymentModeId = useWatch({
+    control,
+    name: 'paymentModeId',
+  });
+  const watchedStatusId = useWatch({
+    control,
+    name: 'statusId',
+  });
+  const watchedInvoiceNumber = useWatch({
+    control,
+    name: 'invoiceNumber',
+  });
   const [invoicePreview, setInvoicePreview] = useState(null);
   const [isLoadingInvoice, setIsLoadingInvoice] = useState(false);
-
   useEffect(() => {
     if (defaultValues) {
       reset(getDefaultFormValues(defaultValues, initialPaymentMode));
     }
   }, [defaultValues, reset, initialPaymentMode]);
-
   const { data: bankAccountsData = [] } = useBankAccounts(
     watchedPaymentModeId === '1' || watchedPaymentModeId === '3'
       ? watchedBankId
       : ''
   );
-
   const bankAccounts = useMemo(
     () => normalizeCollection(bankAccountsData),
     [bankAccountsData]
   );
-
   const allBankAccounts = useMemo(
     () => normalizeCollection(allBankAccountsRes),
     [allBankAccountsRes]
   );
-
   const banks = useMemo(
     () => normalizeCollection(banksResponse),
     [banksResponse]
   );
-
   useEffect(() => {
     if (!bankIdFromUrl || isEditMode || isViewMode) return;
     if (!banks.length) return;
@@ -154,78 +200,45 @@ const CashVoucherForm = ({
     if (!exists) return;
     setValue('bankId', String(bankIdFromUrl));
   }, [bankIdFromUrl, banks, setValue, isEditMode, isViewMode]);
-
-  const statusOptions = useMemo(
-    () =>
-      (Array.isArray(statuses) ? statuses : []).map((s) => ({
-        value: String(s.id ?? s.Id ?? s.statusID ?? s.statusId),
-        label: s.name || s.nameAr || s.nameEn || '',
-      })),
-    [statuses]
-  );
-
-  const costCenterOptions = useMemo(
-    () =>
-      getFinalNodes(costTree).map((center) => ({
-        value: String(center.costCenterID),
-        label: `${center.costCenterCode || center.code || ''} - ${center.nameAr || center.nameEn || ''}`,
-      })),
-    [costTree]
-  );
-
-  const bankOptions = useMemo(
-    () =>
-      banks.map((bank) => ({
-        value: String(bank.bankID),
-        label: bank.bankNameAr || bank.bankNameEn || bank.bankCode,
-      })),
-    [banks]
-  );
-
-  const bankAccountOptions = useMemo(
-    () =>
-      bankAccounts.map((account) => ({
-        value: String(account.bankAccountID || account.id),
-        label:
-          account.accountNumberWithBranch ||
-          account.accountNumber ||
-          account.iban ||
-          account.accountNameAr ||
-          account.accountNameEn ||
-          String(account.bankAccountID || account.id),
-      })),
-    [bankAccounts]
-  );
-
-  const allBankAccountOptions = useMemo(
-    () =>
-      allBankAccounts.map((account) => ({
-        value: String(account.bankAccountID || account.id),
-        label: `${
-          account.accountNumberWithBranch ||
-          account.accountNumber ||
-          account.iban ||
-          account.accountNameAr ||
-          account.accountNameEn ||
-          String(account.bankAccountID || account.id)
-        } - ${account.bankNameAr || account.bankNameEn || ''}`,
-      })),
-    [allBankAccounts]
-  );
-
+  const statusOptions = (Array.isArray(statuses) ? statuses : []).map((s) => ({
+    value: String(s.id ?? s.Id ?? s.statusID ?? s.statusId),
+    label: transactionLabel(transactionName(s)),
+  }));
+  const costCenterOptions = getFinalNodes(costTree).map((center) => ({
+    value: String(center.costCenterID),
+    label: `${center.costCenterCode || center.code || ''} - ${transactionName(center, 'name') || center.nameEn || ''}`,
+  }));
+  const bankOptions = banks.map((bank) => ({
+    value: String(bank.bankID),
+    label:
+      transactionName(bank, 'bankName') || bank.bankNameEn || bank.bankCode,
+  }));
+  const bankAccountOptions = bankAccounts.map((account) => ({
+    value: String(account.bankAccountID || account.id),
+    label:
+      account.accountNumberWithBranch ||
+      account.accountNumber ||
+      account.iban ||
+      transactionName(account, 'accountName') ||
+      account.accountNameEn ||
+      String(account.bankAccountID || account.id),
+  }));
+  const allBankAccountOptions = allBankAccounts.map((account) => ({
+    value: String(account.bankAccountID || account.id),
+    label: `${account.accountNumberWithBranch || account.accountNumber || account.iban || transactionName(account, 'accountName') || account.accountNameEn || String(account.bankAccountID || account.id)} - ${transactionName(account, 'bankName') || account.bankNameEn || ''}`,
+  }));
   const watchedFirstDetail = watchedDetails?.[0];
-
   const handleInvoiceLookup = useCallback(async () => {
     const invoiceNumber = String(watchedInvoiceNumber || '').trim();
     if (!invoiceNumber) {
-      toast.error('أدخل رقم الفاتورة أولاً');
+      toast.error(transactionT('labels.enterTheInvoiceNumberFirst'));
       return;
     }
     setIsLoadingInvoice(true);
     try {
       const invoice = await getInvoiceForCashVoucher(invoiceNumber);
       if (!invoice || invoice.error) {
-        toast.error('لا توجد فاتورة بهذا الرقم');
+        toast.error(transactionT('labels.noInvoiceWasFoundWithThisNumber'));
         setInvoicePreview(null);
         return;
       }
@@ -263,17 +276,26 @@ const CashVoucherForm = ({
       );
       setValue('details.0.partyName', preview.name);
       setValue('details.0.amount', String(preview.netAmount));
-      setValue('details.0.notes', `سداد الفاتورة رقم ${preview.invoiceNumber}`);
+      setValue(
+        'details.0.notes',
+        transactionT('labels.paymentForInvoice', {
+          value1: preview.invoiceNumber,
+        })
+      );
       setValue('isReceipt', preview.partyType === 'Customer');
-      toast.success('تم تحميل بيانات الفاتورة');
+      toast.success(transactionT('labels.invoiceDetailsLoaded'));
     } catch (error) {
-      toast.error(getErrorMessage(error, 'لا توجد فاتورة بهذا الرقم'));
+      toast.error(
+        getErrorMessage(
+          error,
+          transactionT('labels.noInvoiceWasFoundWithThisNumber')
+        )
+      );
       setInvoicePreview(null);
     } finally {
       setIsLoadingInvoice(false);
     }
-  }, [watchedInvoiceNumber, setValue]);
-
+  }, [watchedInvoiceNumber, setValue, transactionT]);
   const totalAmount = useMemo(
     () =>
       (watchedDetails || []).reduce(
@@ -282,12 +304,10 @@ const CashVoucherForm = ({
       ),
     [watchedDetails]
   );
-
   const selectedBank = useMemo(
     () => bankOptions.find((option) => option.value === watchedBankId),
     [bankOptions, watchedBankId]
   );
-
   const selectedBankAccount = useMemo(
     () =>
       bankAccounts.find(
@@ -296,21 +316,21 @@ const CashVoucherForm = ({
       ),
     [bankAccounts, watchedBankAccountId]
   );
-
   const selectedStatus = useMemo(
     () => statusOptions.find((s) => s.value === watchedStatusId),
     [statusOptions, watchedStatusId]
   );
-
   const successPath =
     initialPaymentMode === '2' ? '/cash-transactions' : '/cash-vouchers';
-
   const onSubmit = (data) => {
     const payload = buildCashVoucherPayload(data);
     if (isEditMode) {
       const id = defaultValues?.voucherID || defaultValues?.id;
       updateMutation.mutate(
-        { id, ...payload },
+        {
+          id,
+          ...payload,
+        },
         {
           onSuccess: () => navigate(successPath),
         }
@@ -321,7 +341,6 @@ const CashVoucherForm = ({
       });
     }
   };
-
   return (
     <div className="min-w-0 w-full max-w-full space-y-4 md:space-y-6">
       <div className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4 md:flex-row md:items-center md:justify-between md:p-6">
@@ -329,23 +348,30 @@ const CashVoucherForm = ({
           <div>
             <h1 className="text-xl font-bold md:text-2xl">
               {isViewMode
-                ? 'تفاصيل السند'
+                ? transactionT('labels.voucherDetails')
                 : isEditMode
-                  ? 'تعديل السند'
-                  : 'إنشاء سند قبض أو صرف'}
+                  ? transactionT('labels.editVoucher')
+                  : transactionT('labels.createAReceiptOrPaymentVoucher')}
             </h1>
             <p className="text-sm text-gray-600">
               {isViewMode
-                ? 'مراجعة بيانات السند وربطه بالفاتورة'
-                : 'أدخل بيانات السند ثم اربطه بالفاتورة إذا لزم'}
+                ? transactionT('labels.reviewTheVoucherAndItsLinkedInvoice')
+                : transactionT(
+                    'labels.enterTheVoucherDetailsAndLinkAnInvoiceIfNeeded'
+                  )}
             </p>
           </div>
         </div>
         <button
-          onClick={() => navigate('/entries/' + (defaultValues?.journalEntryID || defaultValues?.journalEntryId))}
+          onClick={() =>
+            navigate(
+              '/entries/' +
+                (defaultValues?.journalEntryID || defaultValues?.journalEntryId)
+            )
+          }
           className="flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium text-white bg-main"
         >
-          قيد اليوميه
+          {transactionT('labels.journalEntry')}
           <ArrowUpLeft size={16} />
         </button>
       </div>
@@ -388,12 +414,12 @@ const CashVoucherForm = ({
               </div>
             </div>
           </div>
-        ) : null} */}
+         ) : null} */}
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3 lg:grid-cols-4">
-        <div className="mt-1">
+          <div className="mt-1">
             <label className="mb-1 block text-sm font-medium text-gray-700">
-              رقم الفاتورة
+              {transactionT('labels.invoiceNumber')}
             </label>
             <div className="relative">
               <Controller
@@ -411,8 +437,8 @@ const CashVoucherForm = ({
                       }
                     }}
                     readOnly={isViewMode}
-                    placeholder="أدخل رقم الفاتورة"
-                    className="w-full rounded-lg border border-gray-200 py-2 pl-10 pr-3 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary disabled:bg-gray-50"
+                    placeholder={transactionT('labels.enterTheInvoiceNumber')}
+                    className="w-full rounded-lg border border-gray-200 py-2 pe-10 ps-3 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary disabled:bg-gray-50"
                   />
                 )}
               />
@@ -421,7 +447,7 @@ const CashVoucherForm = ({
                   type="button"
                   onClick={handleInvoiceLookup}
                   disabled={isLoadingInvoice}
-                  className="absolute left-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md bg-main text-white disabled:opacity-50"
+                  className="absolute end-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md bg-main text-white disabled:opacity-50"
                 >
                   <Search size={16} />
                 </button>
@@ -434,7 +460,7 @@ const CashVoucherForm = ({
             render={({ field }) => (
               <FormInput
                 as="select"
-                label="نوع السند"
+                label={transactionT('labels.voucherType')}
                 value={field.value ? 'receipt' : 'payment'}
                 onChange={(event) =>
                   field.onChange(event.target.value === 'receipt')
@@ -456,7 +482,7 @@ const CashVoucherForm = ({
             control={control}
             render={({ field }) => (
               <DateInput
-                label="تاريخ السند"
+                label={transactionT('labels.voucherDate')}
                 value={field.value ?? ''}
                 onChange={(event) => field.onChange(event)}
                 error={errors.date?.message}
@@ -472,7 +498,7 @@ const CashVoucherForm = ({
             render={({ field }) => (
               <FormInput
                 as="select"
-                label="طريقة الدفع"
+                label={transactionT('labels.paymentMethod')}
                 value={field.value ?? '1'}
                 onChange={(event) => {
                   field.onChange(event.target.value);
@@ -502,12 +528,14 @@ const CashVoucherForm = ({
               render={({ field }) => (
                 <FormInput
                   as="select"
-                  label="حالة السند"
+                  label={transactionT('labels.voucherStatus')}
                   value={field.value ?? ''}
                   onChange={field.onChange}
                   disabled={isViewMode}
                 >
-                  <option value="">اختر الحالة</option>
+                  <option value="">
+                    {transactionT('labels.selectStatus')}
+                  </option>
                   {statusOptions.map((option) => (
                     <option key={option.value} value={option.value}>
                       {option.label}
@@ -526,7 +554,7 @@ const CashVoucherForm = ({
                 render={({ field }) => (
                   <FormInput
                     as="select"
-                    label="البنك"
+                    label={transactionT('labels.bank')}
                     value={field.value ?? ''}
                     onChange={(event) => {
                       field.onChange(event.target.value);
@@ -536,7 +564,9 @@ const CashVoucherForm = ({
                     error={errors.bankId?.message}
                     required
                   >
-                    <option value="">اختر البنك</option>
+                    <option value="">
+                      {transactionT('labels.selectBank')}
+                    </option>
                     {bankOptions.map((option) => (
                       <option key={option.value} value={option.value}>
                         {option.label}
@@ -551,14 +581,16 @@ const CashVoucherForm = ({
                 render={({ field }) => (
                   <FormInput
                     as="select"
-                    label="حساب البنك"
+                    label={transactionT('labels.bankAccount')}
                     value={field.value ?? ''}
                     onChange={field.onChange}
                     disabled={isViewMode || !watchedBankId}
                     error={errors.bankAccountId?.message}
                     required
                   >
-                    <option value="">اختر حساب البنك</option>
+                    <option value="">
+                      {transactionT('labels.selectBankAccount')}
+                    </option>
                     {bankAccountOptions.map((option) => (
                       <option key={option.value} value={option.value}>
                         {option.label}
@@ -572,7 +604,7 @@ const CashVoucherForm = ({
                 control={control}
                 render={({ field }) => (
                   <FormInput
-                    label="رقم الشيك"
+                    label={transactionT('labels.chequeNumber')}
                     value={field.value ?? ''}
                     onChange={field.onChange}
                     readOnly={isViewMode}
@@ -586,7 +618,7 @@ const CashVoucherForm = ({
                 control={control}
                 render={({ field }) => (
                   <DateInput
-                    label="تاريخ الاستلام"
+                    label={transactionT('labels.receiptDate')}
                     value={field.value ?? ''}
                     onChange={(event) => field.onChange(event)}
                     error={errors.receiptDate?.message}
@@ -599,7 +631,7 @@ const CashVoucherForm = ({
                 control={control}
                 render={({ field }) => (
                   <DateInput
-                    label="تاريخ الاستحقاق"
+                    label={transactionT('labels.dueDate')}
                     value={field.value ?? ''}
                     onChange={(event) => field.onChange(event)}
                     error={errors.dueDate?.message}
@@ -617,14 +649,16 @@ const CashVoucherForm = ({
               render={({ field }) => (
                 <FormInput
                   as="select"
-                  label="مركز التكلفة"
+                  label={transactionT('labels.costCenter')}
                   value={field.value ?? ''}
                   onChange={field.onChange}
                   disabled={isViewMode}
                   error={errors.costCenterId?.message}
                   required
                 >
-                  <option value="">اختر مركز التكلفة</option>
+                  <option value="">
+                    {transactionT('labels.selectCostCenter')}
+                  </option>
                   {costCenterOptions.map((option) => (
                     <option key={option.value} value={option.value}>
                       {option.label}
@@ -643,7 +677,7 @@ const CashVoucherForm = ({
                 render={({ field }) => (
                   <FormInput
                     as="select"
-                    label="البنك"
+                    label={transactionT('labels.bank')}
                     value={field.value ?? ''}
                     onChange={(event) => {
                       field.onChange(event.target.value);
@@ -653,7 +687,9 @@ const CashVoucherForm = ({
                     error={errors.bankId?.message}
                     required
                   >
-                    <option value="">اختر البنك</option>
+                    <option value="">
+                      {transactionT('labels.selectBank')}
+                    </option>
                     {bankOptions.map((option) => (
                       <option key={option.value} value={option.value}>
                         {option.label}
@@ -668,14 +704,16 @@ const CashVoucherForm = ({
                 render={({ field }) => (
                   <FormInput
                     as="select"
-                    label="حساب البنك"
+                    label={transactionT('labels.bankAccount')}
                     value={field.value ?? ''}
                     onChange={field.onChange}
                     disabled={isViewMode || !watchedBankId}
                     error={errors.bankAccountId?.message}
                     required
                   >
-                    <option value="">اختر حساب البنك</option>
+                    <option value="">
+                      {transactionT('labels.selectBankAccount')}
+                    </option>
                     {bankAccountOptions.map((option) => (
                       <option key={option.value} value={option.value}>
                         {option.label}
@@ -691,7 +729,7 @@ const CashVoucherForm = ({
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold text-gray-900">
-              تفاصيل السند
+              {transactionT('labels.voucherDetails')}
             </h2>
           </div>
 
@@ -705,11 +743,17 @@ const CashVoucherForm = ({
             <table className="w-full min-w-full overflow-hidden rounded-lg border border-gray-200 text-sm">
               <thead className="bg-primary/90 text-white">
                 <tr>
-                  <th className="p-3 text-right">
-                    {watchedIsReceipt !== false ? 'العميل' : 'المورد'}
+                  <th className="p-3 text-start">
+                    {watchedIsReceipt !== false
+                      ? transactionT('labels.customer')
+                      : transactionT('labels.supplier')}
                   </th>
-                  <th className="p-3 text-right">المبلغ</th>
-                  <th className="p-3 text-right">ملاحظات</th>
+                  <th className="p-3 text-start">
+                    {transactionT('labels.amount')}
+                  </th>
+                  <th className="p-3 text-start">
+                    {transactionT('labels.notes')}
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -755,11 +799,7 @@ const CashVoucherForm = ({
                               value={amountField.value ?? ''}
                               onChange={amountField.onChange}
                               readOnly={isViewMode}
-                              className={`w-full rounded-lg border px-3 py-2 ${
-                                detailErrors?.amount?.message
-                                  ? 'border-red-400'
-                                  : 'border-gray-200'
-                              }`}
+                              className={`w-full rounded-lg border px-3 py-2 ${detailErrors?.amount?.message ? 'border-red-400' : 'border-gray-200'}`}
                             />
                           )}
                         />
@@ -801,7 +841,9 @@ const CashVoucherForm = ({
                 >
                   <div className="flex items-center justify-center">
                     <span className="text-sm font-semibold text-gray-700">
-                      {`السطر ${index + 1}`}
+                      {transactionT('labels.row111', {
+                        value1: index + 1,
+                      })}
                     </span>
                   </div>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -832,7 +874,7 @@ const CashVoucherForm = ({
                       render={({ field: amountField }) => (
                         <FormInput
                           type="number"
-                          label="المبلغ"
+                          label={transactionT('labels.amount')}
                           value={amountField.value ?? ''}
                           onChange={amountField.onChange}
                           readOnly={isViewMode}
@@ -846,7 +888,7 @@ const CashVoucherForm = ({
                       control={control}
                       render={({ field: notesField }) => (
                         <FormInput
-                          label="ملاحظات"
+                          label={transactionT('labels.notes')}
                           value={notesField.value ?? ''}
                           onChange={notesField.onChange}
                           readOnly={isViewMode}
@@ -864,28 +906,36 @@ const CashVoucherForm = ({
           <div className="rounded-xl border border-sky-100 bg-sky-50 p-4">
             <div className="mb-3 flex items-center gap-2 text-sky-800">
               <Eye size={16} />
-              <h3 className="font-semibold">بيانات الفاتورة المرتبطة</h3>
+              <h3 className="font-semibold">
+                {transactionT('labels.linkedInvoiceDetails')}
+              </h3>
             </div>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
               <div className="rounded-lg bg-white p-3">
-                <div className="text-xs text-gray-500">رقم الفاتورة</div>
+                <div className="text-xs text-gray-500">
+                  {transactionT('labels.invoiceNumber')}
+                </div>
                 <div className="font-medium text-gray-900">
                   {invoicePreview.invoiceNumber || '-'}
                 </div>
               </div>
               <div className="rounded-lg bg-white p-3">
-                <div className="text-xs text-gray-500">اسم الطرف</div>
+                <div className="text-xs text-gray-500">
+                  {transactionT('labels.partyName')}
+                </div>
                 <div className="font-medium text-gray-900">
                   {invoicePreview.name || '-'}
                 </div>
               </div>
               <div className="rounded-lg bg-white p-3">
-                <div className="text-xs text-gray-500">نوع الطرف</div>
+                <div className="text-xs text-gray-500">
+                  {transactionT('labels.partyType')}
+                </div>
                 <div className="font-medium text-gray-900">
                   {invoicePreview.partyType === 'Customer'
-                    ? 'عميل'
+                    ? transactionT('labels.customer115')
                     : invoicePreview.partyType === 'Supplier'
-                      ? 'مورد'
+                      ? transactionT('labels.supplier116')
                       : '-'}
                 </div>
               </div>
@@ -899,7 +949,7 @@ const CashVoucherForm = ({
             onClick={() => navigate('/cash-vouchers')}
             className="rounded-lg border border-gray-300 px-6 py-2 text-gray-700"
           >
-            رجوع
+            {transactionT('labels.back')}
           </button>
           {!isViewMode ? (
             <button
@@ -907,7 +957,9 @@ const CashVoucherForm = ({
               disabled={createMutation.isPending || updateMutation.isPending}
               className="rounded-lg bg-primary px-6 py-2 text-white disabled:opacity-50"
             >
-              {isEditMode ? 'تحديث السند' : 'حفظ السند'}
+              {isEditMode
+                ? transactionT('labels.updateVoucher')
+                : transactionT('labels.saveVoucher')}
             </button>
           ) : null}
         </div>
@@ -915,5 +967,4 @@ const CashVoucherForm = ({
     </div>
   );
 };
-
 export default CashVoucherForm;

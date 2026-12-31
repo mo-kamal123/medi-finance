@@ -1,3 +1,4 @@
+import { useTranslation as useTransactionTranslation } from 'react-i18next';
 import { Controller } from 'react-hook-form';
 import FormInput from '../../../../shared/ui/input';
 import DateInput from '../../../../shared/ui/date-input';
@@ -16,6 +17,7 @@ const JournalEntryHeaderFields = ({
   readOnly,
   handleExchangeRateChange,
 }) => {
+  const { t: transactionT } = useTransactionTranslation('transactions');
   const types = useJournalEntryTypes();
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -24,7 +26,7 @@ const JournalEntryHeaderFields = ({
         control={control}
         render={({ field }) => (
           <DateInput
-            label="التاريخ"
+            label={transactionT('labels.date')}
             value={field.value ?? ''}
             onChange={field.onChange}
             required
@@ -39,9 +41,11 @@ const JournalEntryHeaderFields = ({
         render={({ field }) => (
           <FormInput
             as="select"
-            label="نوع القيد"
+            label={transactionT('labels.entryType')}
             placeholder={
-              types.isPending ? 'جاري تحميل أنواع القيود...' : 'اختر نوع القيد'
+              types.isPending
+                ? transactionT('labels.loadingEntryTypes')
+                : transactionT('labels.selectEntryType')
             }
             value={field.value ?? ''}
             onChange={field.onChange}
@@ -55,9 +59,12 @@ const JournalEntryHeaderFields = ({
             error={
               errors.journalType?.message ||
               (types.isError
-                ? getErrorMessage(types.error, 'تعذر تحميل أنواع القيود')
+                ? getErrorMessage(
+                    types.error,
+                    transactionT('labels.unableToLoadEntryTypes')
+                  )
                 : !types.isPending && !types.data?.length
-                  ? 'لا توجد أنواع قيود متاحة'
+                  ? transactionT('labels.noEntryTypesAreAvailable')
                   : undefined)
             }
           >
@@ -76,12 +83,12 @@ const JournalEntryHeaderFields = ({
           onClick={() => types.refetch()}
           className="self-end text-sm text-primary underline"
         >
-          إعادة تحميل أنواع القيود
+          {transactionT('labels.reloadEntryTypes')}
         </button>
       )}
       <FormInput
-        label="رقم المرجع"
-        placeholder="أدخل رقم المرجع"
+        label={transactionT('labels.referenceNumber')}
+        placeholder={transactionT('labels.enterTheReferenceNumber')}
         {...register('referenceNumber')}
       />
 
@@ -106,8 +113,8 @@ const JournalEntryHeaderFields = ({
         render={({ field }) => (
           <FormInput
             as="select"
-            label="الحالة"
-            placeholder="اختر الحالة"
+            label={transactionT('labels.status')}
+            placeholder={transactionT('labels.selectStatus')}
             value={field.value ?? ''}
             onChange={field.onChange}
             required
@@ -124,8 +131,8 @@ const JournalEntryHeaderFields = ({
 
       <FormInput
         as="textarea"
-        label="الوصف عربي"
-        placeholder="أدخل وصف القيد بالعربية"
+        label={transactionT('labels.arabicDescription')}
+        placeholder={transactionT('labels.enterTheEntryDescriptionInArabic')}
         containerClass="md:col-span-2 xl:col-span-3"
         readOnly={readOnly}
         {...register('description')}
@@ -133,5 +140,4 @@ const JournalEntryHeaderFields = ({
     </div>
   );
 };
-
 export default JournalEntryHeaderFields;

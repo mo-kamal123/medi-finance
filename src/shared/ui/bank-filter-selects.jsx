@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import SearchableSelect from './searchable-select';
 import { arabicReportValue } from '../utils/report-presentation';
 import {
@@ -7,20 +8,29 @@ import {
 import { useCurrencies } from '../../features/transactions/commercial-papers/hooks/commercial-papers.queries';
 
 export const BankFilter = (props) => {
+  const { t, i18n } = useTranslation('common');
   const { data = [], isLoading } = useBanks({ pageSize: 100 });
   return (
     <SearchableSelect
       {...props}
-      placeholder={isLoading ? 'جاري التحميل...' : 'كل البنوك'}
+      placeholder={isLoading ? t('status.loading') : t('filters.allBanks')}
       options={data.map((bank) => ({
         value: String(bank.bankID ?? bank.bankId ?? bank.id),
-        label: bank.bankNameAr || bank.bankNameEn || bank.nameAr,
+        label:
+          (i18n.resolvedLanguage === 'en'
+            ? bank.bankNameEn || bank.nameEn
+            : bank.bankNameAr || bank.nameAr) ||
+          bank.bankNameAr ||
+          bank.bankNameEn ||
+          bank.nameAr ||
+          bank.nameEn,
       }))}
     />
   );
 };
 
 export const BankAccountFilter = ({ bankId, selectedLabel, ...props }) => {
+  const { t, i18n } = useTranslation('common');
   const { data = [], isLoading } = useAllBankAccounts();
   const accounts = Array.isArray(data)
     ? data
@@ -35,8 +45,17 @@ export const BankAccountFilter = ({ bankId, selectedLabel, ...props }) => {
         account.bankAccountID ?? account.bankAccountId ?? account.id
       ),
       label: [
-        account.bankNameAr || account.bankName,
-        account.accountNameAr ||
+        (i18n.resolvedLanguage === 'en'
+          ? account.bankNameEn
+          : account.bankNameAr) ||
+          account.bankNameAr ||
+          account.bankNameEn ||
+          account.bankName,
+        (i18n.resolvedLanguage === 'en'
+          ? account.accountNameEn
+          : account.accountNameAr) ||
+          account.accountNameAr ||
+          account.accountNameEn ||
           account.accountName ||
           account.accountNumber ||
           String(account.bankAccountID ?? account.bankAccountId ?? account.id),
@@ -50,26 +69,32 @@ export const BankAccountFilter = ({ bankId, selectedLabel, ...props }) => {
   )
     options.unshift({
       value: String(props.value),
-      label: selectedLabel || `الحساب ${props.value}`,
+      label: selectedLabel || t('filters.accountLabel', { id: props.value }),
     });
   return (
     <SearchableSelect
       {...props}
-      placeholder={isLoading ? 'جاري التحميل...' : 'كل الحسابات البنكية'}
+      placeholder={
+        isLoading ? t('status.loading') : t('filters.allBankAccounts')
+      }
       options={options}
     />
   );
 };
 
 export const CurrencyFilter = (props) => {
+  const { t, i18n } = useTranslation('common');
   const { data = [] } = useCurrencies();
   return (
     <SearchableSelect
       {...props}
-      placeholder="كل العملات"
+      placeholder={t('filters.allCurrencies')}
       options={data.map((currency) => ({
         value: String(currency.currencyID),
         label:
+          (i18n.resolvedLanguage === 'en'
+            ? currency.currencyNameEn || currency.currencyCode
+            : currency.currencyNameAr) ||
           currency.currencyNameAr ||
           arabicReportValue(
             currency.currencyCode || currency.currencyNameEn,

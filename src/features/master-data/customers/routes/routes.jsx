@@ -1,18 +1,22 @@
-﻿import { lazyPage } from '../../../../shared/lib/lazy-page';
-
+import { Translation } from 'react-i18next';
+import { lazyPage } from '../../../../shared/lib/lazy-page';
 export const customersRoutes = [
   {
     path: '/customers',
     element: lazyPage(
       () => import('../pages/customers-page'),
-      'جاري تحميل العملاء...'
+      <Translation ns="masterData">
+        {(t) => t('labels.loadingCustomers')}
+      </Translation>
     ),
   },
   {
     path: '/customers/:id',
     element: lazyPage(
       () => import('../pages/customer-details'),
-      'جاري تحميل بيانات العميل...'
+      <Translation ns="masterData">
+        {(t) => t('labels.loadingCustomerDetails')}
+      </Translation>
     ),
   },
 ];

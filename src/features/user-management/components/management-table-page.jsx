@@ -1,3 +1,5 @@
+import { userManagementT } from '../user-management-i18n.js';
+import { useTranslation as useUserManagementTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { RotateCcw, Search } from 'lucide-react';
 import Breadcrumb from '../../../shared/ui/breadcrumb';
@@ -6,7 +8,6 @@ import SearchableSelect from '../../../shared/ui/searchable-select';
 import Table from '../../../shared/ui/table';
 import Pagination from '../../../shared/ui/pagination';
 import PageHeading from '../../../shared/ui/page-heading';
-
 const ManagementTablePage = ({
   title,
   description,
@@ -22,10 +23,11 @@ const ManagementTablePage = ({
   serverFilters,
   loading = false,
   error,
-  errorMessage = 'تعذر تحميل المستخدمين.',
+  errorMessage = userManagementT('userManagement:labels.unableToLoadUsers'),
   onRetry,
   isDemo = true,
 }) => {
+  const { t: managementT } = useUserManagementTranslation('userManagement');
   const [localSearch, setSearch] = useState('');
   const [localStatus, setStatus] = useState('');
   const search = serverFilters?.search ?? localSearch;
@@ -33,7 +35,6 @@ const ManagementTablePage = ({
   const [roleId, setRoleId] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-
   const query = search.trim().toLocaleLowerCase('ar');
   const filtered = serverFilters
     ? data
@@ -52,15 +53,22 @@ const ManagementTablePage = ({
     : Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage =
     serverPagination?.pageNumber ?? Math.min(page, totalPages);
-
   const updateFilter = (setter, value) => {
     setter(value);
     setPage(1);
   };
-
   return (
     <div className="space-y-6 p-6">
-      <Breadcrumb items={[{ label: 'إدارة المستخدمين' }, { label: title }]} />
+      <Breadcrumb
+        items={[
+          {
+            label: managementT('labels.userManagement'),
+          },
+          {
+            label: title,
+          },
+        ]}
+      />
       <div className="rounded-xl border border-gray-200 bg-white p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <PageHeading icon={headerIcon}>
@@ -71,7 +79,7 @@ const ManagementTablePage = ({
         </div>
         {isDemo && (
           <p className="mt-3 inline-block rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
-            بيانات تجريبية للعرض فقط
+            {managementT('labels.sampleDataForPreviewOnly')}
           </p>
         )}
       </div>
@@ -79,16 +87,23 @@ const ManagementTablePage = ({
       <div className="relative grid grid-cols-1 items-end gap-4 rounded-xl border border-gray-200 bg-white p-4 md:grid-cols-2 xl:grid-cols-4">
         <FormInput
           label={
-            serverPagination && !serverFilters ? 'بحث في الصفحة الحالية' : 'بحث'
+            serverPagination && !serverFilters
+              ? managementT('labels.searchThisPage')
+              : managementT('labels.search')
           }
           aria-label={
-            serverPagination && !serverFilters ? 'بحث في الصفحة الحالية' : 'بحث'
+            serverPagination && !serverFilters
+              ? managementT('labels.searchThisPage')
+              : managementT('labels.search')
           }
           value={search}
           icon={Search}
           onChange={(event) =>
             serverFilters
-              ? serverFilters.onChange({ search: event.target.value, status })
+              ? serverFilters.onChange({
+                  search: event.target.value,
+                  status,
+                })
               : updateFilter(setSearch, event.target.value)
           }
           placeholder={searchPlaceholder}
@@ -96,24 +111,42 @@ const ManagementTablePage = ({
         />
         {roleOptions && (
           <SearchableSelect
-            label="الدور"
+            label={managementT('labels.role')}
             value={roleId}
             onChange={(event) => updateFilter(setRoleId, event.target.value)}
-            options={[{ value: '', label: 'جميع الأدوار' }, ...roleOptions]}
+            options={[
+              {
+                value: '',
+                label: managementT('labels.allRoles'),
+              },
+              ...roleOptions,
+            ]}
           />
         )}
         <SearchableSelect
-          label="الحالة"
+          label={managementT('labels.status')}
           value={status}
           onChange={(event) =>
             serverFilters
-              ? serverFilters.onChange({ search, status: event.target.value })
+              ? serverFilters.onChange({
+                  search,
+                  status: event.target.value,
+                })
               : updateFilter(setStatus, event.target.value)
           }
           options={[
-            { value: '', label: 'جميع الحالات' },
-            { value: 'active', label: 'نشط' },
-            { value: 'inactive', label: 'غير نشط' },
+            {
+              value: '',
+              label: managementT('labels.allStatuses'),
+            },
+            {
+              value: 'active',
+              label: managementT('labels.active'),
+            },
+            {
+              value: 'inactive',
+              label: managementT('labels.inactive'),
+            },
           ]}
         />
         {(search || status || roleId) && (
@@ -124,11 +157,14 @@ const ManagementTablePage = ({
               setStatus('');
               setRoleId('');
               setPage(1);
-              serverFilters?.onChange({ search: '', status: '' });
+              serverFilters?.onChange({
+                search: '',
+                status: '',
+              });
             }}
-            aria-label="مسح الفلاتر"
-            title="مسح الفلاتر"
-            className="absolute top-0 left-0 inline-flex h-11 items-center justify-center px-4 text-gray-600 hover:text-red-600"
+            aria-label={managementT('labels.clearFilters')}
+            title={managementT('labels.clearFilters')}
+            className="absolute top-0 end-0 inline-flex h-11 items-center justify-center px-4 text-gray-600 hover:text-red-600"
           >
             <RotateCcw size={16} />
           </button>
@@ -142,7 +178,7 @@ const ManagementTablePage = ({
         >
           {errorMessage}
           <button type="button" onClick={onRetry} className="mx-3 underline">
-            إعادة المحاولة
+            {managementT('labels.retry')}
           </button>
         </div>
       ) : (
@@ -159,7 +195,7 @@ const ManagementTablePage = ({
                     currentPage * pageSize
                   )
             }
-            emptyMessage="لا توجد نتائج مطابقة للبحث"
+            emptyMessage={managementT('labels.noMatchingSearchResults')}
           />
           <Pagination
             currentPage={currentPage}
@@ -176,5 +212,4 @@ const ManagementTablePage = ({
     </div>
   );
 };
-
 export default ManagementTablePage;

@@ -1,7 +1,8 @@
+import { useTranslation as useUserManagementTranslation } from 'react-i18next';
 import { ArrowLeft, UserPlus } from 'lucide-react';
 import { Link } from 'react-router-dom';
-
 const UserPageHeader = ({ user }) => {
+  const { t: managementT } = useUserManagementTranslation('userManagement');
   return (
     <header className="overflow-hidden rounded-2xl bg-linear-to-r from-primary to-primary/80 px-6 py-6 text-white sm:px-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -18,13 +19,13 @@ const UserPageHeader = ({ user }) => {
           </div>
           <div className="min-w-0">
             <h1 className="break-words text-2xl font-bold">
-              {user?.name ?? 'إضافة مستخدم جديد'}
+              {user?.name ?? managementT('labels.addNewUser')}
             </h1>
             <p className="mt-0.5 text-white/70">
               {user ? (
                 <span dir="ltr">{user.mobileNumber ?? user.username}</span>
               ) : (
-                'إنشاء بيانات المستخدم وتحديد الدور وحالة الحساب'
+                managementT('labels.enterTheUserDetailsRoleAndAccountStatus')
               )}
             </p>
           </div>
@@ -33,8 +34,8 @@ const UserPageHeader = ({ user }) => {
           to="/users"
           className="flex shrink-0 items-center gap-2 rounded-xl bg-white/20 px-4 py-2 text-base font-medium transition-colors hover:bg-white/30"
         >
-          العودة إلى المستخدمين
-          <ArrowLeft size={16} />
+          {managementT('labels.backToUsers')}
+          <ArrowLeft className="rtl:rotate-180" size={16} />
         </Link>
       </div>
       {/* {user && (
@@ -73,9 +74,8 @@ const UserPageHeader = ({ user }) => {
             </dd>
           </div>
         </dl>
-      )} */}
+       )} */}
     </header>
   );
 };
-
 export default UserPageHeader;

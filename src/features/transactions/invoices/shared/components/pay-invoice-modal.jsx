@@ -1,3 +1,6 @@
+import { useTransactionFormLanguage } from '../../../use-transaction-form-language.js';
+import '../../../transactions-i18n.js';
+import { useTranslation as useTransactionTranslation } from 'react-i18next';
 // Invoice payment modal UI.
 
 import { useMemo } from 'react';
@@ -12,7 +15,10 @@ import DateInput from '../../../../../shared/ui/date-input';
 import SearchableSelect from '../../../../../shared/ui/searchable-select';
 
 // -- Domain logic
-import { useBanks, useAllBankAccounts } from '../../../../banking/banks/hooks/banks.queries';
+import {
+  useBanks,
+  useAllBankAccounts,
+} from '../../../../banking/banks/hooks/banks.queries';
 import { payInvoice } from '../api/invoices-api';
 import { invoicesKeys } from '../hooks/invoices.keys';
 import {
@@ -27,13 +33,20 @@ import {
 } from '../utils/pay-invoice-utils';
 
 // PayInvoiceModal
-const PayInvoiceModal = ({ invoiceId, remainingAmount, isCollection, isOpen, onClose, onSuccess }) => {
-  const action = isCollection ? 'تحصيل' : 'دفع';
+const PayInvoiceModal = ({
+  invoiceId,
+  remainingAmount,
+  isCollection,
+  isOpen,
+  onClose,
+  onSuccess,
+}) => {
+  const { t: transactionT } = useTransactionTranslation('transactions');
+
   // Cache & data fetching
   const queryClient = useQueryClient();
   const { data: banksResponse = [] } = useBanks();
   const { data: allBankAccountsRes = [] } = useAllBankAccounts();
-
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
@@ -43,6 +56,7 @@ const PayInvoiceModal = ({ invoiceId, remainingAmount, isCollection, isOpen, onC
     handleSubmit,
     setValue,
     formState: { errors },
+    trigger: triggerTransactionValidation,
   } = useForm({
     defaultValues: {
       paymentMode: '3',
@@ -56,33 +70,52 @@ const PayInvoiceModal = ({ invoiceId, remainingAmount, isCollection, isOpen, onC
     },
     resolver: zodResolver(payInvoiceSchema),
   });
-
-  const watchedPaymentMode = useWatch({ control, name: 'paymentMode' });
-  const watchedBankID = useWatch({ control, name: 'bankID' });
+  useTransactionFormLanguage(errors, triggerTransactionValidation);
+  const watchedPaymentMode = useWatch({
+    control,
+    name: 'paymentMode',
+  });
+  const watchedBankID = useWatch({
+    control,
+    name: 'bankID',
+  });
 
   // Mutation
   const payMutation = useMutation({
-    mutationFn: (payload) => payInvoice({ id: invoiceId, ...payload }),
+    mutationFn: (payload) =>
+      payInvoice({
+        id: invoiceId,
+        ...payload,
+      }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: invoicesKeys.detail(invoiceId) });
-      queryClient.invalidateQueries({ queryKey: invoicesKeys.lists() });
+      queryClient.invalidateQueries({
+        queryKey: invoicesKeys.detail(invoiceId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: invoicesKeys.lists(),
+      });
       onSuccess?.();
       onClose();
     },
   });
 
   // Derived option lists
-  const banks = useMemo(() => normalizeCollection(banksResponse), [banksResponse]);
-  const allBankAccounts = useMemo(() => normalizeCollection(allBankAccountsRes), [allBankAccountsRes]);
-
-  const bankAccounts = useMemo(
-    () => filterBankAccounts(allBankAccounts, watchedBankID, watchedPaymentMode),
-    [allBankAccounts, watchedBankID, watchedPaymentMode],
+  const banks = useMemo(
+    () => normalizeCollection(banksResponse),
+    [banksResponse]
   );
-
-  const bankOptions = useMemo(() => buildBankOptions(banks), [banks]);
-  const allBankAccountOptions = useMemo(() => buildAllBankAccountOptions(allBankAccounts), [allBankAccounts]);
-  const bankAccountOptions = useMemo(() => buildBankAccountOptions(bankAccounts), [bankAccounts]);
+  const allBankAccounts = useMemo(
+    () => normalizeCollection(allBankAccountsRes),
+    [allBankAccountsRes]
+  );
+  const bankAccounts = useMemo(
+    () =>
+      filterBankAccounts(allBankAccounts, watchedBankID, watchedPaymentMode),
+    [allBankAccounts, watchedBankID, watchedPaymentMode]
+  );
+  const bankOptions = buildBankOptions(banks);
+  const allBankAccountOptions = buildAllBankAccountOptions(allBankAccounts);
+  const bankAccountOptions = buildBankAccountOptions(bankAccounts);
 
   // Submit handler
   const onSubmit = (data) => {
@@ -95,11 +128,20 @@ const PayInvoiceModal = ({ invoiceId, remainingAmount, isCollection, isOpen, onC
   // JSX
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="mx-4 max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 text-right shadow-xl">
+      <div className="mx-4 max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 text-start shadow-xl">
         {/* Header */}
         <div className="mb-6 flex items-center justify-between">
-          <h3 className="text-xl font-bold text-gray-900">{action} الفاتورة</h3>
-          <button onClick={onClose} className="rounded-lg p-2 text-gray-500 hover:bg-gray-100">
+          <h3 className="text-xl font-bold text-gray-900">
+            {transactionT(
+              isCollection
+                ? 'labels.collectInvoicePayment'
+                : 'labels.payInvoice'
+            )}
+          </h3>
+          <button
+            onClick={onClose}
+            className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"
+          >
             <X size={20} />
           </button>
         </div>
@@ -113,7 +155,11 @@ const PayInvoiceModal = ({ invoiceId, remainingAmount, isCollection, isOpen, onC
               render={({ field }) => (
                 <FormInput
                   as="select"
-                  label={isCollection ? 'طريقة التحصيل' : 'طريقة الدفع'}
+                  label={
+                    isCollection
+                      ? transactionT('labels.collectionMethod')
+                      : transactionT('labels.paymentMethod')
+                  }
                   value={field.value ?? '3'}
                   error={errors.paymentMode?.message}
                   onChange={(e) => {
@@ -139,7 +185,7 @@ const PayInvoiceModal = ({ invoiceId, remainingAmount, isCollection, isOpen, onC
               render={({ field }) => (
                 <FormInput
                   type="number"
-                  label="المبلغ"
+                  label={transactionT('labels.amount')}
                   value={field.value ?? ''}
                   onChange={field.onChange}
                   error={errors.amount?.message}
@@ -153,7 +199,11 @@ const PayInvoiceModal = ({ invoiceId, remainingAmount, isCollection, isOpen, onC
               control={control}
               render={({ field }) => (
                 <DateInput
-                  label={isCollection ? 'تاريخ التحصيل' : 'تاريخ الدفع'}
+                  label={
+                    isCollection
+                      ? transactionT('labels.collectionDate')
+                      : transactionT('labels.paymentDate')
+                  }
                   value={field.value ?? ''}
                   onChange={(event) => field.onChange(event.target.value)}
                   error={errors.paymentDate?.message}
@@ -162,20 +212,21 @@ const PayInvoiceModal = ({ invoiceId, remainingAmount, isCollection, isOpen, onC
               )}
             />
 
-            {watchedPaymentMode === '1' && <Controller
-              name="dueDate"
-              control={control}
-              render={({ field }) => (
-                <DateInput
-                  label="تاريخ الاستحقاق"
-                  value={field.value ?? ''}
-                  onChange={(event) => field.onChange(event.target.value)}
-                  error={errors.dueDate?.message}
-                  required
-                />
-              )}
-            />}
-
+            {watchedPaymentMode === '1' && (
+              <Controller
+                name="dueDate"
+                control={control}
+                render={({ field }) => (
+                  <DateInput
+                    label={transactionT('labels.dueDate')}
+                    value={field.value ?? ''}
+                    onChange={(event) => field.onChange(event.target.value)}
+                    error={errors.dueDate?.message}
+                    required
+                  />
+                )}
+              />
+            )}
           </div>
 
           {/* Check (شيك) fields */}
@@ -187,7 +238,7 @@ const PayInvoiceModal = ({ invoiceId, remainingAmount, isCollection, isOpen, onC
                 render={({ field }) => (
                   <FormInput
                     as="select"
-                    label="البنك"
+                    label={transactionT('labels.bank')}
                     value={field.value ?? ''}
                     onChange={(e) => {
                       field.onChange(e.target.value);
@@ -196,7 +247,9 @@ const PayInvoiceModal = ({ invoiceId, remainingAmount, isCollection, isOpen, onC
                     error={errors.bankID?.message}
                     required
                   >
-                    <option value="">اختر البنك</option>
+                    <option value="">
+                      {transactionT('labels.selectBank')}
+                    </option>
                     {bankOptions.map((option) => (
                       <option key={option.value} value={option.value}>
                         {option.label}
@@ -212,14 +265,16 @@ const PayInvoiceModal = ({ invoiceId, remainingAmount, isCollection, isOpen, onC
                 render={({ field }) => (
                   <FormInput
                     as="select"
-                    label="حساب البنك"
+                    label={transactionT('labels.bankAccount')}
                     value={field.value ?? ''}
                     onChange={field.onChange}
                     disabled={!watchedBankID}
                     error={errors.bankAccountID?.message}
                     required
                   >
-                    <option value="">اختر حساب البنك</option>
+                    <option value="">
+                      {transactionT('labels.selectBankAccount')}
+                    </option>
                     {bankAccountOptions.map((option) => (
                       <option key={option.value} value={option.value}>
                         {option.label}
@@ -234,7 +289,7 @@ const PayInvoiceModal = ({ invoiceId, remainingAmount, isCollection, isOpen, onC
                 control={control}
                 render={({ field }) => (
                   <FormInput
-                    label="رقم الشيك"
+                    label={transactionT('labels.chequeNumber')}
                     value={field.value ?? ''}
                     onChange={field.onChange}
                     error={errors.checkNumber?.message}
@@ -256,8 +311,12 @@ const PayInvoiceModal = ({ invoiceId, remainingAmount, isCollection, isOpen, onC
                     value={field.value ?? ''}
                     onChange={(event) => field.onChange(event.target.value)}
                     options={allBankAccountOptions}
-                    placeholder="اختر حساب البنك"
-                    label={isCollection ? 'الحساب المحول إليه' : 'الحساب المحول منه'}
+                    placeholder={transactionT('labels.selectBankAccount')}
+                    label={
+                      isCollection
+                        ? transactionT('labels.destinationAccount')
+                        : transactionT('labels.sourceAccount')
+                    }
                     error={errors.bankAccountID?.message}
                     required
                   />
@@ -269,7 +328,7 @@ const PayInvoiceModal = ({ invoiceId, remainingAmount, isCollection, isOpen, onC
                 control={control}
                 render={({ field }) => (
                   <FormInput
-                    label="الرقم المرجعي للتحويل"
+                    label={transactionT('labels.transferReferenceNumber')}
                     value={field.value ?? ''}
                     onChange={field.onChange}
                     error={errors.referenceNumber?.message}
@@ -287,14 +346,20 @@ const PayInvoiceModal = ({ invoiceId, remainingAmount, isCollection, isOpen, onC
               onClick={onClose}
               className="rounded-lg border border-gray-300 px-6 py-2 text-gray-700 hover:bg-gray-50"
             >
-              إلغاء
+              {transactionT('labels.cancel')}
             </button>
             <button
               type="submit"
               disabled={payMutation.isPending}
               className="flex items-center gap-2 rounded-lg bg-primary px-6 py-2 text-white hover:bg-primary/90 disabled:opacity-60"
             >
-              {payMutation.isPending ? `جاري ${action} الفاتورة...` : action}
+              {payMutation.isPending
+                ? transactionT(
+                    isCollection ? 'payment.collecting' : 'payment.paying'
+                  )
+                : transactionT(
+                    isCollection ? 'labels.collection' : 'labels.payment'
+                  )}
             </button>
           </div>
         </form>
@@ -302,5 +367,4 @@ const PayInvoiceModal = ({ invoiceId, remainingAmount, isCollection, isOpen, onC
     </div>
   );
 };
-
 export default PayInvoiceModal;

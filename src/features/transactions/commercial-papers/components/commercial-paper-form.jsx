@@ -1,4 +1,6 @@
-﻿import { useMemo } from 'react';
+import { transactionName } from '../../transactions-i18n.js';
+import { useTranslation as useTransactionTranslation } from 'react-i18next';
+import { useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -11,17 +13,14 @@ import {
   useSuppliers,
 } from '../../invoices/shared/hooks/invoices.queries';
 import FormInput from '../../../../shared/ui/input';
-
 const toDateInputValue = (value) => {
   if (!value) return '';
   return String(value).split('T')[0];
 };
-
 const getInitialValues = (defaultValues, paperType) => {
   const effectivePaperType =
     defaultValues?.paperType || paperType || 'RECEIVABLE';
   const isReceivable = effectivePaperType === 'RECEIVABLE';
-
   return {
     paperNumber: defaultValues?.paperNumber ?? '',
     amount: defaultValues?.amount ?? '',
@@ -42,30 +41,26 @@ const getInitialValues = (defaultValues, paperType) => {
     paperType: effectivePaperType,
   };
 };
-
 const CommercialPaperForm = ({ defaultValues, paperType }) => {
+  const { t: transactionT } = useTransactionTranslation('transactions');
   const navigate = useNavigate();
   const createMutation = useCreateCommercialPaper();
   const updateMutation = useUpdateCommercialPaper();
   const { data: banks = [] } = useBanks();
   const { data: customers = [] } = useCustomers();
   const { data: suppliers = [] } = useSuppliers();
-
   const effectivePaperType =
     defaultValues?.paperType || paperType || 'RECEIVABLE';
   const isReceivable = effectivePaperType === 'RECEIVABLE';
   const isEditMode = Boolean(defaultValues?.paperID);
-
   const formDefaults = useMemo(
     () => getInitialValues(defaultValues, effectivePaperType),
     [defaultValues, effectivePaperType]
   );
-
   const { register, handleSubmit } = useForm({
     defaultValues: formDefaults,
     values: formDefaults,
   });
-
   const onSubmit = (data) => {
     const payload = {
       amount: Number(data.amount),
@@ -77,10 +72,13 @@ const CommercialPaperForm = ({ defaultValues, paperType }) => {
       notes: data.notes || '',
       user: 'ms',
       ...(isReceivable
-        ? { customerID: Number(data.customerID) }
-        : { supplierID: Number(data.supplierID) }),
+        ? {
+            customerID: Number(data.customerID),
+          }
+        : {
+            supplierID: Number(data.supplierID),
+          }),
     };
-
     if (isEditMode) {
       updateMutation.mutate({
         id: defaultValues.paperID,
@@ -88,31 +86,30 @@ const CommercialPaperForm = ({ defaultValues, paperType }) => {
       });
       return;
     }
-
     createMutation.mutate({
       paperType: effectivePaperType,
       ...payload,
     });
   };
-
   const backPath = isReceivable
     ? '/commercial-papers/receivable'
     : '/commercial-papers/payable';
-
   return (
     <div className="p-6 bg-white rounded-xl shadow-sm border border-gray-300 space-y-6">
       <div>
         <h2 className="text-xl font-bold">
           {isEditMode
             ? isReceivable
-              ? 'تعديل ورقة قبض'
-              : 'تعديل ورقة دفع'
+              ? transactionT('labels.editNoteReceivable')
+              : transactionT('labels.editNotePayable')
             : isReceivable
-              ? 'إضافة ورقة قبض'
-              : 'إضافة ورقة دفع'}
+              ? transactionT('labels.addNoteReceivable')
+              : transactionT('labels.addNotePayable')}
         </h2>
         <p className="text-sm text-gray-500">
-          {isReceivable ? 'أدخل بيانات ورقة القبض' : 'أدخل بيانات ورقة الدفع'}
+          {isReceivable
+            ? transactionT('labels.enterTheNoteReceivableDetails')
+            : transactionT('labels.enterTheNotePayableDetails')}
         </p>
       </div>
 
@@ -122,7 +119,9 @@ const CommercialPaperForm = ({ defaultValues, paperType }) => {
       >
         {isEditMode && (
           <div>
-            <label className="text-sm font-medium">رقم الورقة</label>
+            <label className="text-sm font-medium">
+              {transactionT('labels.noteNumber')}
+            </label>
             <FormInput
               {...register('paperNumber')}
               className="FormInput"
@@ -133,28 +132,38 @@ const CommercialPaperForm = ({ defaultValues, paperType }) => {
 
         {isReceivable ? (
           <div>
-            <FormInput as="select" label="العميل" {...register('customerID')}>
-              <option value="">اختر العميل</option>
+            <FormInput
+              as="select"
+              label={transactionT('labels.customer')}
+              {...register('customerID')}
+            >
+              <option value="">{transactionT('labels.selectCustomer')}</option>
               {customers.map((customer) => (
                 <option
                   key={customer.customerID}
                   value={String(customer.customerID)}
                 >
-                  {customer.customerNameAr || customer.customerNameEn}
+                  {transactionName(customer, 'customerName') ||
+                    customer.customerNameEn}
                 </option>
               ))}
             </FormInput>
           </div>
         ) : (
           <div>
-            <FormInput as="select" label="المورد" {...register('supplierID')}>
-              <option value="">اختر المورد</option>
+            <FormInput
+              as="select"
+              label={transactionT('labels.supplier')}
+              {...register('supplierID')}
+            >
+              <option value="">{transactionT('labels.selectSupplier')}</option>
               {suppliers.map((supplier) => (
                 <option
                   key={supplier.supplierID}
                   value={String(supplier.supplierID)}
                 >
-                  {supplier.supplierNameAr || supplier.supplierNameEn}
+                  {transactionName(supplier, 'supplierName') ||
+                    supplier.supplierNameEn}
                 </option>
               ))}
             </FormInput>
@@ -162,17 +171,21 @@ const CommercialPaperForm = ({ defaultValues, paperType }) => {
         )}
 
         <div>
-          <label className="text-sm font-medium">القيمة</label>
+          <label className="text-sm font-medium">
+            {transactionT('labels.value')}
+          </label>
           <FormInput
             type="number"
             {...register('amount')}
             className="FormInput"
-            placeholder="القيمة"
+            placeholder={transactionT('labels.value')}
           />
         </div>
 
         <div>
-          <label className="text-sm font-medium">تاريخ الاستحقاق</label>
+          <label className="text-sm font-medium">
+            {transactionT('labels.dueDate')}
+          </label>
           <FormInput
             type="date"
             {...register('maturityDate')}
@@ -181,36 +194,48 @@ const CommercialPaperForm = ({ defaultValues, paperType }) => {
         </div>
 
         <div>
-          <FormInput as="select" label="نوع السند" {...register('noteTypeID')}>
-            <option value="">اختر النوع</option>
-            <option value="1">سند إذني</option>
-            <option value="2">كمبيالة</option>
-            <option value="3">شيك</option>
+          <FormInput
+            as="select"
+            label={transactionT('labels.voucherType')}
+            {...register('noteTypeID')}
+          >
+            <option value="">{transactionT('labels.selectType')}</option>
+            <option value="1">{transactionT('labels.promissoryNote')}</option>
+            <option value="2">{transactionT('labels.billOfExchange')}</option>
+            <option value="3">{transactionT('labels.cheque')}</option>
           </FormInput>
         </div>
 
         <div>
-          <label className="text-sm font-medium">الفاتورة</label>
+          <label className="text-sm font-medium">
+            {transactionT('labels.invoice')}
+          </label>
           <FormInput
             type="number"
             {...register('sourceInvoiceID')}
             className="FormInput"
-            placeholder="رقم الفاتورة"
+            placeholder={transactionT('labels.invoiceNumber')}
           />
         </div>
 
         <div>
-          <label className="text-sm font-medium">رقم الشيك</label>
+          <label className="text-sm font-medium">
+            {transactionT('labels.chequeNumber')}
+          </label>
           <FormInput
             {...register('chequeNumber')}
             className="FormInput"
-            placeholder="رقم الشيك"
+            placeholder={transactionT('labels.chequeNumber')}
           />
         </div>
 
         <div>
-          <FormInput as="select" label="البنك" {...register('bankID')}>
-            <option value="">اختر البنك</option>
+          <FormInput
+            as="select"
+            label={transactionT('labels.bank')}
+            {...register('bankID')}
+          >
+            <option value="">{transactionT('labels.selectBank')}</option>
             {banks.map((bank) => (
               <option key={bank.bankID} value={String(bank.bankID)}>
                 {bank.bankNameEn || bank.bankCode}
@@ -222,9 +247,9 @@ const CommercialPaperForm = ({ defaultValues, paperType }) => {
         <div className="md:col-span-2">
           <FormInput
             as="textarea"
-            label="ملاحظات"
+            label={transactionT('labels.notes')}
             {...register('notes')}
-            placeholder="ملاحظات"
+            placeholder={transactionT('labels.notes')}
           />
         </div>
 
@@ -234,18 +259,17 @@ const CommercialPaperForm = ({ defaultValues, paperType }) => {
             onClick={() => navigate(backPath)}
             className="px-6 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50"
           >
-            رجوع
+            {transactionT('labels.back')}
           </button>
           <button
             type="submit"
             className="bg-primary hover:bg-primary/90 text-white px-6 py-2 rounded-lg"
           >
-            حفظ
+            {transactionT('labels.save')}
           </button>
         </div>
       </form>
     </div>
   );
 };
-
 export default CommercialPaperForm;

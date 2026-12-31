@@ -1,3 +1,4 @@
+import { transactionsT } from '../../transactions-i18n.js';
 import { z } from 'zod';
 import { calculateJournalEntryBalance } from '../utils/journal-entry-balance.js';
 
@@ -11,23 +12,32 @@ const detailSchema = z
     rowKey: z.string(),
     journalEntryDetailID: z.any().optional(),
     invoiceNumber: z.string().optional().default(''),
-    accountID: z.string().min(1, 'الحساب مطلوب'),
+    get accountID() {
+      return z.string().min(1, {
+        error: () => transactionsT('transactions:labels.accountIsRequired'),
+      });
+    },
     accountCode: z.string().optional().default(''),
     accountNameAr: z.string().optional().default(''),
     costCenterID: z.string().optional().default(''),
     costCenterCode: z.string().optional().default(''),
     costCenterNameAr: z.string().optional().default(''),
     customerID: z.string().optional().default(''),
-    customerPolicyID: z
-      .string()
-      .optional()
-      .default('')
-      .refine(
-        (value) =>
-          value === '' ||
-          (Number.isSafeInteger(Number(value)) && Number(value) > 0),
-        'وثيقة العميل غير صحيحة'
-      ),
+    get customerPolicyID() {
+      return z
+        .string()
+        .optional()
+        .default('')
+        .refine(
+          (value) =>
+            value === '' ||
+            (Number.isSafeInteger(Number(value)) && Number(value) > 0),
+          {
+            error: () =>
+              transactionsT('transactions:labels.invalidCustomerPolicy'),
+          }
+        );
+    },
     supplierID: z.string().optional().default(''),
     customerNameAr: z.string().optional().default(''),
     supplierNameAr: z.string().optional().default(''),
@@ -46,13 +56,15 @@ const detailSchema = z
     )
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: 'وثيقة العميل يجب أن ترتبط بعميل فقط',
+        message: transactionsT(
+          'transactions:labels.aCustomerPolicyMustBeLinkedToACustomerOnly'
+        ),
         path: ['customerPolicyID'],
       });
     if (!data.debitAmount && !data.creditAmount) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: 'يجب إدخال مبلغ مدين أو دائن',
+        message: transactionsT('transactions:labels.enterADebitOrCreditAmount'),
         path: ['debitAmount'],
       });
     }
@@ -65,20 +77,38 @@ const detailSchema = z
  */
 export const journalEntrySchema = z
   .object({
-    entryDate: z.string().min(1, 'التاريخ مطلوب'),
-    journalType: z.string().min(1, 'نوع القيد مطلوب'),
+    get entryDate() {
+      return z.string().min(1, {
+        error: () => transactionsT('transactions:labels.dateIsRequired'),
+      });
+    },
+    get journalType() {
+      return z.string().min(1, {
+        error: () => transactionsT('transactions:labels.entryTypeIsRequired'),
+      });
+    },
     description: z.string().optional().default(''),
     referenceNumber: z.string().optional().default(''),
-    statusID: z.string().min(1, 'الحالة مطلوبة'),
+    get statusID() {
+      return z.string().min(1, {
+        error: () => transactionsT('transactions:labels.statusIsRequired'),
+      });
+    },
     currencyID: z.string().optional().default(''),
     exchangeRate: z.string().optional().default(''),
-    details: z.array(detailSchema).min(1, 'يجب إضافة سطر واحد على الأقل'),
+    get details() {
+      return z.array(detailSchema).min(1, {
+        error: () => transactionsT('transactions:labels.addAtLeastOneRow'),
+      });
+    },
   })
   .superRefine((data, ctx) => {
     if (!calculateJournalEntryBalance(data.details).isBalanced) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: 'يجب أن يكون مجموع المدين مساوياً للدائن',
+        message: transactionsT(
+          'transactions:labels.totalDebitMustEqualTotalCredit'
+        ),
         path: ['balance'],
       });
     }

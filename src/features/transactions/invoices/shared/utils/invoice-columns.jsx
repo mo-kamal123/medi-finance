@@ -1,3 +1,8 @@
+import {
+  transactionsT,
+  transactionName,
+  transactionLabel,
+} from '../../../transactions-i18n.js';
 // Table column factories for the invoice list pages.
 
 import { Eye, Trash2 } from 'lucide-react';
@@ -14,31 +19,49 @@ export const buildStandardPageColumns = ({
   setDeleteTarget,
 }) => [
   {
-    header: 'رقم الفاتورة',
+    get header() {
+      return transactionsT('transactions:labels.invoiceNumber');
+    },
     key: 'invoiceNumber',
   },
   {
-    header: partyLabel,
+    get header() {
+      return partyLabel;
+    },
     key: partyNameKey,
+    type: 'custom',
+    render: (row) =>
+      transactionName(row, partyNameKey.replace(/Ar$/, '')) || '-',
   },
   {
-    header: 'نوع الفاتورة',
+    get header() {
+      return transactionsT('transactions:labels.invoiceType');
+    },
     key: 'invoiceTypeNameAr',
+    type: 'custom',
+    render: (row) =>
+      transactionLabel(transactionName(row, 'invoiceTypeName') || '-'),
   },
   {
-    header: 'تاريخ الفاتورة',
+    get header() {
+      return transactionsT('transactions:labels.invoiceDate');
+    },
     key: 'invoiceDate',
     type: 'custom',
     render: (row) => formatDate(row.invoiceDate),
   },
   {
-    header: 'الإجمالي',
+    get header() {
+      return transactionsT('transactions:labels.total');
+    },
     key: 'totalAmount',
     type: 'custom',
     render: (row) => formatCurrency(row.totalAmount),
   },
   {
-    header: 'الصافي',
+    get header() {
+      return transactionsT('transactions:labels.net');
+    },
     key: 'netAmount',
     type: 'custom',
     render: (row) => (
@@ -48,7 +71,9 @@ export const buildStandardPageColumns = ({
     ),
   },
   {
-    header: 'المدفوع',
+    get header() {
+      return transactionsT('transactions:labels.paid');
+    },
     key: 'paidAmount',
     type: 'custom',
     render: (row) => (
@@ -58,7 +83,9 @@ export const buildStandardPageColumns = ({
     ),
   },
   {
-    header: 'المتبقي',
+    get header() {
+      return transactionsT('transactions:labels.remaining');
+    },
     key: 'remainingAmount',
     type: 'custom',
     render: (row) => (
@@ -68,21 +95,23 @@ export const buildStandardPageColumns = ({
     ),
   },
   {
-    header: 'الحالة',
+    get header() {
+      return transactionsT('transactions:labels.status');
+    },
     key: 'status',
     type: 'custom',
     render: (row) => (
       <span
-        className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusStyle(
-          row.status
-        )}`}
+        className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusStyle(row.status)}`}
       >
-        {row.status}
+        {transactionLabel(row.status)}
       </span>
     ),
   },
   {
-    header: 'الإجراءات',
+    get header() {
+      return transactionsT('transactions:labels.actions55');
+    },
     key: 'actions',
     type: 'custom',
     render: (row) => (
@@ -90,7 +119,7 @@ export const buildStandardPageColumns = ({
         <button
           onClick={() => navigate(`/invoices/${row.invoiceID}`)}
           className="text-gray-500 hover:text-blue-800"
-          title="عرض"
+          title={transactionsT('transactions:labels.view')}
         >
           <Eye size={18} />
         </button>
@@ -98,7 +127,7 @@ export const buildStandardPageColumns = ({
           <button
             onClick={() => setDeleteTarget(row)}
             className="text-red-600 hover:text-red-800"
-            title="حذف"
+            title={transactionsT('transactions:labels.delete')}
           >
             <Trash2 size={18} />
           </button>
@@ -128,35 +157,50 @@ const getBatchNumber = (row) => {
  */
 export const buildBatchPageColumns = ({ navigate }) => [
   {
-    header: 'رقم الفاتورة',
+    get header() {
+      return transactionsT('transactions:labels.invoiceNumber');
+    },
     key: 'invoiceNumber',
   },
   {
-    header: 'رقم الدفعة',
+    get header() {
+      return transactionsT('transactions:labels.batchNumber');
+    },
     key: 'batchNumber',
     type: 'custom',
     render: (row) => getBatchNumber(row) || '-',
   },
   {
-    header: 'المورد',
+    get header() {
+      return transactionsT('transactions:labels.supplier');
+    },
     key: 'supplierNameAr',
     type: 'custom',
-    render: (row) => row.supplierNameAr || row.customerNameAr || '-',
+    render: (row) =>
+      transactionName(row, 'supplierName') ||
+      transactionName(row, 'customerName') ||
+      '-',
   },
   {
-    header: 'تاريخ الفاتورة',
+    get header() {
+      return transactionsT('transactions:labels.invoiceDate');
+    },
     key: 'invoiceDate',
     type: 'custom',
     render: (row) => formatDate(row.invoiceDate),
   },
   {
-    header: 'الإجمالي',
+    get header() {
+      return transactionsT('transactions:labels.total');
+    },
     key: 'totalAmount',
     type: 'custom',
     render: (row) => formatCurrency(row.totalAmount),
   },
   {
-    header: 'الخصم',
+    get header() {
+      return transactionsT('transactions:labels.discount438');
+    },
     key: 'discount',
     type: 'custom',
     render: (row) => (
@@ -166,7 +210,9 @@ export const buildBatchPageColumns = ({ navigate }) => [
     ),
   },
   {
-    header: 'الصافي',
+    get header() {
+      return transactionsT('transactions:labels.net');
+    },
     key: 'netAmount',
     type: 'custom',
     render: (row) => (
@@ -176,7 +222,9 @@ export const buildBatchPageColumns = ({ navigate }) => [
     ),
   },
   {
-    header: 'المدفوع',
+    get header() {
+      return transactionsT('transactions:labels.paid');
+    },
     key: 'paidAmount',
     type: 'custom',
     render: (row) => (
@@ -186,7 +234,9 @@ export const buildBatchPageColumns = ({ navigate }) => [
     ),
   },
   {
-    header: 'المتبقي',
+    get header() {
+      return transactionsT('transactions:labels.remaining');
+    },
     key: 'remainingAmount',
     type: 'custom',
     render: (row) => (
@@ -196,21 +246,23 @@ export const buildBatchPageColumns = ({ navigate }) => [
     ),
   },
   {
-    header: 'الحالة',
+    get header() {
+      return transactionsT('transactions:labels.status');
+    },
     key: 'status',
     type: 'custom',
     render: (row) => (
       <span
-        className={`rounded-full px-2 py-1 text-xs font-medium ${getStatusStyle(
-          row.status
-        )}`}
+        className={`rounded-full px-2 py-1 text-xs font-medium ${getStatusStyle(row.status)}`}
       >
-        {row.status}
+        {transactionLabel(row.status)}
       </span>
     ),
   },
   {
-    header: 'الإجراءات',
+    get header() {
+      return transactionsT('transactions:labels.actions55');
+    },
     key: 'actions',
     type: 'custom',
     render: (row) => (
@@ -218,11 +270,16 @@ export const buildBatchPageColumns = ({ navigate }) => [
         <button
           onClick={() => navigate(`/invoices/${row.invoiceID}`)}
           className="text-gray-500 hover:text-blue-800"
-          title="عرض"
+          title={transactionsT('transactions:labels.view')}
         >
           <Eye size={18} />
         </button>
-        <ReturnBatchButton batchNumber={getBatchNumber(row)} statusID={row.batchStatusID ?? row.batchStatusId} iconOnly className="text-primary hover:bg-primary/10" />
+        <ReturnBatchButton
+          batchNumber={getBatchNumber(row)}
+          statusID={row.batchStatusID ?? row.batchStatusId}
+          iconOnly
+          className="text-primary hover:bg-primary/10"
+        />
       </div>
     ),
   },

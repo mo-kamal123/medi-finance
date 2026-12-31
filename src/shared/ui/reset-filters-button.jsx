@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { RotateCcw } from 'lucide-react';
 
 const ResetFiltersButton = ({
@@ -6,6 +7,7 @@ const ResetFiltersButton = ({
   filters = {},
   inline = false,
 }) => {
+  const { t } = useTranslation('common');
   const visible =
     active ??
     Object.entries(filters).some(
@@ -22,9 +24,9 @@ const ResetFiltersButton = ({
     <button
       type="button"
       onClick={onReset}
-      aria-label="مسح الفلاتر"
-      title="مسح الفلاتر"
-      className={`${inline ? 'shrink-0' : 'absolute top-0 left-0'} inline-flex h-11 items-center justify-center rounded-lg px-4 text-gray-600 transition-colors hover:text-red-600 focus-visible:outline-primary`}
+      aria-label={t('filters.reset')}
+      title={t('filters.reset')}
+      className={`${inline ? 'shrink-0' : 'absolute top-0 end-0'} inline-flex h-11 items-center justify-center rounded-lg px-4 text-gray-600 transition-colors hover:text-red-600 focus-visible:outline-primary`}
     >
       <RotateCcw size={16} aria-hidden="true" />
     </button>

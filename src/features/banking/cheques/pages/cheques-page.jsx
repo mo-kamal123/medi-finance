@@ -1,3 +1,5 @@
+import { bankingT, bankingName, bankingLabel } from '../../banking-i18n.js';
+import { useTranslation as useBankingTranslation } from 'react-i18next';
 import PageHeading from '../../../../shared/ui/page-heading';
 import { useMemo, useState } from 'react';
 import { CreditCard, Eye, Plus, Search, Trash2 } from 'lucide-react';
@@ -15,14 +17,28 @@ import { formatDate } from '../../../../shared/utils/formatters';
 import { useCheques, useChequeStatuses } from '../hooks/cheques.queries';
 import { useDeleteCheque } from '../hooks/cheques.mutations';
 import { getChequeStatusClass } from '../utils/cheque-status';
-
 const transactionTypeOptions = [
-  { value: '', label: 'كل المعاملات' },
-  { value: 'RECEIPT', label: 'قبض' },
-  { value: 'PAYMENT', label: 'صرف' },
+  {
+    value: '',
+    get label() {
+      return bankingT('banking:labels.allTransactions');
+    },
+  },
+  {
+    value: 'RECEIPT',
+    get label() {
+      return bankingT('banking:labels.receipt');
+    },
+  },
+  {
+    value: 'PAYMENT',
+    get label() {
+      return bankingT('banking:labels.payment');
+    },
+  },
 ];
-
 const ChequesPage = () => {
+  const { t: bankT } = useBankingTranslation('banking');
   const navigate = useNavigate();
   const [status, setStatus] = useState('');
   const [transactionType, setTransactionType] = useState('');
@@ -32,27 +48,41 @@ const ChequesPage = () => {
   const { data = [], isLoading } = useCheques(
     Object.assign(
       {},
-      status ? { status } : {},
-      transactionType ? { transactionType } : {}
+      status
+        ? {
+            status,
+          }
+        : {},
+      transactionType
+        ? {
+            transactionType,
+          }
+        : {}
     )
   );
   const { data: receiptStatuses = [] } = useChequeStatuses(0);
   const { data: paymentStatuses = [] } = useChequeStatuses(1);
   const { mutate: deleteCheque } = useDeleteCheque();
-
-  const statusOptions = useMemo(() => {
-    const opts = [{ value: '', label: 'كل الحالات' }];
+  const statusOptions = (() => {
+    const opts = [
+      {
+        value: '',
+        label: bankT('labels.allStatuses'),
+      },
+    ];
     const seen = new Set();
     [...receiptStatuses, ...paymentStatuses].forEach((s) => {
       const value = s.Name || s.name || String(s.id ?? s.Id ?? s);
       if (seen.has(value)) return;
       seen.add(value);
-      const label = s.NameAr || s.nameAr || s.Name || s.name || s;
-      opts.push({ value, label });
+      const label = bankingLabel(bankingName(s) || String(s));
+      opts.push({
+        value,
+        label,
+      });
     });
     return opts;
-  }, [receiptStatuses, paymentStatuses]);
-
+  })();
   const filteredCheques = useMemo(
     () =>
       (Array.isArray(data) ? data : []).filter((cheque) =>
@@ -72,22 +102,23 @@ const ChequesPage = () => {
       ),
     [data, search]
   );
-
   const pagination = useMemo(
     () => paginateItems(filteredCheques, pageNumber, pageSize),
     [filteredCheques, pageNumber, pageSize]
   );
-
   const columns = [
-    { header: 'رقم الشيك', key: 'chequeNumber' },
     {
-      header: 'تاريخ الشيك',
+      header: bankT('labels.chequeNumber'),
+      key: 'chequeNumber',
+    },
+    {
+      header: bankT('labels.chequeDate'),
       key: 'chequeDate',
       type: 'custom',
       render: (row) => formatDate(row.chequeDate),
     },
     {
-      header: 'القيمة',
+      header: bankT('labels.value'),
       key: 'amount',
       type: 'custom',
       render: (row) => (
@@ -95,36 +126,44 @@ const ChequesPage = () => {
       ),
     },
     {
-      header: 'العميل/المورد',
+      header: bankT('labels.customerSupplier'),
       key: 'partyNameAr',
       type: 'custom',
       render: (row) =>
-        row.partyName || row.customerNameAr || row.supplierNameAr || '-',
+        bankingName(row, 'partyName') ||
+        bankingName(row, 'customerName') ||
+        bankingName(row, 'supplierName') ||
+        '-',
     },
-    { header: 'البنك', key: 'bankNameAr' },
     {
-      header: 'تاريخ الاستلام',
+      header: bankT('labels.bank'),
+      key: 'bankNameAr',
+      type: 'custom',
+      render: (row) => bankingLabel(bankingName(row, 'bankName')) || '-',
+    },
+    {
+      header: bankT('labels.receiptDate'),
       key: 'receiptDate',
       type: 'custom',
       render: (row) => formatDate(row.receiptDate),
     },
     {
-      header: 'الحالة',
+      header: bankT('labels.status'),
       key: 'statusNameAr',
       type: 'custom',
       render: (row) => {
-        const label = row.statusNameAr || row.status || '-';
+        const label = bankingName(row, 'statusName') || row.status || '-';
         return (
           <span
-            className={`inline-block rounded-full px-3 py-1 text-xs font-medium ${getChequeStatusClass(label)}`}
+            className={`inline-block rounded-full px-3 py-1 text-xs font-medium ${getChequeStatusClass(row.statusNameAr || row.statusName || row.status)}`}
           >
-            {label}
+            {bankingLabel(label)}
           </span>
         );
       },
     },
     {
-      header: 'الإجراءات',
+      header: bankT('labels.actions'),
       key: 'actions',
       type: 'custom',
       render: (row) => (
@@ -132,18 +171,18 @@ const ChequesPage = () => {
           <button
             onClick={() => navigate(`/cheques/${row.chequeID}`)}
             className="text-gray-500 hover:text-blue-800"
-            title="فتح"
+            title={bankT('labels.open')}
           >
             <Eye size={18} />
           </button>
           <button
             onClick={() => {
-              if (window.confirm('هل أنت متأكد من حذف هذا الشيك؟')) {
+              if (window.confirm(bankT('labels.deleteThisCheque'))) {
                 deleteCheque(row.chequeID);
               }
             }}
             className="text-red-600 hover:text-red-800"
-            title="حذف"
+            title={bankT('labels.delete')}
           >
             <Trash2 size={18} />
           </button>
@@ -151,16 +190,23 @@ const ChequesPage = () => {
       ),
     },
   ];
-
   return (
     <div className="p-6 space-y-4">
-      <Breadcrumb items={[{ label: 'الشيكات' }]} />
+      <Breadcrumb
+        items={[
+          {
+            label: bankT('labels.cheques'),
+          },
+        ]}
+      />
 
       <div className="flex justify-between items-center bg-white rounded-xl p-6 border border-gray-200">
         <div className="flex flex-col gap-1">
           <PageHeading icon={<CreditCard size={20} />}>
-            <h1 className="text-2xl font-bold">الشيكات</h1>
-            <p className="text-sm text-gray-600">إدارة ومتابعة الشيكات</p>
+            <h1 className="text-2xl font-bold">{bankT('labels.cheques')}</h1>
+            <p className="text-sm text-gray-600">
+              {bankT('labels.manageAndTrackCheques')}
+            </p>
           </PageHeading>
         </div>
 
@@ -168,24 +214,24 @@ const ChequesPage = () => {
           onClick={() => navigate('/cheques/new')}
           className="bg-primary text-white px-2 py-2 flex justify-between items-center gap-3 rounded-lg hover:bg-primary/90"
         >
-          <Plus size={16} /> إضافة شيك
+          <Plus size={16} /> {bankT('labels.addCheque')}
         </button>
       </div>
 
       <div className="bg-white rounded-xl border border-gray-200 p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
         <FormInput
-          label="بحث"
+          label={bankT('labels.search')}
           value={search}
           icon={Search}
           onChange={(event) => {
             setSearch(event.target.value);
             setPageNumber(1);
           }}
-          placeholder="ابحث برقم الشيك أو العميل أو البنك"
+          placeholder={bankT('labels.searchByChequeNumberCustomerOrBank')}
         />
 
         <NormalSelect
-          label="الحالة"
+          label={bankT('labels.status')}
           value={status}
           onChange={(event) => {
             setStatus(event.target.value);
@@ -195,7 +241,7 @@ const ChequesPage = () => {
         />
 
         <NormalSelect
-          label="نوع المعاملة"
+          label={bankT('labels.transactionType')}
           value={transactionType}
           onChange={(event) => {
             setTransactionType(event.target.value);
@@ -225,5 +271,4 @@ const ChequesPage = () => {
     </div>
   );
 };
-
 export default ChequesPage;

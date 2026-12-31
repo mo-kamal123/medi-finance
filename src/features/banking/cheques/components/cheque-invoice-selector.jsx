@@ -1,3 +1,5 @@
+import { bankingName } from '../../banking-i18n.js';
+import { useTranslation as useBankingTranslation } from 'react-i18next';
 import { useEffect, useRef, useState } from 'react';
 import {
   Check,
@@ -19,7 +21,6 @@ import {
   getChequeInvoiceParty,
   getChequeInvoiceSelectionError,
 } from '../utils/cheque-payload';
-
 const ChequeInvoiceSelector = ({
   chequeType,
   selectedPartyID,
@@ -29,6 +30,7 @@ const ChequeInvoiceSelector = ({
   errors,
   disabled,
 }) => {
+  const { t: bankT } = useBankingTranslation('banking');
   const [invoiceNumber, setInvoiceNumber] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -45,12 +47,11 @@ const ChequeInvoiceSelector = ({
       onLoadingChange?.(false);
     };
   }, [onLoadingChange]);
-
   const searchInvoice = async (pageNumber = 1) => {
     if (disabled || requestPending.current) return;
     const number = pageNumber === 1 ? invoiceNumber.trim() : searchTerm;
     if (!number) {
-      setError('أدخل رقم الفاتورة أو الباتش');
+      setError(bankT('labels.enterAnInvoiceOrBatchNumber'));
       return;
     }
     requestPending.current = true;
@@ -71,7 +72,7 @@ const ChequeInvoiceSelector = ({
       if (!mounted.current) return;
       setSearchTerm(number);
       setSearchResults(results);
-      if (!results.items.length) setError('لم يتم العثور على فواتير');
+      if (!results.items.length) setError(bankT('labels.noInvoicesFound'));
     } catch (requestError) {
       if (mounted.current && !controller.signal.aborted)
         setError(getChequeErrorMessage(requestError));
@@ -83,7 +84,6 @@ const ChequeInvoiceSelector = ({
       }
     }
   };
-
   const addInvoice = async (selectedInvoice) => {
     if (disabled || requestPending.current) return;
     requestPending.current = true;
@@ -96,17 +96,20 @@ const ChequeInvoiceSelector = ({
         invoice.invoiceID ?? invoice.invoiceId ?? invoice.id
       );
       if (!Number.isInteger(invoiceID) || invoiceID <= 0) {
-        setError('تعذر قراءة بيانات الفاتورة');
+        setError(bankT('labels.unableToReadInvoiceDetails'));
         return;
       }
       if (payments.some((row) => row.invoiceID === invoiceID)) {
-        setError('تمت إضافة هذه الفاتورة بالفعل');
+        setError(bankT('labels.thisInvoiceHasAlreadyBeenAdded'));
         return;
       }
       if (!getChequeInvoiceParty(invoice, chequeType)) {
         const details = await getInvoiceById(invoiceID);
         if (!mounted.current) return;
-        invoice = { ...invoice, ...details };
+        invoice = {
+          ...invoice,
+          ...details,
+        };
       }
       const selectionIssue = getChequeInvoiceSelectionError(
         payments,
@@ -119,7 +122,7 @@ const ChequeInvoiceSelector = ({
       }
       const party = getChequeInvoiceParty(invoice, chequeType);
       if (selectedPartyID && party.id !== Number(selectedPartyID)) {
-        setError('يجب أن تكون جميع الفواتير لنفس المورد المحدد');
+        setError(bankT('labels.allInvoicesMustBelongToTheSelectedSupplier'));
         return;
       }
       const remainingAmount = getInvoiceRemaining(invoice);
@@ -129,7 +132,7 @@ const ChequeInvoiceSelector = ({
           : undefined;
       const amount = availableAmount ?? remainingAmount;
       if (!Number.isFinite(amount) || amount <= 0) {
-        setError('لا يوجد مبلغ متاح للربط بهذه الفاتورة');
+        setError(bankT('labels.noAmountIsAvailableToAllocateToThisInvoice'));
         return;
       }
       onChange([
@@ -140,10 +143,18 @@ const ChequeInvoiceSelector = ({
           partyName: party.name,
           amount,
           remainingAmount,
-          ...(availableAmount != null ? { availableAmount } : {}),
+          ...(availableAmount != null
+            ? {
+                availableAmount,
+              }
+            : {}),
           ...(String(chequeType) === '0'
-            ? { customerID: party.id }
-            : { supplierID: party.id }),
+            ? {
+                customerID: party.id,
+              }
+            : {
+                supplierID: party.id,
+              }),
         },
       ]);
       setInvoiceNumber('');
@@ -158,11 +169,10 @@ const ChequeInvoiceSelector = ({
       }
     }
   };
-
   return (
     <section
       className="overflow-hidden rounded-xl border border-primary/15 bg-white"
-      aria-label="فواتير الشيك"
+      aria-label={bankT('labels.chequeInvoices')}
     >
       <div className="grid gap-5 bg-main p-4 text-white sm:p-5 lg:grid-cols-[1fr_minmax(320px,440px)] lg:items-center">
         <div>
@@ -170,102 +180,123 @@ const ChequeInvoiceSelector = ({
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/20 text-white">
               <FileText size={20} aria-hidden="true" />
             </span>
-            <h2 className="text-lg font-bold text-white">فواتير الشيك</h2>
+            <h2 className="text-lg font-bold text-white">
+              {bankT('labels.chequeInvoices')}
+            </h2>
             <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-medium text-white">
-              المحدد: {payments.length}
+              {bankT('labels.selected', {
+                value1: payments.length,
+              })}
             </span>
           </div>
-          {!disabled && <p className="mt-2 text-sm text-white/70">
-            ابحث برقم الفاتورة أو الباتش واختر الفاتورة لتعبئة {chequeType === '0' ? 'العميل' : 'المورد'}{' '}
-            تلقائياً، ثم حدد المبلغ كاملاً أو جزئياً.
-          </p>}
-        </div>
-        {!disabled && <div>
-          <label
-            htmlFor="cheque-invoice-number"
-            className="mb-1.5 block text-sm font-medium text-white"
-          >
-            رقم الفاتورة أو الباتش
-          </label>
-          <div className="flex items-start gap-2">
-            <FormInput
-              id="cheque-invoice-number"
-              inputClass="bg-white text-gray-900"
-              icon={Search}
-              value={invoiceNumber}
-              onChange={(event) => {
-                setInvoiceNumber(event.target.value);
-                setError('');
-                setSearchResults(null);
-              }}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  searchInvoice();
-                }
-              }}
-              placeholder="أدخل رقم الفاتورة أو الباتش"
-              disabled={disabled || isLoading}
-              aria-invalid={Boolean(error)}
-              aria-describedby={
-                error ? 'cheque-invoice-search-error' : undefined
-              }
-            />
-            <button
-              type="button"
-              onClick={() => searchInvoice()}
-              disabled={disabled || isLoading}
-              className="flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-white/20 px-4 py-2.5 text-sm font-medium text-white hover:bg-white/30 disabled:opacity-50"
-            >
-              <Search size={16} />
-              {isLoading ? 'جاري التحميل...' : 'بحث'}
-            </button>
-          </div>
-          {error ? (
-            <p
-              id="cheque-invoice-search-error"
-              role="alert"
-              className="mt-2 text-sm text-red-100"
-            >
-              {error}
+          {!disabled && (
+            <p className="mt-2 text-sm text-white/70">
+              {bankT('labels.searchByInvoiceOrBatchNumberAndSelectAnInvoice', {
+                value1:
+                  chequeType === '0'
+                    ? bankT('labels.customer')
+                    : bankT('labels.supplier'),
+              })}
             </p>
-          ) : null}
-        </div>}
+          )}
+        </div>
+        {!disabled && (
+          <div>
+            <label
+              htmlFor="cheque-invoice-number"
+              className="mb-1.5 block text-sm font-medium text-white"
+            >
+              {bankT('labels.invoiceOrBatchNumber')}
+            </label>
+            <div className="flex items-start gap-2">
+              <FormInput
+                id="cheque-invoice-number"
+                inputClass="bg-white text-gray-900"
+                icon={Search}
+                value={invoiceNumber}
+                onChange={(event) => {
+                  setInvoiceNumber(event.target.value);
+                  setError('');
+                  setSearchResults(null);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    searchInvoice();
+                  }
+                }}
+                placeholder={bankT('labels.enterAnInvoiceOrBatchNumber')}
+                disabled={disabled || isLoading}
+                aria-invalid={Boolean(error)}
+                aria-describedby={
+                  error ? 'cheque-invoice-search-error' : undefined
+                }
+              />
+              <button
+                type="button"
+                onClick={() => searchInvoice()}
+                disabled={disabled || isLoading}
+                className="flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-white/20 px-4 py-2.5 text-sm font-medium text-white hover:bg-white/30 disabled:opacity-50"
+              >
+                <Search size={16} />
+                {isLoading ? bankT('labels.loading') : bankT('labels.search')}
+              </button>
+            </div>
+            {error ? (
+              <p
+                id="cheque-invoice-search-error"
+                role="alert"
+                className="mt-2 text-sm text-red-100"
+              >
+                {error}
+              </p>
+            ) : null}
+          </div>
+        )}
       </div>
       {!disabled && searchResults?.items.length ? (
         <div
           className="space-y-3 border-b border-gray-100 p-4 sm:p-6"
-          aria-label="نتائج بحث الفواتير"
+          aria-label={bankT('labels.invoiceSearchResults')}
           aria-busy={isLoading}
         >
           <div className="flex items-center justify-between gap-3">
-            <h3 className="text-sm font-bold text-gray-900">نتائج البحث</h3>
+            <h3 className="text-sm font-bold text-gray-900">
+              {bankT('labels.searchResults')}
+            </h3>
             <span className="text-xs text-gray-500">
-              الصفحة {searchResults.pageNumber} من {searchResults.totalPages}
+              {bankT('labels.pageOf', {
+                value1: searchResults.pageNumber,
+                value2: searchResults.totalPages,
+              })}
             </span>
           </div>
           <div className="overflow-x-auto rounded-xl border border-gray-200">
             <table
-              className="w-full whitespace-nowrap text-right text-sm"
-              aria-label="نتائج بحث الفواتير"
+              className="w-full whitespace-nowrap text-start text-sm"
+              aria-label={bankT('labels.invoiceSearchResults')}
             >
               <thead className="border-b border-gray-200 bg-gray-50 text-xs text-gray-500">
                 <tr>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    الفاتورة
+                    {bankT('labels.invoice')}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    {chequeType === '0' ? 'العميل' : 'المورد'}
+                    {chequeType === '0'
+                      ? bankT('labels.customer')
+                      : bankT('labels.supplier')}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    رقم الباتش
+                    {bankT('labels.batchNumber')}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    المبلغ المتبقي
+                    {bankT('labels.amountRemaining')}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    <span className="sr-only">إضافة الفاتورة</span>
+                    <span className="sr-only">
+                      {bankT('labels.addInvoice')}
+                    </span>
                   </th>
                 </tr>
               </thead>
@@ -287,7 +318,8 @@ const ChequeInvoiceSelector = ({
                           <bdi>{invoice.invoiceNumber}</bdi>
                         </div>
                         <div className="mt-1 text-xs text-gray-500">
-                          {invoice.invoiceTypeNameAr || 'فاتورة'}
+                          {bankingName(invoice, 'invoiceTypeName') ||
+                            bankT('labels.invoice')}
                         </div>
                       </td>
                       <td className="px-4 py-3 text-gray-600">
@@ -300,12 +332,14 @@ const ChequeInvoiceSelector = ({
                       <td className="px-4 py-3 font-semibold tabular-nums text-gray-900">
                         {formatCurrency(getInvoiceRemaining(invoice))}
                       </td>
-                      <td className="px-4 py-3 text-left">
+                      <td className="px-4 py-3 text-end">
                         <button
                           type="button"
                           disabled={disabled || isLoading || isAdded}
                           onClick={() => addInvoice(invoice)}
-                          aria-label={`إضافة الفاتورة ${invoice.invoiceNumber || invoiceID}`}
+                          aria-label={bankT('labels.addInvoice319', {
+                            value1: invoice.invoiceNumber || invoiceID,
+                          })}
                           className="inline-flex items-center gap-1.5 rounded-lg bg-primary/10 px-3 py-2 text-xs font-semibold text-primary transition-colors hover:bg-primary/20 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50"
                         >
                           {isAdded ? (
@@ -313,7 +347,9 @@ const ChequeInvoiceSelector = ({
                           ) : (
                             <Plus size={15} aria-hidden="true" />
                           )}
-                          {isAdded ? 'تمت الإضافة' : 'إضافة'}
+                          {isAdded
+                            ? bankT('labels.added')
+                            : bankT('labels.add')}
                         </button>
                       </td>
                     </tr>
@@ -333,7 +369,7 @@ const ChequeInvoiceSelector = ({
                 onClick={() => searchInvoice(searchResults.pageNumber - 1)}
               >
                 <ChevronRight size={14} aria-hidden="true" />
-                السابق
+                {bankT('labels.previous')}
               </button>
               <button
                 type="button"
@@ -345,7 +381,7 @@ const ChequeInvoiceSelector = ({
                 }
                 onClick={() => searchInvoice(searchResults.pageNumber + 1)}
               >
-                التالي
+                {bankT('labels.next')}
                 <ChevronLeft size={14} aria-hidden="true" />
               </button>
             </div>
@@ -357,28 +393,30 @@ const ChequeInvoiceSelector = ({
           <div className="overflow-x-auto rounded-xl border border-gray-200">
             <table
               className="w-full table-auto whitespace-nowrap text-center text-sm"
-              aria-label="الفواتير المختارة"
+              aria-label={bankT('labels.selectedInvoices')}
             >
               <thead className="bg-primary text-white">
                 <tr>
                   <th scope="col" className="p-3">
-                    رقم الفاتورة
+                    {bankT('labels.invoiceNumber')}
                   </th>
                   <th scope="col" className="p-3">
-                    {chequeType === '0' ? 'العميل' : 'المورد'}
+                    {chequeType === '0'
+                      ? bankT('labels.customer')
+                      : bankT('labels.supplier')}
                   </th>
                   <th scope="col" className="p-3">
-                    المتبقي
+                    {bankT('labels.remaining')}
                   </th>
                   <th scope="col" className="p-3">
-                    المتاح
+                    {bankT('labels.available')}
                   </th>
                   <th scope="col" className="p-3">
-                    المبلغ
+                    {bankT('labels.amount')}
                   </th>
                   {!disabled ? (
                     <th scope="col" className="p-3">
-                      إزالة
+                      {bankT('labels.remove')}
                     </th>
                   ) : null}
                 </tr>
@@ -409,7 +447,7 @@ const ChequeInvoiceSelector = ({
                       <FormInput
                         type="number"
                         aria-label={
-                          'مبلغ الفاتورة ' +
+                          bankT('labels.invoiceAmount327') +
                           (row.invoiceNumber || row.invoiceID)
                         }
                         step="0.01"
@@ -420,7 +458,10 @@ const ChequeInvoiceSelector = ({
                           onChange(
                             payments.map((payment, paymentIndex) =>
                               paymentIndex === index
-                                ? { ...payment, amount: event.target.value }
+                                ? {
+                                    ...payment,
+                                    amount: event.target.value,
+                                  }
                                 : payment
                             )
                           )
@@ -434,7 +475,7 @@ const ChequeInvoiceSelector = ({
                           type="button"
                           disabled={isLoading}
                           aria-label={
-                            'إزالة الفاتورة ' +
+                            bankT('labels.removeInvoice') +
                             (row.invoiceNumber || row.invoiceID)
                           }
                           onClick={() => {
@@ -457,7 +498,9 @@ const ChequeInvoiceSelector = ({
             </table>
           </div>
           <p className="font-semibold text-primary" aria-live="polite">
-            إجمالي قيمة الشيك: {formatCurrency(totalInvoicePayments(payments))}
+            {bankT('labels.totalChequeAmount329', {
+              value1: formatCurrency(totalInvoicePayments(payments)),
+            })}
           </p>
         </div>
       ) : null}
@@ -469,5 +512,4 @@ const ChequeInvoiceSelector = ({
     </section>
   );
 };
-
 export default ChequeInvoiceSelector;

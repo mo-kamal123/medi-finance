@@ -11,11 +11,22 @@
     "delete": "حذف",
     "close": "إغلاق",
     "retry": "إعادة المحاولة",
-    "confirm": "تأكيد"
+    "confirm": "تأكيد",
+    "back": "رجوع",
+    "backToPrevious": "العودة للصفحة السابقة",
+    "home": "الصفحة الرئيسية",
+    "clearSelection": "مسح الاختيار",
+    "createEntry": "إنشاء قيد",
+    "createInvoice": "إنشاء فاتورة",
+    "viewLedger": "كشف حساب"
   },
   "status": {
     "loading": "جاري التحميل...",
-    "noData": "لا توجد بيانات"
+    "noData": "لا توجد بيانات",
+    "noResults": "لا توجد نتائج",
+    "loadingLogin": "جاري تحميل صفحة تسجيل الدخول...",
+    "loadingApp": "جاري تحميل التطبيق...",
+    "loadingHome": "جاري تحميل الصفحة الرئيسية..."
   },
   "confirmation": {
     "title": "تأكيد العملية",
@@ -23,12 +34,56 @@
     "deleting": "جاري الحذف..."
   },
   "filters": {
-    "additional": "فلاتر إضافية"
+    "additional": "فلاتر إضافية",
+    "reset": "مسح الفلاتر",
+    "allBanks": "كل البنوك",
+    "allBankAccounts": "كل الحسابات البنكية",
+    "allCurrencies": "كل العملات",
+    "accountLabel": "الحساب {{id}}",
+    "all": "الكل"
   },
   "calendar": {
     "open": "فتح التقويم",
     "previousMonth": "الشهر السابق",
     "nextMonth": "الشهر التالي",
     "today": "اليوم"
+  },
+  "input": {
+    "placeholder": "ادخل قيمة",
+    "select": "اختر",
+    "showPassword": "إظهار كلمة المرور",
+    "hidePassword": "إخفاء كلمة المرور",
+    "search": "بحث..."
+  },
+  "errors": {
+    "forbidden": "ليس لديك صلاحية للوصول إلى هذه العملية",
+    "unexpected": "حدث خطأ غير متوقع",
+    "dataNotFound": "عذراً، لم يتم العثور على البيانات",
+    "pageNotFound": "الصفحة غير موجودة",
+    "pageFailed": "تعذر عرض الصفحة",
+    "pageNotFoundDescription": "قد يكون الرابط غير صحيح أو تم نقل الصفحة. يمكنك العودة إلى الصفحة السابقة لمتابعة عملك.",
+    "pageFailedDescription": "حدث خطأ أثناء عرض هذه الصفحة. يمكنك العودة إلى الصفحة السابقة والمحاولة مرة أخرى.",
+    "searchFailed": "تعذر تحميل نتائج البحث."
+  },
+  "notifications": {
+    "dismiss": "إغلاق الإشعار"
+  },
+  "navigation": {
+    "breadcrumb": "مسار التنقل",
+    "home": "الرئيسية"
+  },
+  "search": {
+    "costCenter": "ابحث عن مركز تكلفة",
+    "costCenterHint": "ابدأ بكتابة اسم أو كود مركز التكلفة للبحث",
+    "party": "ابحث عن المتعامل",
+    "customer": "ابحث عن عميل",
+    "supplier": "ابحث عن مورد",
+    "partyHint": "اكتب اسم العميل أو المورد للبحث",
+    "customerHint": "اكتب اسم العميل للبحث",
+    "supplierHint": "اكتب اسم المورد للبحث"
+  },
+  "party": {
+    "customer": "عميل",
+    "supplier": "مورد"
   }
 }

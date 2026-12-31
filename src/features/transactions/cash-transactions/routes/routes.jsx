@@ -1,25 +1,31 @@
-﻿import { lazyPage } from '../../../../shared/lib/lazy-page';
-
+import { Translation } from 'react-i18next';
+import { lazyPage } from '../../../../shared/lib/lazy-page';
 export const cashTransactionsRoutes = [
   {
     path: '/cash-transactions',
     element: lazyPage(
       () => import('../pages/cash-transactions-page'),
-      'جاري تحميل الحركات النقدية...'
+      <Translation ns="transactions">
+        {(t) => t('labels.loadingCashTransactions')}
+      </Translation>
     ),
   },
   {
     path: '/cash-transactions/new',
     element: lazyPage(
       () => import('../pages/new-cash-transaction'),
-      'جاري تحميل نموذج الحركة النقدية...'
+      <Translation ns="transactions">
+        {(t) => t('labels.loadingTheCashTransactionForm')}
+      </Translation>
     ),
   },
   {
     path: '/cash-transactions/:id',
     element: lazyPage(
       () => import('../pages/edit-cash-transaction'),
-      'جاري تحميل بيانات الحركة النقدية...'
+      <Translation ns="transactions">
+        {(t) => t('labels.loadingCashTransactionDetails')}
+      </Translation>
     ),
   },
 ];

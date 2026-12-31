@@ -1,3 +1,9 @@
+import {
+  transactionsT,
+  transactionsDir,
+  transactionName,
+} from '../../transactions-i18n.js';
+import { useTranslation as useTransactionTranslation } from 'react-i18next';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -8,15 +14,17 @@ import {
   searchCostCenters,
   getCostById,
 } from '../../../accounting/tree/cost-tree/api/cost-tree';
-
 const CostCenterSearchSelect = ({
   value,
   onChange,
   disabled,
   error,
-  placeholder = 'ابحث عن مركز تكلفة',
-  searchHint = 'ابدأ بكتابة اسم أو كود مركز التكلفة للبحث',
+  placeholder = transactionsT('transactions:labels.searchForACostCenter'),
+  searchHint = transactionsT(
+    'transactions:labels.startTypingTheCostCenterNameOrCodeToSearch'
+  ),
 }) => {
+  const { t: transactionT } = useTransactionTranslation('transactions');
   const [searchText, setSearchText] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const wrapperRef = useRef(null);
@@ -24,37 +32,32 @@ const CostCenterSearchSelect = ({
   const inputRef = useRef(null);
   const [dropdownStyle, setDropdownStyle] = useState(null);
   const debouncedSearch = useDebounce(searchText, 700);
-
   const { data: searchResults = [], isLoading: isSearching } = useQuery({
     queryKey: ['costCenters', 'search', debouncedSearch],
-    queryFn: () => searchCostCenters({ searchText: debouncedSearch }),
+    queryFn: () =>
+      searchCostCenters({
+        searchText: debouncedSearch,
+      }),
     enabled: debouncedSearch.length > 0,
   });
-
   const selectedInResults = useMemo(
     () =>
       searchResults.find(
-        (r) =>
-          String(r.costCenterID ?? r.id) === String(value)
+        (r) => String(r.costCenterID ?? r.id) === String(value)
       ),
     [searchResults, value]
   );
-
   const { data: selectedCenter } = useQuery({
     queryKey: ['costCenter', value],
     queryFn: () => getCostById(value),
     enabled: !!value && !selectedInResults,
   });
-
   const displayCenter = selectedInResults || selectedCenter;
-
   const displayLabel = displayCenter
-    ? `${displayCenter.costCenterCode || displayCenter.code || ''} - ${displayCenter.nameAr || displayCenter.nameEn || ''}`
+    ? `${displayCenter.costCenterCode || displayCenter.code || ''} - ${transactionName(displayCenter)}`
     : value || '';
-
   useLayoutEffect(() => {
     if (!isOpen || !wrapperRef.current) return;
-
     const updatePosition = () => {
       if (!wrapperRef.current) return;
       const rect = wrapperRef.current.getBoundingClientRect();
@@ -66,23 +69,18 @@ const CostCenterSearchSelect = ({
         zIndex: 9999,
       });
     };
-
     updatePosition();
     window.addEventListener('scroll', updatePosition, true);
     window.addEventListener('resize', updatePosition);
-
     const timer = setTimeout(() => inputRef.current?.focus(), 0);
-
     return () => {
       clearTimeout(timer);
       window.removeEventListener('scroll', updatePosition, true);
       window.removeEventListener('resize', updatePosition);
     };
   }, [isOpen]);
-
   useLayoutEffect(() => {
     if (!isOpen) return;
-
     const handlePointerDown = (e) => {
       const insideWrapper = wrapperRef.current?.contains(e.target);
       const insidePortal = portalRef.current?.contains(e.target);
@@ -90,34 +88,36 @@ const CostCenterSearchSelect = ({
         setIsOpen(false);
       }
     };
-
     document.addEventListener('mousedown', handlePointerDown);
     return () => document.removeEventListener('mousedown', handlePointerDown);
   }, [isOpen]);
-
   const handleSelect = (center) => {
     const centerId = String(center.costCenterID ?? center.id);
     onChange({
-      target: { value: centerId, name: 'costCenterID' },
+      target: {
+        value: centerId,
+        name: 'costCenterID',
+      },
     });
     setSearchText('');
     setIsOpen(false);
   };
-
   const handleClear = () => {
     onChange({
-      target: { value: '', name: 'costCenterID' },
+      target: {
+        value: '',
+        name: 'costCenterID',
+      },
     });
     setSearchText('');
     setIsOpen(false);
   };
-
   return (
     <div ref={wrapperRef} className="w-full">
       <div className="relative">
         <Search
           size={16}
-          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400"
+          className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-gray-400"
         />
         <input
           ref={inputRef}
@@ -133,10 +133,10 @@ const CostCenterSearchSelect = ({
           }}
           placeholder={placeholder}
           disabled={disabled}
-          dir="rtl"
+          dir={transactionsDir()}
           className={cn(
-            'w-full rounded-lg border py-2 pr-10 outline-none transition-colors',
-            displayCenter ? 'pl-8' : 'pl-3',
+            'w-full rounded-lg border py-2 ps-10 outline-none transition-colors',
+            displayCenter ? 'pe-8' : 'pe-3',
             error ? 'border-red-500' : 'border-gray-200',
             disabled ? 'cursor-not-allowed bg-gray-100' : 'bg-white'
           )}
@@ -145,7 +145,8 @@ const CostCenterSearchSelect = ({
           <button
             type="button"
             onClick={handleClear}
-            className="absolute left-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
+            aria-label={transactionT('common:actions.clearSelection')}
+            className="absolute end-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
           >
             <X size={14} />
           </button>
@@ -156,15 +157,20 @@ const CostCenterSearchSelect = ({
         ? createPortal(
             <div
               ref={portalRef}
+              dir={transactionsDir()}
               style={dropdownStyle}
               className="z-9999 max-h-60 overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg"
             >
               {debouncedSearch.length === 0 ? (
                 <div className="p-3 text-sm text-gray-500">{searchHint}</div>
               ) : isSearching ? (
-                <div className="p-3 text-sm text-gray-500">جاري التحميل...</div>
+                <div className="p-3 text-sm text-gray-500">
+                  {transactionT('labels.loading')}
+                </div>
               ) : searchResults.length === 0 ? (
-                <div className="p-3 text-sm text-gray-500">لا توجد نتائج</div>
+                <div className="p-3 text-sm text-gray-500">
+                  {transactionT('labels.noResultsFound')}
+                </div>
               ) : (
                 searchResults.map((center) => {
                   const centerId = center.costCenterID ?? center.id;
@@ -181,7 +187,7 @@ const CostCenterSearchSelect = ({
                         {center.costCenterCode || center.code || ''}
                       </div>
                       <div className="text-xs text-gray-600">
-                        {center.nameAr || center.nameEn || ''}
+                        {transactionName(center, 'name') || center.nameEn || ''}
                       </div>
                     </div>
                   );
@@ -192,11 +198,8 @@ const CostCenterSearchSelect = ({
           )
         : null}
 
-      {error ? (
-        <p className="mt-1 text-xs text-red-500">{error}</p>
-      ) : null}
+      {error ? <p className="mt-1 text-xs text-red-500">{error}</p> : null}
     </div>
   );
 };
-
 export default CostCenterSearchSelect;

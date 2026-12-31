@@ -1,4 +1,5 @@
-﻿import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation as useTransactionTranslation } from 'react-i18next';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   createJournalEntry,
   permanentlyDeleteJournalEntry,
@@ -8,13 +9,11 @@ import {
   updateJournalEntry,
 } from '../api/entries.api';
 import { getErrorMessage, toast } from '../../../../shared/lib/toast';
-
 const invalidateEntryQueries = (queryClient, id) => {
   queryClient.invalidateQueries({
     queryKey: ['journalEntries'],
     refetchType: 'all',
   });
-
   if (id) {
     queryClient.invalidateQueries({
       queryKey: ['journalEntry', id],
@@ -22,10 +21,9 @@ const invalidateEntryQueries = (queryClient, id) => {
     });
   }
 };
-
 export const useCreateJournalEntry = () => {
+  const { t: transactionT } = useTransactionTranslation('transactions');
   const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: createJournalEntry,
     onSuccess: () => {
@@ -33,76 +31,99 @@ export const useCreateJournalEntry = () => {
         queryKey: ['journalEntries'],
         refetchType: 'all',
       });
-      toast.success('تم حفظ القيد اليومي بنجاح');
+      toast.success(transactionT('labels.journalEntrySavedSuccessfully'));
     },
     onError: (error) => {
-      toast.error(getErrorMessage(error, 'تعذر حفظ القيد اليومي'));
+      toast.error(
+        getErrorMessage(
+          error,
+          transactionT('labels.unableToSaveTheJournalEntry')
+        )
+      );
     },
   });
 };
-
 export const useUpdateJournalEntry = () => {
+  const { t: transactionT } = useTransactionTranslation('transactions');
   const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: updateJournalEntry,
     onSuccess: (_, variables) => {
       invalidateEntryQueries(queryClient, variables.id);
-      toast.success('تم تحديث القيد اليومي بنجاح');
+      toast.success(transactionT('labels.journalEntryUpdatedSuccessfully'));
     },
     onError: (error) => {
-      toast.error(getErrorMessage(error, 'تعذر تحديث القيد اليومي'));
+      toast.error(
+        getErrorMessage(
+          error,
+          transactionT('labels.unableToUpdateTheJournalEntry')
+        )
+      );
     },
   });
 };
-
 export const usePostJournalEntry = () => {
+  const { t: transactionT } = useTransactionTranslation('transactions');
   const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: postJournalEntry,
     onSuccess: (_, variables) => {
       invalidateEntryQueries(queryClient, variables.id);
-      toast.success('تم ترحيل القيد بنجاح');
+      toast.success(transactionT('labels.entryPostedSuccessfully'));
     },
     onError: (error) => {
-      toast.error(getErrorMessage(error, 'تعذر ترحيل القيد'));
+      toast.error(
+        getErrorMessage(error, transactionT('labels.unableToPostTheEntry'))
+      );
     },
   });
 };
-
 export const usePostBulkJournalEntries = () => {
+  const { t: transactionT } = useTransactionTranslation('transactions');
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: postBulkJournalEntries,
     onSuccess: (data) => {
       invalidateEntryQueries(queryClient);
-      queryClient.invalidateQueries({ queryKey: ['journalEntry'], refetchType: 'all' });
-      queryClient.invalidateQueries({ queryKey: ['trial-balance'] });
-      toast.success(data?.message || 'تم تنفيذ الترحيل الجماعي بنجاح');
+      queryClient.invalidateQueries({
+        queryKey: ['journalEntry'],
+        refetchType: 'all',
+      });
+      queryClient.invalidateQueries({
+        queryKey: ['trial-balance'],
+      });
+      toast.success(
+        data?.message || transactionT('labels.bulkPostingCompletedSuccessfully')
+      );
     },
     onError: (error) => {
-      toast.error(getErrorMessage(error, 'تعذر ترحيل القيود'));
+      toast.error(
+        getErrorMessage(
+          error,
+          transactionT('labels.unableToPostJournalEntries')
+        )
+      );
     },
   });
 };
-
 export const useReverseJournalEntry = () => {
+  const { t: transactionT } = useTransactionTranslation('transactions');
   const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: reverseJournalEntry,
     onSuccess: (_, variables) => {
       invalidateEntryQueries(queryClient, variables.id);
-      toast.success('تم عكس القيد بنجاح');
+      toast.success(transactionT('labels.entryReversedSuccessfully'));
     },
     onError: (error) => {
-      toast.error(getErrorMessage(error, 'تعذر عكس القيد'));
+      toast.error(
+        getErrorMessage(error, transactionT('labels.unableToReverseTheEntry'))
+      );
     },
   });
 };
-
 export const usePermanentlyDeleteJournalEntry = () => {
+  const { t: transactionT } = useTransactionTranslation('transactions');
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: permanentlyDeleteJournalEntry,
@@ -111,11 +132,18 @@ export const usePermanentlyDeleteJournalEntry = () => {
         queryKey: ['journalEntry', id],
         exact: true,
       });
-      queryClient.invalidateQueries({ queryKey: ['journalEntries'] });
-      toast.success('تم حذف القيد اليومي نهائياً');
+      queryClient.invalidateQueries({
+        queryKey: ['journalEntries'],
+      });
+      toast.success(transactionT('labels.journalEntryPermanentlyDeleted'));
     },
     onError: (error) => {
-      toast.error(getErrorMessage(error, 'تعذر حذف القيد اليومي'));
+      toast.error(
+        getErrorMessage(
+          error,
+          transactionT('labels.unableToDeleteTheJournalEntry')
+        )
+      );
     },
   });
 };

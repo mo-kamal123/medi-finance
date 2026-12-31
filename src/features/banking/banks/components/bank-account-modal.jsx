@@ -1,3 +1,6 @@
+import { useBankingFormLanguage } from '../../use-banking-form-language.js';
+import { bankingName, bankingLabel } from '../../banking-i18n.js';
+import { useTranslation as useBankingTranslation } from 'react-i18next';
 import { useEffect, useMemo } from 'react';
 import { useForm, Controller, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -14,7 +17,6 @@ import {
   bankAccountSchema,
   createBankAccountSchema,
 } from '../validation/bank-account.validation';
-
 const getInitialValues = (account = {}, isEditMode) => ({
   accountNumber: account.accountNumber ?? '',
   branch: account.branch ?? '',
@@ -37,7 +39,6 @@ const getInitialValues = (account = {}, isEditMode) => ({
   isActive: account.isActive ?? true,
   isDefault: account.isDefault ?? false,
 });
-
 const BankAccountModal = ({
   account,
   bankId,
@@ -46,17 +47,20 @@ const BankAccountModal = ({
   onClose,
   onSaved,
 }) => {
+  const { t: bankT } = useBankingTranslation('banking');
   const { data: currencies = [] } = useCurrencies();
-  const { data: accountKinds = [], isLoading: isLoadingKinds, isError: isKindsError } = useBankAccountKinds(isOpen);
+  const {
+    data: accountKinds = [],
+    isLoading: isLoadingKinds,
+    isError: isKindsError,
+  } = useBankAccountKinds(isOpen);
   const createMutation = useCreateBankAccount(bankId);
   const updateMutation = useUpdateBankAccount(bankId);
   const mutation = isEditMode ? updateMutation : createMutation;
-
   const formDefaults = useMemo(
     () => getInitialValues(account, isEditMode),
     [account, isEditMode]
   );
-
   const {
     register,
     handleSubmit,
@@ -76,6 +80,7 @@ const BankAccountModal = ({
 
   // Same blur (unfocus) validation pattern as bank-form:
   // validate the field as soon as the user leaves it.
+  useBankingFormLanguage(errors, trigger);
   const registerBlur = (name) => {
     const { onBlur: rhfOnBlur, ...rest } = register(name);
     return {
@@ -94,24 +99,22 @@ const BankAccountModal = ({
     onBlur: accountNumberOnBlur,
     ...accountNumberRest
   } = register('accountNumber');
-
-  const isActive = useWatch({ control, name: 'isActive' });
-
+  const isActive = useWatch({
+    control,
+    name: 'isActive',
+  });
   useEffect(() => {
     if (!isOpen) {
       reset();
     }
   }, [isOpen, reset]);
-
-  const currencyOptions = useMemo(
-    () =>
-      currencies.map((item) => ({
-        value: String(item.currencyID),
-        label: item.currencyNameAr || item.currencyNameEn || item.currencyCode,
-      })),
-    [currencies]
-  );
-
+  const currencyOptions = currencies.map((item) => ({
+    value: String(item.currencyID),
+    label:
+      bankingName(item, 'currencyName') ||
+      item.currencyNameEn ||
+      item.currencyCode,
+  }));
   const onSubmit = (data) => {
     const payload = {
       accountNumber: data.accountNumber,
@@ -134,31 +137,37 @@ const BankAccountModal = ({
       isActive: Boolean(data.isActive),
       isDefault: Boolean(data.isActive) && Boolean(data.isDefault),
     };
-
     if (isEditMode) {
       updateMutation.mutate(
-        { id: account.bankAccountID, ...payload },
-        { onSuccess: onSaved }
+        {
+          id: account.bankAccountID,
+          ...payload,
+        },
+        {
+          onSuccess: onSaved,
+        }
       );
     } else {
-      createMutation.mutate(payload, { onSuccess: onSaved });
+      createMutation.mutate(payload, {
+        onSuccess: onSaved,
+      });
     }
   };
-
   if (!isOpen) return null;
-
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-2xl shadow-xl max-w-2xl w-full mx-4 p-6 text-right max-h-[90vh] overflow-y-auto"
+        className="bg-white rounded-2xl shadow-xl max-w-2xl w-full mx-4 p-6 text-start max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-6">
           <h3 className="text-xl font-bold text-gray-900">
-            {isEditMode ? 'تعديل حساب البنك' : 'إضافة حساب بنك'}
+            {isEditMode
+              ? bankT('labels.editBankAccount')
+              : bankT('labels.addBankAccount')}
           </h3>
           <button
             onClick={onClose}
@@ -171,8 +180,8 @@ const BankAccountModal = ({
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <FormInput
-              label="رقم الحساب"
-              placeholder="مثال: 123456789"
+              label={bankT('labels.accountNumber')}
+              placeholder={bankT('labels.example123456789')}
               inputMode="numeric"
               {...accountNumberRest}
               onChange={(e) => {
@@ -188,8 +197,8 @@ const BankAccountModal = ({
             />
 
             <FormInput
-              label="الفرع"
-              placeholder="مثال: فرع وسط البلد"
+              label={bankT('labels.branch')}
+              placeholder={bankT('labels.exampleDowntownBranch')}
               {...registerBlur('branch')}
               error={errors.branch?.message}
             />
@@ -199,19 +208,29 @@ const BankAccountModal = ({
               render={({ field }) => (
                 <FormInput
                   as="select"
-                  label="نوع الحساب"
-                  placeholder={isLoadingKinds ? 'جاري تحميل أنواع الحسابات...' : 'اختر نوع الحساب'}
+                  label={bankT('labels.accountType')}
+                  placeholder={
+                    isLoadingKinds
+                      ? bankT('labels.loadingAccountTypes')
+                      : bankT('labels.selectAccountType')
+                  }
                   {...field}
                   onChange={(event) => {
                     field.onChange(event.target.value);
                     trigger('accountKind');
                   }}
                   disabled={isLoadingKinds || isKindsError}
-                  error={isKindsError ? 'تعذر تحميل أنواع الحسابات' : errors.accountKind?.message}
+                  error={
+                    isKindsError
+                      ? bankT('labels.unableToLoadAccountTypes')
+                      : errors.accountKind?.message
+                  }
                   required
                 >
                   {accountKinds.map((kind) => (
-                    <option key={kind.id} value={String(kind.id)}>{kind.name}</option>
+                    <option key={kind.id} value={String(kind.id)}>
+                      {bankingLabel(bankingName(kind))}
+                    </option>
                   ))}
                 </FormInput>
               )}
@@ -222,8 +241,8 @@ const BankAccountModal = ({
               render={({ field }) => (
                 <FormInput
                   as="select"
-                  label="العملة"
-                  placeholder="اختر العملة"
+                  label={bankT('labels.currency')}
+                  placeholder={bankT('labels.selectCurrency')}
                   error={errors.currencyID?.message}
                   name={field.name}
                   value={field.value}
@@ -247,7 +266,7 @@ const BankAccountModal = ({
             />
             <FormInput
               label="IBAN"
-              placeholder="مثال: EG380019000500000000263180002"
+              placeholder={bankT('labels.exampleEg380019000500000000263180002')}
               {...registerBlur('iban')}
               error={errors.iban?.message}
             />
@@ -255,10 +274,10 @@ const BankAccountModal = ({
             {isEditMode && (
               <>
                 <FormInput
-                  label="اسم الحساب بالعربية"
-                  placeholder="مثال: الحساب الجاري"
+                  label={bankT('labels.accountNameInArabic')}
+                  placeholder={bankT('labels.exampleCurrentAccount')}
                   {...registerBlur('accountNameAr')}
-                  error={errors.accountNameAr?.message}
+                  error={bankingName(errors, 'accountName')?.message}
                 />
               </>
             )}
@@ -269,8 +288,8 @@ const BankAccountModal = ({
                   type="number"
                   min="0"
                   step="any"
-                  label="الرصيد الافتتاحي"
-                  placeholder="مثال: 1000"
+                  label={bankT('labels.openingBalance')}
+                  placeholder={bankT('labels.example1000')}
                   {...registerBlur('openingBalance')}
                   error={errors.openingBalance?.message}
                 />
@@ -280,11 +299,14 @@ const BankAccountModal = ({
                   render={({ field }) => (
                     <fieldset>
                       <legend className="mb-1 font-medium text-gray-700 text-[15px]">
-                        طبيعة الرصيد الافتتاحي
+                        {bankT('labels.openingBalanceType')}
                       </legend>
                       <div className="flex gap-6 py-2">
                         {[true, false].map((isDebit) => (
-                          <label key={String(isDebit)} className="flex items-center gap-2">
+                          <label
+                            key={String(isDebit)}
+                            className="flex items-center gap-2"
+                          >
                             <input
                               type="radio"
                               name={field.name}
@@ -293,7 +315,9 @@ const BankAccountModal = ({
                               onChange={() => field.onChange(isDebit)}
                               onBlur={field.onBlur}
                             />
-                            {isDebit ? 'مدين' : 'دائن'}
+                            {isDebit
+                              ? bankT('labels.debit')
+                              : bankT('labels.credit')}
                           </label>
                         ))}
                       </div>
@@ -305,7 +329,7 @@ const BankAccountModal = ({
 
             {isEditMode && (
               <FormInput
-                label="الرصيد الحالي"
+                label={bankT('labels.currentBalance')}
                 value={account?.currentBalance ?? 0}
                 readOnly
                 dir="ltr"
@@ -315,9 +339,9 @@ const BankAccountModal = ({
           </div>
 
           <div className="flex flex-wrap gap-6">
-            <Toggle label="نشط" {...register('isActive')} />
+            <Toggle label={bankT('labels.active')} {...register('isActive')} />
             <Toggle
-              label="افتراضي"
+              label={bankT('labels.default')}
               disabled={!isActive}
               {...register('isDefault')}
             />
@@ -329,7 +353,7 @@ const BankAccountModal = ({
               onClick={onClose}
               className="px-6 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50"
             >
-              إلغاء
+              {bankT('labels.cancel')}
             </button>
             <button
               type="submit"
@@ -337,10 +361,10 @@ const BankAccountModal = ({
               className="flex items-center gap-2 bg-primary text-white px-6 py-2 rounded-lg hover:bg-primary/90 disabled:opacity-60"
             >
               {isSubmitting || mutation.isPending
-                ? 'جاري الحفظ...'
+                ? bankT('labels.saving')
                 : isEditMode
-                  ? 'تحديث الحساب'
-                  : 'حفظ الحساب'}
+                  ? bankT('labels.updateAccount')
+                  : bankT('labels.saveAccount')}
             </button>
           </div>
         </form>
@@ -348,5 +372,4 @@ const BankAccountModal = ({
     </div>
   );
 };
-
 export default BankAccountModal;

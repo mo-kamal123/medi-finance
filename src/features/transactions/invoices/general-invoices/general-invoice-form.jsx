@@ -1,3 +1,5 @@
+import { useTransactionFormLanguage } from '../../use-transaction-form-language.js';
+import { useTranslation as useTransactionTranslation } from 'react-i18next';
 import { useEffect } from 'react';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -20,13 +22,13 @@ import {
   generalInvoiceDefaults,
   generalInvoiceSchema,
 } from './general-invoice-utils';
-
 const GeneralInvoiceForm = ({
   initialData,
   onSubmit,
   isLoading,
   onTotalsChange,
 }) => {
+  const { t: transactionT } = useTransactionTranslation('transactions');
   const {
     data: accounts = [],
     isLoading: accountsLoading,
@@ -38,24 +40,36 @@ const GeneralInvoiceForm = ({
     reset,
     setValue,
     formState: { errors },
+    trigger: triggerTransactionValidation,
   } = useForm({
     defaultValues: generalInvoiceDefaults(initialData),
     resolver: zodResolver(generalInvoiceSchema),
   });
+  useTransactionFormLanguage(errors, triggerTransactionValidation);
   const { fields, append, remove } = useFieldArray({
     control,
     name: 'details',
   });
-  const taxFields = useFieldArray({ control, name: 'taxes' });
-  const taxes = useWatch({ control, name: 'taxes' });
-  const details = useWatch({ control, name: 'details' });
-  const paymentSource = useWatch({ control, name: 'paymentSource' });
+  const taxFields = useFieldArray({
+    control,
+    name: 'taxes',
+  });
+  const taxes = useWatch({
+    control,
+    name: 'taxes',
+  });
+  const details = useWatch({
+    control,
+    name: 'details',
+  });
+  const paymentSource = useWatch({
+    control,
+    name: 'paymentSource',
+  });
   const totals = calculateGeneralInvoiceTotals(details, taxes);
-
   useEffect(() => {
     if (initialData) reset(generalInvoiceDefaults(initialData));
   }, [initialData, reset]);
-
   useEffect(() => {
     onTotalsChange?.({
       totalAmount: totals.totalAmount,
@@ -64,7 +78,6 @@ const GeneralInvoiceForm = ({
       netAmount: totals.netAmount,
     });
   }, [onTotalsChange, totals.totalAmount, totals.taxAmount, totals.netAmount]);
-
   const input = (name, label, props = {}) => (
     <Controller
       key={name}
@@ -80,13 +93,17 @@ const GeneralInvoiceForm = ({
       )}
     />
   );
-
   return (
     <form
       noValidate
       onSubmit={handleSubmit(
         (data) => onSubmit(buildGeneralInvoicePayload(data)),
-        () => toast.error('راجع الحقول المطلوبة والأخطاء الموضحة في النموذج.')
+        () =>
+          toast.error(
+            transactionT(
+              'labels.reviewTheRequiredFieldsAndErrorsShownInTheForm'
+            )
+          )
       )}
       className="min-w-0 space-y-6"
     >
@@ -94,9 +111,11 @@ const GeneralInvoiceForm = ({
         <InvoiceSummaryCards showPayments={false} totals={totals} />
       )}
       <section className="min-w-0 rounded-xl border border-gray-200 bg-white p-4 sm:p-6">
-        <h2 className="mb-6 text-lg font-bold">بيانات الفاتورة العامة</h2>
+        <h2 className="mb-6 text-lg font-bold">
+          {transactionT('labels.generalInvoiceDetails')}
+        </h2>
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          {input('invoiceNumber', 'رقم الفاتورة', {
+          {input('invoiceNumber', transactionT('labels.invoiceNumber'), {
             required: true,
             placeholder: 'EXP-2026-0001',
           })}
@@ -106,7 +125,7 @@ const GeneralInvoiceForm = ({
             render={({ field }) => (
               <DateInput
                 {...field}
-                label="تاريخ الفاتورة"
+                label={transactionT('labels.invoiceDate')}
                 required
                 error={errors.invoiceDate?.message}
               />
@@ -118,17 +137,25 @@ const GeneralInvoiceForm = ({
             render={({ field }) => (
               <SearchableSelect
                 {...field}
-                label="مصدر الدفع"
+                label={transactionT('labels.paymentSource')}
                 required
                 error={errors.paymentSource?.message}
                 onChange={(event) => {
                   field.onChange(event);
                   if (event.target.value === 'Cash')
-                    setValue('bankAccountID', '', { shouldValidate: true });
+                    setValue('bankAccountID', '', {
+                      shouldValidate: true,
+                    });
                 }}
                 options={[
-                  { value: 'Cash', label: 'نقدي' },
-                  { value: 'Bank', label: 'بنك' },
+                  {
+                    value: 'Cash',
+                    label: transactionT('labels.cash398'),
+                  },
+                  {
+                    value: 'Bank',
+                    label: transactionT('labels.bank399'),
+                  },
                 ]}
               />
             )}
@@ -140,12 +167,14 @@ const GeneralInvoiceForm = ({
               render={({ field }) => (
                 <SearchableSelect
                   {...field}
-                  label="حساب البنك"
+                  label={transactionT('labels.bankAccount')}
                   required
                   disabled={accountsLoading}
                   error={
                     errors.bankAccountID?.message ||
-                    (accountsError ? 'تعذر تحميل حسابات البنوك' : undefined)
+                    (accountsError
+                      ? transactionT('labels.unableToLoadBankAccounts')
+                      : undefined)
                   }
                   options={buildAllBankAccountOptions(
                     normalizeCollection(accounts)
@@ -154,8 +183,8 @@ const GeneralInvoiceForm = ({
               )}
             />
           )}
-          {input('referenceNumber', 'الرقم المرجعي')}
-          {input('descriptionAr', 'الوصف', {
+          {input('referenceNumber', transactionT('labels.referenceNumber401'))}
+          {input('descriptionAr', transactionT('labels.description'), {
             as: 'textarea',
             containerClass: 'md:col-span-2',
           })}
@@ -185,5 +214,4 @@ const GeneralInvoiceForm = ({
     </form>
   );
 };
-
 export default GeneralInvoiceForm;

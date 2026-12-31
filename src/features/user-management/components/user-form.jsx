@@ -1,3 +1,10 @@
+import {
+  userManagementDir,
+  userManagementName,
+  userManagementMessage,
+} from '../user-management-i18n.js';
+import { useTranslation as useUserManagementTranslation } from 'react-i18next';
+import { useUserManagementFormLanguage } from '../use-user-management-form-language.js';
 import { getErrorMessage } from '../../../shared/lib/toast';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -7,7 +14,6 @@ import FormInput from '../../../shared/ui/input';
 import SearchableSelect from '../../../shared/ui/searchable-select';
 import Toggle from '../../../shared/ui/toggle';
 import { createUserSchema } from '../validation/create-user.validation';
-
 const UserForm = ({
   roles,
   user,
@@ -16,16 +22,21 @@ const UserForm = ({
   companies = [],
   companiesLoading = false,
 }) => {
+  const { t: managementT } = useUserManagementTranslation('userManagement');
   const editing = Boolean(user);
   const {
     control,
     register,
     handleSubmit,
     setError,
+    trigger,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(
-      createUserSchema(roles, user, { allowCompanySelection, companies })
+      createUserSchema(roles, user, {
+        allowCompanySelection,
+        companies,
+      })
     ),
     mode: 'onTouched',
     defaultValues: {
@@ -39,7 +50,7 @@ const UserForm = ({
       companyID: '',
     },
   });
-
+  useUserManagementFormLanguage(errors, trigger);
   const submit = async (values) => {
     const { firstName, lastName, mobileNumber, roleId, password, isActive } =
       values;
@@ -49,21 +60,28 @@ const UserForm = ({
         firstName,
         lastName,
         mobileNumber,
-        ...(editing ? { isActive } : { password }),
+        ...(editing
+          ? {
+              isActive,
+            }
+          : {
+              password,
+            }),
         ...(!editing && allowCompanySelection && values.companyID != null
-          ? { companyID: values.companyID }
+          ? {
+              companyID: values.companyID,
+            }
           : {}),
       });
     } catch (error) {
       setError('root', {
         message: getErrorMessage(
           error,
-          'تعذر حفظ المستخدم. تحقق من البيانات وحاول مرة أخرى.'
+          managementT('labels.unableToSaveTheUserCheckTheDetailsAndTry')
         ),
       });
     }
   };
-
   const input = (name, label, props) => (
     <FormInput
       {...register(name)}
@@ -79,10 +97,9 @@ const UserForm = ({
       {...props}
     />
   );
-
   return (
     <form
-      dir="rtl"
+      dir={userManagementDir()}
       noValidate
       onSubmit={handleSubmit(submit)}
       className="rounded-xl border border-gray-200 bg-white p-6"
@@ -90,25 +107,25 @@ const UserForm = ({
       <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
         <div>
           <h2 className="text-2xl font-bold text-gray-900">
-            المعلومات الأساسية
+            {managementT('labels.basicInformation')}
           </h2>
           <p className="mt-1 text-sm text-gray-500">
             {editing
-              ? 'تعديل بيانات المستخدم والدور المخصص له'
-              : 'إدخال بيانات المستخدم الجديد واختيار دوره'}
+              ? managementT('labels.editTheUserDetailsAndAssignedRole')
+              : managementT('labels.enterTheNewUserDetailsAndSelectARole')}
           </p>
         </div>
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-          {input('firstName', 'الاسم الأول', {
+          {input('firstName', managementT('labels.firstName'), {
             required: true,
             autoComplete: 'given-name',
-            placeholder: 'أدخل الاسم الأول',
+            placeholder: managementT('labels.enterTheFirstName'),
           })}
-          {input('lastName', 'اسم العائلة', {
+          {input('lastName', managementT('labels.lastName'), {
             autoComplete: 'family-name',
-            placeholder: 'أدخل اسم العائلة',
+            placeholder: managementT('labels.enterTheLastName'),
           })}
-          {input('mobileNumber', 'رقم الهاتف', {
+          {input('mobileNumber', managementT('labels.phoneNumber'), {
             required: true,
             type: 'tel',
             autoComplete: 'tel',
@@ -121,8 +138,8 @@ const UserForm = ({
             render={({ field, fieldState }) => (
               <SearchableSelect
                 {...field}
-                label="الدور"
-                placeholder="اختر الدور"
+                label={managementT('labels.role')}
+                placeholder={managementT('labels.selectRole')}
                 options={roles.map((role) => ({
                   value: String(role.id),
                   label: role.name,
@@ -140,15 +157,18 @@ const UserForm = ({
               render={({ field, fieldState }) => (
                 <SearchableSelect
                   {...field}
-                  label="الشركة"
-                  placeholder="نفس شركة المستخدم الحالي"
+                  label={managementT('labels.company')}
+                  placeholder={managementT('labels.currentUserSCompany')}
                   options={[
-                    { value: '', label: 'نفس شركة المستخدم الحالي' },
+                    {
+                      value: '',
+                      label: managementT('labels.currentUserSCompany'),
+                    },
                     ...companies
                       .filter((company) => company.isActive === true)
                       .map((company) => ({
                         value: String(company.companyID),
-                        label: `${company.nameAr || company.nameEn} (${company.companyCode})`,
+                        label: `${userManagementName(company)} (${company.companyCode})`,
                       })),
                   ]}
                   error={fieldState.error?.message}
@@ -159,20 +179,20 @@ const UserForm = ({
           )}
           {!editing && (
             <>
-              {input('password', 'كلمة المرور', {
+              {input('password', managementT('labels.password'), {
                 required: true,
                 type: 'password',
                 autoComplete: 'new-password',
                 dir: 'ltr',
-                placeholder: '8 أحرف على الأقل',
+                placeholder: managementT('labels.atLeast8Characters'),
                 passwordToggle: true,
               })}
-              {input('confirmPassword', 'تأكيد كلمة المرور', {
+              {input('confirmPassword', managementT('labels.confirmPassword'), {
                 required: true,
                 type: 'password',
                 autoComplete: 'new-password',
                 dir: 'ltr',
-                placeholder: 'أعد إدخال كلمة المرور',
+                placeholder: managementT('labels.enterThePasswordAgain'),
                 passwordToggle: true,
               })}
             </>
@@ -181,19 +201,19 @@ const UserForm = ({
         {editing && (
           <Toggle
             {...register('isActive')}
-            label="الحساب نشط"
+            label={managementT('labels.accountIsActive')}
             role="switch"
             disabled={isSubmitting}
           />
         )}
         {!roles.length && (
           <p role="status" className="text-gray-600">
-            لا توجد أدوار متاحة.
+            {managementT('labels.noRolesAreAvailable')}
           </p>
         )}
         {errors.root && (
           <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-700">
-            {errors.root.message}
+            {userManagementMessage(errors.root.message)}
           </p>
         )}
         <div className="flex justify-end gap-3 border-t border-gray-100 pt-4">
@@ -204,22 +224,25 @@ const UserForm = ({
           >
             <Save size={16} aria-hidden="true" />
             {isSubmitting
-              ? 'جاري الحفظ...'
+              ? managementT('labels.saving')
               : editing
-                ? 'حفظ التغييرات'
-                : 'إضافة المستخدم'}
+                ? managementT('labels.saveChanges')
+                : managementT('labels.addUser')}
           </button>
           <Link
             to="/users"
             className="flex items-center gap-2 rounded-lg border border-gray-300 px-5 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
           >
-            إلغاء
-            <ArrowLeft size={16} aria-hidden="true" />
+            {managementT('labels.cancel')}
+            <ArrowLeft
+              className="rtl:rotate-180"
+              size={16}
+              aria-hidden="true"
+            />
           </Link>
         </div>
       </fieldset>
     </form>
   );
 };
-
 export default UserForm;

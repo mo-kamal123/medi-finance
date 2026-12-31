@@ -1,17 +1,27 @@
+import { useTranslation } from 'react-i18next';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import { BookOpen } from 'lucide-react';
 import { canViewRoute } from '../../features/auth/route-permissions';
 
-const PartyLedgerButton = ({ partyType, partyId, customerPolicyId, variant = 'default' }) => {
+const PartyLedgerButton = ({
+  partyType,
+  partyId,
+  customerPolicyId,
+  variant = 'default',
+}) => {
+  const { t } = useTranslation('common');
   const navigate = useNavigate();
   const permissions = useOutletContext();
 
   if (!canViewRoute(permissions, '/general-ledger')) return null;
 
-  const hasPartyId = Number.isSafeInteger(Number(partyId)) && Number(partyId) > 0;
-  const hasRequiredIds = hasPartyId && (partyType !== 'customer' || (
-    Number.isSafeInteger(Number(customerPolicyId)) && Number(customerPolicyId) > 0
-  ));
+  const hasPartyId =
+    Number.isSafeInteger(Number(partyId)) && Number(partyId) > 0;
+  const hasRequiredIds =
+    hasPartyId &&
+    (partyType !== 'customer' ||
+      (Number.isSafeInteger(Number(customerPolicyId)) &&
+        Number(customerPolicyId) > 0));
 
   return (
     <button
@@ -20,7 +30,9 @@ const PartyLedgerButton = ({ partyType, partyId, customerPolicyId, variant = 'de
       onClick={(event) => {
         event.stopPropagation();
         if (!hasRequiredIds) return;
-        const params = new URLSearchParams({ [`${partyType}Id`]: String(partyId) });
+        const params = new URLSearchParams({
+          [`${partyType}Id`]: String(partyId),
+        });
         if (partyType === 'customer') {
           params.set('customerPolicyId', String(customerPolicyId));
         }
@@ -33,7 +45,7 @@ const PartyLedgerButton = ({ partyType, partyId, customerPolicyId, variant = 'de
       }`}
     >
       <BookOpen size={16} />
-      كشف حساب
+      {t('actions.viewLedger')}
     </button>
   );
 };

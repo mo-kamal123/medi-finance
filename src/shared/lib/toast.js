@@ -1,4 +1,7 @@
-import { FORBIDDEN_MESSAGE } from './http-messages';
+import {
+  getForbiddenMessage,
+  getUnexpectedErrorMessage,
+} from './http-messages';
 let toastId = 0;
 const listeners = new Set();
 
@@ -32,13 +35,13 @@ export const toast = {
   info: (message, options) => createToast('info', message, options),
 };
 
-export const getErrorMessage = (error, fallback = 'حدث خطأ غير متوقع') => {
-  if (error?.response?.status === 403) return FORBIDDEN_MESSAGE;
+export const getErrorMessage = (error, fallback) => {
+  if (error?.response?.status === 403) return getForbiddenMessage();
   return (
     error?.response?.data?.detail ||
     error?.response?.data?.message ||
     error?.response?.data?.title ||
     error?.message ||
-    fallback
+    (fallback ?? getUnexpectedErrorMessage())
   );
 };

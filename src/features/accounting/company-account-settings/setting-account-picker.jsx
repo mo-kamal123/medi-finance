@@ -1,3 +1,9 @@
+import {
+  settingName,
+  settingAccountName,
+  accountSettingsMessage,
+} from './account-settings-i18n.js';
+import { useTranslation as useAccountSettingsTranslation } from 'react-i18next';
 import { useId, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, Search } from 'lucide-react';
@@ -11,7 +17,6 @@ import {
   accountLabel,
   settingsErrorMessage,
 } from './company-account-settings.utils';
-
 const SettingAccountPicker = ({
   setting,
   selected,
@@ -19,6 +24,7 @@ const SettingAccountPicker = ({
   onChange,
   onValidationChange,
 }) => {
+  const { t: managementT } = useAccountSettingsTranslation('accountSettings');
   const id = useId();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -37,7 +43,6 @@ const SettingAccountPicker = ({
       searchSettingAccounts(query, setting.accountType, signal),
     enabled: open && !disabled && query.length > 0,
   });
-
   const select = async (account) => {
     if (disabled || selecting.current) return;
     selecting.current = true;
@@ -57,20 +62,23 @@ const SettingAccountPicker = ({
       setValidating(false);
     }
   };
-
   return (
     <div className="space-y-3">
       <button
         type="button"
         disabled={disabled || validating}
-        aria-label={`اختيار حساب: ${setting.nameAr || setting.purpose}`}
+        aria-label={managementT('labels.chooseAccount', {
+          value1: settingName(setting),
+        })}
         aria-expanded={open && !disabled}
         aria-controls={`${id}-search`}
         onClick={() => setOpen((value) => !value)}
         className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white px-3 py-2 text-start text-sm text-gray-700 hover:border-primary/50 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500"
       >
         <span className="min-w-0 break-words">
-          {selected ? accountLabel(selected) : 'اختر حسابًا من شجرة الحسابات'}
+          {selected
+            ? accountLabel(selected)
+            : managementT('labels.selectAnAccountFromTheChartOfAccounts')}
         </span>
         <ChevronDown size={16} className="shrink-0" aria-hidden="true" />
       </button>
@@ -87,7 +95,7 @@ const SettingAccountPicker = ({
             className="flex items-center gap-2 text-xs font-medium text-gray-600"
           >
             <Search size={14} aria-hidden="true" />
-            البحث باسم أو كود الحساب
+            {managementT('labels.searchByAccountNameOrCode')}
           </label>
           <input
             id={`${id}-query`}
@@ -95,37 +103,44 @@ const SettingAccountPicker = ({
             value={search}
             disabled={validating}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="اكتب اسم الحساب أو الكود"
+            placeholder={managementT('labels.enterTheAccountNameOrCode')}
             className="min-h-11 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
           />
           <p className="text-xs text-gray-500">
-            تظهر الحسابات النشطة وغير المقفلة فقط.
-            {!setting.allowParent &&
-              ' يُشترط أن يكون الحساب نهائيًا بلا أبناء.'}
+            {managementT('labels.onlyActiveUnlockedAccountsAreShown', {
+              value1: !setting.allowParent
+                ? managementT(
+                    'labels.theAccountMustBeAPostingAccountWithNoChildren'
+                  )
+                : '',
+            })}
           </p>
           {search.trim() && (query !== search.trim() || results.isFetching) ? (
             <p role="status" className="text-sm text-gray-500">
-              جاري البحث...
+              {managementT('labels.searching')}
             </p>
           ) : results.isError ? (
             <div role="alert" className="text-sm text-red-700">
-              {settingsErrorMessage(results.error, 'تعذر البحث عن الحسابات')}{' '}
+              {settingsErrorMessage(
+                results.error,
+                managementT('labels.unableToSearchAccounts')
+              )}{' '}
               <button
                 type="button"
                 className="underline"
                 onClick={() => void results.refetch()}
               >
-                إعادة المحاولة
+                {managementT('labels.retry')}
               </button>
             </div>
           ) : query && results.data?.length === 0 ? (
             <p className="text-sm text-gray-500">
-              لا توجد حسابات مناسبة لنتيجة البحث.
+              {managementT('labels.noSuitableAccountsMatchYourSearch')}
             </p>
           ) : (
             <ul
               className="max-h-60 space-y-1 overflow-y-auto"
-              aria-label="نتائج البحث عن الحسابات"
+              aria-label={managementT('labels.accountSearchResults')}
             >
               {(query === search.trim() ? (results.data ?? []) : []).map(
                 (account) => (
@@ -138,7 +153,7 @@ const SettingAccountPicker = ({
                     >
                       <bdi className="font-semibold">{account.accountCode}</bdi>
                       <span className="mx-2">—</span>
-                      {account.nameAr || account.accountName || account.nameEn}
+                      {settingAccountName(account)}
                     </button>
                   </li>
                 )
@@ -147,12 +162,12 @@ const SettingAccountPicker = ({
           )}
           {validating && (
             <p role="status" className="text-sm text-primary">
-              جاري التحقق من الحساب...
+              {managementT('labels.validatingAccount')}
             </p>
           )}
           {selectionError && (
             <p role="alert" className="text-sm text-red-700">
-              {selectionError}
+              {accountSettingsMessage(selectionError)}
             </p>
           )}
         </div>
@@ -160,5 +175,4 @@ const SettingAccountPicker = ({
     </div>
   );
 };
-
 export default SettingAccountPicker;

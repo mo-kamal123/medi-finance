@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useOutletContext } from 'react-router-dom';
 import { CalendarRange, Plus, RefreshCw, X } from 'lucide-react';
+import PeriodActionsMenu from './period-actions-menu';
 import Breadcrumb from '../../../shared/ui/breadcrumb';
 import Table from '../../../shared/ui/table';
 import FormInput from '../../../shared/ui/input';
@@ -13,7 +14,6 @@ import { formatDate } from '../../../shared/utils/formatters';
 import { getErrorMessage, toast } from '../../../shared/lib/toast';
 import {
   getFinancialPeriods,
-  getFinancialPeriod,
   saveFinancialPeriod,
   changeFinancialPeriodState,
 } from './financial-periods.api';
@@ -69,7 +69,7 @@ const invalidatePeriods = (client) =>
   client.invalidateQueries({
     predicate: (query) => query.queryKey.includes('financial-periods'),
   });
-const PeriodEditor = ({
+export const PeriodEditor = ({
   period,
   periodId,
   mode,
@@ -252,17 +252,11 @@ const FinancialPeriodsPage = () => {
   const client = useQueryClient();
   const [search, setSearch] = useState('');
   const searchName = useDebounce(search.trim(), 300);
-  const [selection, setSelection] = useState(null);
   const [confirmation, setConfirmation] = useState(null);
   const [resultError, setResultError] = useState('');
   const list = useQuery({
     queryKey: ['financial-periods', 'list', searchName],
     queryFn: ({ signal }) => getFinancialPeriods(searchName, signal),
-  });
-  const detail = useQuery({
-    queryKey: ['financial-periods', 'detail', selection?.id],
-    queryFn: ({ signal }) => getFinancialPeriod(selection.id, signal),
-    enabled: Boolean(selection?.id),
   });
   const mutation = useMutation({
     mutationFn: async ({ period, action }) => {
@@ -295,12 +289,10 @@ const FinancialPeriodsPage = () => {
   });
   const columns = [
     {
-      header: t('accounting:labels.periodNameInArabic'),
-      key: 'nameAr',
-    },
-    {
-      header: t('accounting:labels.periodNameInEnglish'),
-      key: 'nameEn',
+      header: t('accounting:labels.periodName'),
+      key: 'name',
+      type: 'custom',
+      render: (row) => financialPeriodName(row),
     },
     {
       header: t('accounting:labels.periodType'),
@@ -375,53 +367,12 @@ const FinancialPeriodsPage = () => {
       key: 'actions',
       type: 'custom',
       render: (row) => (
-        <div className="flex min-w-64 gap-2">
-          <button
-            type="button"
-            onClick={() =>
-              setSelection({
-                id: financialPeriodId(row),
-                mode: 'view',
-              })
-            }
-            className="rounded-lg border border-gray-200 px-3 py-2 text-sm text-primary"
-          >
-            {t('accounting:labels.view')}
-          </button>
-          <button
-            type="button"
-            disabled={!canEdit || mutation.isPending}
-            onClick={() =>
-              setSelection({
-                id: financialPeriodId(row),
-                mode: 'edit',
-              })
-            }
-            className="rounded-lg border border-gray-200 px-3 py-2 text-sm disabled:opacity-40"
-          >
-            {t('accounting:labels.edit')}
-          </button>
-          <button
-            type="button"
-            disabled={
-              !canEdit || mutation.isPending || periodState(row) === 'inactive'
-            }
-            onClick={() =>
-              setConfirmation({
-                period: row,
-                action:
-                  row.isClosed === true || periodState(row) === 'closed'
-                    ? 'reopen'
-                    : 'close',
-              })
-            }
-            className="rounded-lg border border-gray-200 px-3 py-2 text-sm disabled:opacity-40"
-          >
-            {row.isClosed === true || periodState(row) === 'closed'
-              ? t('accounting:labels.reopen2')
-              : t('accounting:labels.close')}
-          </button>
-        </div>
+        <PeriodActionsMenu
+          period={row}
+          canEdit={canEdit}
+          isPending={mutation.isPending}
+          onConfirm={setConfirmation}
+        />
       ),
     },
   ];
@@ -456,9 +407,11 @@ const FinancialPeriodsPage = () => {
           type="button"
           disabled={!canCreate || mutation.isPending}
           onClick={() =>
-            setSelection({
-              mode: 'new',
-            })
+            window.open(
+              '/financial-periods/new',
+              '_blank',
+              'noopener,noreferrer'
+            )
           }
           className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm text-white disabled:opacity-40"
         >
@@ -493,43 +446,6 @@ const FinancialPeriodsPage = () => {
           {resultError}
         </div>
       )}
-      {selection?.mode === 'new' && (
-        <PeriodEditor
-          key="new"
-          mode="new"
-          canCreate={canCreate}
-          canEdit={canEdit}
-          onClose={() => setSelection(null)}
-        />
-      )}
-      {selection?.id &&
-        (detail.isPending ? (
-          <p role="status">{t('accounting:labels.loadingPeriodDetails')}</p>
-        ) : detail.isError ? (
-          <div role="alert" className="rounded-xl bg-red-50 p-4 text-red-700">
-            {getErrorMessage(
-              detail.error,
-              t('accounting:labels.unableToLoadThePeriod')
-            )}{' '}
-            <button
-              type="button"
-              className="underline"
-              onClick={() => detail.refetch()}
-            >
-              {t('accounting:labels.retry')}
-            </button>
-          </div>
-        ) : (
-          <PeriodEditor
-            key={`${selection.id}:${selection.mode}:${detail.dataUpdatedAt}`}
-            period={detail.data}
-            periodId={selection.id}
-            mode={selection.mode}
-            canCreate={canCreate}
-            canEdit={canEdit}
-            onClose={() => setSelection(null)}
-          />
-        ))}
       {list.isPending ? (
         <p role="status" className="p-8 text-center text-gray-500">
           {t('accounting:labels.loadingFinancialPeriods')}
@@ -550,6 +466,8 @@ const FinancialPeriodsPage = () => {
         </div>
       ) : (
         <Table
+          tableClassName="whitespace-nowrap [&_th]:min-w-32 [&_td]:min-w-32 [&_th:first-child]:min-w-48 [&_td:first-child]:min-w-48 [&_th:last-child]:min-w-20 [&_td:last-child]:min-w-20 [&_th:last-child]:w-20"
+          showTopScrollbar
           columns={columns}
           data={list.data ?? []}
           emptyMessage={t(

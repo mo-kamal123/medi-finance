@@ -1,3 +1,4 @@
+import { Translation } from 'react-i18next';
 import { companiesRoutes } from '../../features/companies/routes';
 import { createBrowserRouter } from 'react-router-dom';
 import { lazyPage } from '../../shared/lib/lazy-page';
@@ -18,7 +19,9 @@ export const router = createBrowserRouter([
         path: '/auth',
         element: lazyPage(
           () => import('../layouts/auth-layout'),
-          'جاري تحميل صفحة تسجيل الدخول...'
+          <Translation ns="common">
+            {(t) => t('status.loadingLogin')}
+          </Translation>
         ),
         children: [...authRoutes],
       },
@@ -26,14 +29,16 @@ export const router = createBrowserRouter([
         path: '/',
         element: lazyPage(
           () => import('../layouts/root-layout'),
-          'جاري تحميل التطبيق...'
+          <Translation ns="common">{(t) => t('status.loadingApp')}</Translation>
         ),
         children: [
           {
             index: true,
             element: lazyPage(
               () => import('../../features/dashboard/pages/home'),
-              'جاري تحميل الصفحة الرئيسية...'
+              <Translation ns="common">
+                {(t) => t('status.loadingHome')}
+              </Translation>
             ),
           },
           // accounting routes

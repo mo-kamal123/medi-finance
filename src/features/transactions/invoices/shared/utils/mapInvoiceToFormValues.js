@@ -1,3 +1,8 @@
+import {
+  transactionsT,
+  transactionName,
+  transactionLabel,
+} from '../../../transactions-i18n.js';
 // Form ↔ API mapping helpers.
 
 export const createEmptyDetail = () => ({
@@ -8,67 +13,92 @@ export const createEmptyDetail = () => ({
   taxPercentage: '0',
   isTaxable: true,
 });
-
 export const INVOICE_STATUS_OPTIONS = [
-  { value: '0', label: 'مسودة' },
-  { value: '1', label: 'مرحل' },
-  { value: '2', label: 'مدفوعة' },
-  { value: '3', label: 'متأخرة' },
+  {
+    value: '0',
+    get label() {
+      return transactionsT('transactions:labels.draft');
+    },
+  },
+  {
+    value: '1',
+    get label() {
+      return transactionsT('transactions:labels.posted');
+    },
+  },
+  {
+    value: '2',
+    get label() {
+      return transactionsT('transactions:labels.paid503');
+    },
+  },
+  {
+    value: '3',
+    get label() {
+      return transactionsT('transactions:labels.overdue');
+    },
+  },
 ];
-
 const getStatusOptionValue = (status) =>
   String(status?.id ?? status?.statusId ?? status?.value ?? '');
-
 const getStatusOptionLabel = (status) =>
   status?.nameAr ?? status?.name ?? status?.nameEn ?? status?.label ?? '';
-
 export const resolveInvoiceStatusId = (invoice, statuses = []) => {
   if (invoice?.statusId !== undefined && invoice?.statusId !== null) {
     return String(invoice.statusId);
   }
-
   const statusText = String(invoice?.status ?? '').trim();
   if (!statusText) return '0';
-
-  const fromApi = statuses.find(
-    (option) =>
-      getStatusOptionLabel(option) === statusText ||
-      getStatusOptionValue(option) === statusText
+  const fromApi = statuses.find((option) =>
+    [
+      option.nameAr,
+      option.nameEn,
+      option.name,
+      option.label,
+      getStatusOptionValue(option),
+    ].some(
+      (value) =>
+        String(value ?? '')
+          .trim()
+          .toLowerCase() === statusText.toLowerCase()
+    )
   );
   if (fromApi) return getStatusOptionValue(fromApi);
-
-  const fromFallback = INVOICE_STATUS_OPTIONS.find(
-    (option) =>
-      option.label === statusText ||
-      option.label.toLowerCase() === statusText.toLowerCase()
-  );
-  if (fromFallback) return fromFallback.value;
-
+  const fallbackIds = {
+    مسودة: '0',
+    draft: '0',
+    مرحل: '1',
+    posted: '1',
+    مدفوعة: '2',
+    paid: '2',
+    متأخرة: '3',
+    overdue: '3',
+  };
+  if (fallbackIds[statusText.toLowerCase()])
+    return fallbackIds[statusText.toLowerCase()];
   return '0';
 };
-
 export const getInvoiceStatusName = (statusId, statuses = []) => {
   const fromApi = statuses.find(
     (option) => getStatusOptionValue(option) === String(statusId)
   );
-  if (fromApi) return getStatusOptionLabel(fromApi);
-
+  if (fromApi)
+    return transactionLabel(
+      transactionName(fromApi) || getStatusOptionLabel(fromApi)
+    );
   const fromFallback = INVOICE_STATUS_OPTIONS.find(
     (option) => option.value === String(statusId)
   );
-  return fromFallback?.label || 'مسودة';
+  return fromFallback?.label || transactionsT('transactions:labels.draft');
 };
-
 export const getTodayDateInputValue = () => {
   const today = new Date();
-
   return [
     today.getFullYear(),
     String(today.getMonth() + 1).padStart(2, '0'),
     String(today.getDate()).padStart(2, '0'),
   ].join('-');
 };
-
 export const defaultValues = {
   invoiceNumber: '',
   descriptionAr: '',
@@ -84,28 +114,28 @@ export const defaultValues = {
   statusId: '0',
   details: [createEmptyDetail()],
 };
-
 export const toDateInputValue = (value) => {
   if (!value) return '';
   return String(value).split('T')[0];
 };
-
 export const mapInvoiceTaxes = (taxes = []) =>
   taxes.map((tax) => ({
     taxID: String(tax.taxID),
     rate: String(tax.rate ?? 0),
     isAdded: tax.isAdded ?? tax.taxType !== 'Withholding',
   }));
-
 export const buildInvoiceTaxesPayload = (taxes = []) =>
   taxes.map((tax) => ({
     taxID: Number(tax.taxID),
     rate: Number(tax.rate),
     isAdded: tax.isAdded,
   }));
-
 const mapDetailToForm = (item) => ({
-  ...(item.invoiceDetailID ? { invoiceDetailID: item.invoiceDetailID } : {}),
+  ...(item.invoiceDetailID
+    ? {
+        invoiceDetailID: item.invoiceDetailID,
+      }
+    : {}),
   isTaxable: item.isTaxable ?? true,
   productServiceID: item.productServiceID ? String(item.productServiceID) : '',
   quantity:
@@ -125,19 +155,16 @@ const mapDetailToForm = (item) => ({
       ? String(item.taxPercentage)
       : '0',
 });
-
 export const mapInvoiceToFormValues = (invoice, statuses = []) => {
   if (!invoice || Object.keys(invoice).length === 0) {
     return defaultValues;
   }
-
   const sourceDetails =
     invoice.details?.length > 0
       ? invoice.details
       : invoice.invoiceDetails?.length > 0
         ? invoice.invoiceDetails
         : [];
-
   return {
     invoiceNumber: invoice.invoiceNumber || '',
     descriptionAr: invoice.descriptionAr ?? invoice.description ?? '',
@@ -156,7 +183,6 @@ export const mapInvoiceToFormValues = (invoice, statuses = []) => {
         : [createEmptyDetail()],
   };
 };
-
 export const buildInvoicePayload = (
   data,
   { isEditMode = false, useInvoiceTaxes = true } = {}
@@ -167,12 +193,20 @@ export const buildInvoicePayload = (
   dueDate: new Date(data.dueDate).toISOString(),
   invoiceTypeID: Number(data.invoiceTypeID),
   ...(data.customerAccountCode
-    ? { customerAccountCode: data.customerAccountCode }
-    : { customerID: data.customerID ? Number(data.customerID) : null }),
+    ? {
+        customerAccountCode: data.customerAccountCode,
+      }
+    : {
+        customerID: data.customerID ? Number(data.customerID) : null,
+      }),
   supplierID: data.supplierID ? Number(data.supplierID) : null,
   ...(useInvoiceTaxes
-    ? { taxes: buildInvoiceTaxesPayload(data.taxes) }
-    : { taxAmount: Number(data.taxAmount) }),
+    ? {
+        taxes: buildInvoiceTaxesPayload(data.taxes),
+      }
+    : {
+        taxAmount: Number(data.taxAmount),
+      }),
   discountAmount: Number(data.discountAmount),
   statusId: Number(data.statusId),
   details: data.details.map((item) => {
@@ -182,14 +216,16 @@ export const buildInvoicePayload = (
       unitPrice: Number(item.unitPrice),
       discountPercentage: Number(item.discountPercentage),
       ...(useInvoiceTaxes
-        ? { isTaxable: item.isTaxable ?? true }
-        : { taxPercentage: Number(item.taxPercentage) }),
+        ? {
+            isTaxable: item.isTaxable ?? true,
+          }
+        : {
+            taxPercentage: Number(item.taxPercentage),
+          }),
     };
-
     if (isEditMode && item.invoiceDetailID) {
       detail.invoiceDetailID = Number(item.invoiceDetailID);
     }
-
     return detail;
   }),
 });

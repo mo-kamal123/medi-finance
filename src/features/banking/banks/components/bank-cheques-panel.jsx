@@ -1,3 +1,5 @@
+import { bankingT, bankingName, bankingLabel } from '../../banking-i18n.js';
+import { useTranslation as useBankingTranslation } from 'react-i18next';
 import { useMemo, useState } from 'react';
 import { Eye, FileText, Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -7,9 +9,11 @@ import DateInput from '../../../../shared/ui/date-input';
 import FormInput from '../../../../shared/ui/input';
 import FilterBar from '../../../../shared/ui/filter-bar';
 import { useDebounce } from '../../../../shared/lib/use-debounce';
-import { formatCurrency, formatDate } from '../../../../shared/utils/formatters';
+import {
+  formatCurrency,
+  formatDate,
+} from '../../../../shared/utils/formatters';
 import { useCheques } from '../../cheques/hooks/cheques.queries';
-
 const EMPTY_FILTERS = {
   searchTerm: '',
   type: '',
@@ -17,19 +21,46 @@ const EMPTY_FILTERS = {
   receiptDate: '',
   dueDate: '',
 };
-
 const TYPE_OPTIONS = [
-  { value: '0', label: 'قبض' },
-  { value: '1', label: 'صرف' },
+  {
+    value: '0',
+    get label() {
+      return bankingT('banking:labels.receipt');
+    },
+  },
+  {
+    value: '1',
+    get label() {
+      return bankingT('banking:labels.payment');
+    },
+  },
 ];
-
 const STATUS_OPTIONS = [
-  { value: '0', label: 'قيد الانتظار' },
-  { value: '1', label: 'مستلمة' },
-  { value: '2', label: 'مستحقة' },
-  { value: '3', label: 'ملغاة' },
+  {
+    value: '0',
+    get label() {
+      return bankingT('banking:labels.pending');
+    },
+  },
+  {
+    value: '1',
+    get label() {
+      return bankingT('banking:labels.received');
+    },
+  },
+  {
+    value: '2',
+    get label() {
+      return bankingT('banking:labels.due');
+    },
+  },
+  {
+    value: '3',
+    get label() {
+      return bankingT('banking:labels.cancelled');
+    },
+  },
 ];
-
 const STATUS_PALETTE = [
   'bg-sky-100 text-sky-700',
   'bg-amber-100 text-amber-700',
@@ -44,7 +75,6 @@ const STATUS_PALETTE = [
   'bg-fuchsia-100 text-fuchsia-700',
   'bg-blue-100 text-blue-700',
 ];
-
 const STATUS_STYLES = {
   'تم الاستلام': 'bg-sky-100 text-sky-700',
   'تحت التحصيل': 'bg-amber-100 text-amber-700',
@@ -52,44 +82,42 @@ const STATUS_STYLES = {
   مرفوض: 'bg-rose-100 text-rose-700',
   مرتد: 'bg-orange-100 text-orange-700',
 };
-
 const getStatusStyle = (statusName) => {
-  const key = String(statusName || '').trim().toLowerCase();
+  const key = String(statusName || '')
+    .trim()
+    .toLowerCase();
   if (!key) return 'bg-gray-100 text-gray-700';
   if (STATUS_STYLES[key]) return STATUS_STYLES[key];
   const hash = [...key].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
   return STATUS_PALETTE[hash % STATUS_PALETTE.length];
 };
-
-const PrimaryBadge = ({ children }) => (
-  <span className="inline-block whitespace-nowrap rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
-    {children || '-'}
-  </span>
-);
-
-const StatusBadge = ({ children }) => (
-  <span
-    className={`inline-block max-w-[120px] truncate whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold ${getStatusStyle(children)}`}
-  >
-    {children || '-'}
-  </span>
-);
-
+const PrimaryBadge = ({ children }) => {
+  useBankingTranslation('banking');
+  return (
+    <span className="inline-block whitespace-nowrap rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
+      {bankingLabel(children) || '-'}
+    </span>
+  );
+};
+const StatusBadge = ({ children, statusKey }) => {
+  useBankingTranslation('banking');
+  return (
+    <span
+      className={`inline-block max-w-[120px] truncate whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold ${getStatusStyle(statusKey ?? children)}`}
+    >
+      {bankingLabel(children) || '-'}
+    </span>
+  );
+};
 const BankChequesPanel = ({ bankId }) => {
+  const { t: bankT } = useBankingTranslation('banking');
   const navigate = useNavigate();
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [pageNumber, setPageNumber] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-
   const debouncedSearch = useDebounce(filters.searchTerm, 500);
-
   const { data = [], isLoading } = useCheques();
-
-  const allCheques = useMemo(
-    () => (Array.isArray(data) ? data : []),
-    [data]
-  );
-
+  const allCheques = useMemo(() => (Array.isArray(data) ? data : []), [data]);
   const filteredCheques = useMemo(() => {
     const term = debouncedSearch.trim().toLowerCase();
     return allCheques.filter((chq) => {
@@ -103,8 +131,9 @@ const BankChequesPanel = ({ bankId }) => {
         }
       }
       if (filters.status !== '') {
-        const raw =
-          String(chq.chequeStatusID ?? chq.statusID ?? chq.chequeStatusType ?? '');
+        const raw = String(
+          chq.chequeStatusID ?? chq.statusID ?? chq.chequeStatusType ?? ''
+        );
         if (raw !== String(filters.status)) {
           return false;
         }
@@ -137,7 +166,6 @@ const BankChequesPanel = ({ bankId }) => {
       return true;
     });
   }, [allCheques, filters, debouncedSearch, bankId]);
-
   const pagination = useMemo(() => {
     const start = (pageNumber - 1) * pageSize;
     return {
@@ -147,22 +175,21 @@ const BankChequesPanel = ({ bankId }) => {
       pageSize,
     };
   }, [filteredCheques, pageNumber, pageSize]);
-
   const handleChange = (key, value) => {
-    setFilters((prev) => ({ ...prev, [key]: value }));
+    setFilters((prev) => ({
+      ...prev,
+      [key]: value,
+    }));
     setPageNumber(1);
   };
-
   const handleReset = () => {
     setFilters(EMPTY_FILTERS);
     setPageNumber(1);
   };
-
   const activeFilterCount = useMemo(
     () => Object.values(filters).filter((v) => v !== '').length,
     [filters]
   );
-
   const extraFilterCount = useMemo(
     () =>
       Object.entries(filters)
@@ -170,58 +197,60 @@ const BankChequesPanel = ({ bankId }) => {
         .filter(([, value]) => value !== '').length,
     [filters]
   );
-
   const primaryFilters = [
     <FormInput
       key="search"
-      label="بحث"
+      label={bankT('labels.search')}
       icon={Search}
       value={filters.searchTerm}
       onChange={(event) => handleChange('searchTerm', event.target.value)}
-      placeholder="ابحث برقم الشيك أو الطرف"
+      placeholder={bankT('labels.searchByChequeNumberOrParty')}
       autoFocus
     />,
     <SearchableSelect
       key="type"
-      label="نوع الشيك"
+      label={bankT('labels.chequeType')}
       value={filters.type || ''}
       onChange={(event) => handleChange('type', event.target.value)}
-      placeholder="الكل"
+      placeholder={bankT('labels.all')}
       options={TYPE_OPTIONS}
     />,
     <SearchableSelect
       key="status"
-      label="الحالة"
+      label={bankT('labels.status')}
       value={filters.status || ''}
       onChange={(event) => handleChange('status', event.target.value)}
-      placeholder="كل الحالات"
+      placeholder={bankT('labels.allStatuses')}
       options={STATUS_OPTIONS}
     />,
   ];
-
   const extraFilters = [
     <DateInput
       key="receiptDate"
-      label="تاريخ الاستلام"
+      label={bankT('labels.receiptDate')}
       value={filters.receiptDate || ''}
       onChange={(event) => handleChange('receiptDate', event.target.value)}
     />,
     <DateInput
       key="dueDate"
-      label="تاريخ الاستحقاق"
+      label={bankT('labels.dueDate')}
       value={filters.dueDate || ''}
       onChange={(event) => handleChange('dueDate', event.target.value)}
     />,
   ];
-
   return (
     <section className="rounded-xl border border-gray-200 bg-white p-6">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-gray-900">الشيكات</h2>
+          <h2 className="text-xl font-bold text-gray-900">
+            {bankT('labels.cheques')}
+          </h2>
           <p className="mt-1 text-sm text-gray-500">
-            جميع الشيكات
-            {filteredCheques.length ? ` (${filteredCheques.length} شيك)` : ''}
+            {bankT('labels.allCheques', {
+              value1: filteredCheques.length
+                ? bankT('counts.cheques', { count: filteredCheques.length })
+                : '',
+            })}
           </p>
         </div>
         {bankId && (
@@ -231,7 +260,7 @@ const BankChequesPanel = ({ bankId }) => {
             className="flex items-center gap-1.5 rounded-xl border border-primary/20 bg-primary/5 px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary/10"
           >
             <FileText size={16} />
-            تقرير الشيكات
+            {bankT('labels.chequeReport')}
           </button>
         )}
       </div>
@@ -252,22 +281,40 @@ const BankChequesPanel = ({ bankId }) => {
         <table className="min-w-full border-collapse text-sm">
           <thead className="bg-primary/90 text-white">
             <tr>
-              <th className="p-3 text-right font-semibold">رقم الشيك</th>
-              <th className="p-3 text-right font-semibold">تاريخ الشيك</th>
-              <th className="p-3 text-right font-semibold">القيمة</th>
-              <th className="p-3 text-right font-semibold">العميل/المورد</th>
-              <th className="p-3 text-right font-semibold">نوع المعاملة</th>
-              <th className="p-3 text-right font-semibold">تاريخ الاستلام</th>
-              <th className="p-3 text-right font-semibold">تاريخ الاستحقاق</th>
-              <th className="p-3 text-right font-semibold">الحالة</th>
-              <th className="p-3 text-center font-semibold">الإجراءات</th>
+              <th className="p-3 text-start font-semibold">
+                {bankT('labels.chequeNumber')}
+              </th>
+              <th className="p-3 text-start font-semibold">
+                {bankT('labels.chequeDate')}
+              </th>
+              <th className="p-3 text-start font-semibold">
+                {bankT('labels.value')}
+              </th>
+              <th className="p-3 text-start font-semibold">
+                {bankT('labels.customerSupplier')}
+              </th>
+              <th className="p-3 text-start font-semibold">
+                {bankT('labels.transactionType')}
+              </th>
+              <th className="p-3 text-start font-semibold">
+                {bankT('labels.receiptDate')}
+              </th>
+              <th className="p-3 text-start font-semibold">
+                {bankT('labels.dueDate')}
+              </th>
+              <th className="p-3 text-start font-semibold">
+                {bankT('labels.status')}
+              </th>
+              <th className="p-3 text-center font-semibold">
+                {bankT('labels.actions')}
+              </th>
             </tr>
           </thead>
           <tbody>
             {isLoading ? (
               <tr>
                 <td colSpan={9} className="p-10 text-center text-gray-400">
-                  جاري تحميل الشيكات...
+                  {bankT('labels.loadingCheques')}
                 </td>
               </tr>
             ) : pagination.items.length > 0 ? (
@@ -287,17 +334,17 @@ const BankChequesPanel = ({ bankId }) => {
                     {formatCurrency(chq.amount)}
                   </td>
                   <td className="whitespace-nowrap p-3">
-                    {chq.partyNameAr ||
-                      chq.customerNameAr ||
-                      chq.supplierNameAr ||
+                    {bankingName(chq, 'partyName') ||
+                      bankingName(chq, 'customerName') ||
+                      bankingName(chq, 'supplierName') ||
                       '-'}
                   </td>
                   <td className="whitespace-nowrap p-3">
                     <PrimaryBadge>
-                      {chq.transactionTypeNameAr ||
+                      {bankingName(chq, 'transactionTypeName') ||
                         (Number(chq.transactionType ?? chq.type) === 1
-                          ? 'صرف'
-                          : 'قبض')}
+                          ? bankT('labels.payment')
+                          : bankT('labels.receipt'))}
                     </PrimaryBadge>
                   </td>
                   <td className="whitespace-nowrap p-3">
@@ -307,7 +354,13 @@ const BankChequesPanel = ({ bankId }) => {
                     {formatDate(chq.dueDate)}
                   </td>
                   <td className="whitespace-nowrap p-3">
-                    <StatusBadge>{chq.statusNameAr || chq.status}</StatusBadge>
+                    <StatusBadge
+                      statusKey={
+                        chq.statusNameAr || chq.statusName || chq.status
+                      }
+                    >
+                      {bankingName(chq, 'statusName') || chq.status}
+                    </StatusBadge>
                   </td>
                   <td className="p-3">
                     <div className="flex justify-center">
@@ -315,7 +368,7 @@ const BankChequesPanel = ({ bankId }) => {
                         type="button"
                         onClick={() => navigate(`/cheques/${chq.chequeID}`)}
                         className="text-gray-500 hover:text-blue-800"
-                        title="فتح"
+                        title={bankT('labels.open')}
                       >
                         <Eye size={18} />
                       </button>
@@ -326,7 +379,7 @@ const BankChequesPanel = ({ bankId }) => {
             ) : (
               <tr>
                 <td colSpan={9} className="p-6 text-center text-gray-400">
-                  لا توجد شيكات مطابقة
+                  {bankT('labels.noMatchingCheques')}
                 </td>
               </tr>
             )}
@@ -349,5 +402,4 @@ const BankChequesPanel = ({ bankId }) => {
     </section>
   );
 };
-
 export default BankChequesPanel;

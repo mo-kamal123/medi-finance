@@ -1,7 +1,9 @@
-﻿import Spinner from './spinner';
+import { useTranslation } from 'react-i18next';
+import Spinner from './spinner';
 import { cn } from '../lib/cn';
 
-const PageLoader = ({ label = 'جاري التحميل...', className = '' }) => {
+const PageLoader = ({ label, className = '' }) => {
+  const { t } = useTranslation('common');
   return (
     <div
       className={cn(
@@ -10,7 +12,7 @@ const PageLoader = ({ label = 'جاري التحميل...', className = '' }) =>
       )}
     >
       <Spinner size="lg" />
-      <p className="text-sm font-medium">{label}</p>
+      <p className="text-sm font-medium">{label ?? t('status.loading')}</p>
     </div>
   );
 };

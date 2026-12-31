@@ -1,14 +1,16 @@
+import { useTranslation } from 'react-i18next';
 import { ArrowRight, FileQuestion } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { cn } from '../lib/cn';
 
 const NotFound = ({
-  label = 'عذراً، لم يتم العثور على البيانات',
+  label,
   description = '',
   onBack,
-  backLabel = 'رجوع',
+  backLabel,
   className = '',
 }) => {
+  const { t, i18n } = useTranslation('common');
   const navigate = useNavigate();
   const handleBack = onBack ?? (() => navigate(-1));
 
@@ -18,7 +20,7 @@ const NotFound = ({
         'flex min-h-[70vh] w-full items-center justify-center px-6 py-12 text-center',
         className
       )}
-      dir="rtl"
+      dir={i18n.dir()}
     >
       <div className="flex w-full max-w-md flex-col items-center">
         {/* Icon */}
@@ -35,7 +37,7 @@ const NotFound = ({
         {/* Content */}
         <div className="space-y-2">
           <h2 className="text-xl font-bold tracking-tight text-gray-900">
-            {label}
+            {label ?? t('errors.dataNotFound')}
           </h2>
 
           {description && (
@@ -54,9 +56,9 @@ const NotFound = ({
           <ArrowRight
             size={17}
             strokeWidth={2}
-            className="transition-transform duration-200 group-hover:-translate-x-1"
+            className="transition-transform duration-200 ltr:rotate-180 rtl:group-hover:-translate-x-1 ltr:group-hover:translate-x-1"
           />
-          {backLabel}
+          {backLabel ?? t('actions.back')}
         </button>
       </div>
     </div>

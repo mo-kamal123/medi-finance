@@ -8,7 +8,6 @@ const NormalSelect = React.forwardRef(
       label={label}
       options={options}
       error={error}
-      placeholder="اختر"
       {...rest}
     />
   )

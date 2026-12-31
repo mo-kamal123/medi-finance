@@ -93,7 +93,26 @@ test('management preserves period targets while entry forms use API types withou
           )
         )
       );
+    const { default: i18n } = await server.ssrLoadModule(
+      '/src/app/i18n/index.js'
+    );
+    const originalLanguage = i18n.language;
+    await i18n.changeLanguage('ar');
     const html = render(Page);
+    assert.match(html, /اسم الفترة/);
+    assert.doesNotMatch(
+      html,
+      /اسم الفترة بالعربي|اسم الفترة بالإنجليزي|Open period/
+    );
+    await i18n.changeLanguage('en');
+    const english = render(Page);
+    assert.match(english, /Period name/);
+    assert.match(english, /Open period/);
+    assert.doesNotMatch(
+      english,
+      /فترة مفتوحة|Period name in Arabic|Period name in English/
+    );
+    await i18n.changeLanguage(originalLanguage);
     for (const text of [
       'فترة مفتوحة',
       'فترة مقفلة',
@@ -103,21 +122,77 @@ test('management preserves period targets while entry forms use API types withou
       'مخصصة',
       'مستخدم الإنشاء',
       'مستخدم التعديل',
-      'عرض',
-      'تعديل',
-      'إقفال',
-      'إعادة فتح',
     ])
       assert.ok(html.includes(text), text);
-    const reader = render(Page, { View: true });
-    const editButtons = [
-      ...reader.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g),
-    ].filter((match) =>
-      ['تعديل', 'إقفال', 'إعادة فتح'].some((text) => match[2] === text)
+    assert.equal((html.match(/aria-expanded="false"/g) ?? []).length, 4);
+    assert.doesNotMatch(
+      html,
+      /period-editor-title|financial-periods\/\d+\/edit/
     );
-    assert.ok(editButtons.length > 0);
-    assert.ok(
-      editButtons.every((match) => /\sdisabled(?:=|\s|$)/.test(match[1]))
+    assert.match(html, /whitespace-nowrap/);
+    const { default: FormPage } = await server.ssrLoadModule(
+      base + 'financial-period-form-page.jsx'
+    );
+    client.setQueryData(['financial-periods', 'detail', '4'], {
+      financialPeriodID: 4,
+      nameAr: 'فترة مفتوحة',
+      nameEn: 'Open period',
+      periodType: 'Monthly',
+      startDate: '2027-03-01',
+      endDate: '2027-03-31',
+      isActive: true,
+      isClosed: false,
+    });
+    const renderForm = (
+      path,
+      rights = { View: true, Create: true, Edit: true }
+    ) =>
+      renderToStaticMarkup(
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(
+            MemoryRouter,
+            { initialEntries: [path] },
+            createElement(
+              Routes,
+              null,
+              createElement(
+                Route,
+                {
+                  element: createElement(Outlet, {
+                    context: { FinancialPeriods: rights },
+                  }),
+                },
+                ...['new', ':id', ':id/edit'].map((suffix) =>
+                  createElement(Route, {
+                    key: suffix,
+                    path: '/financial-periods/' + suffix,
+                    element: createElement(FormPage),
+                  })
+                )
+              )
+            )
+          )
+        )
+      );
+    const details = renderForm('/financial-periods/4');
+    assert.match(details, /Open period/);
+    assert.match(details, /<fieldset disabled=""/);
+    assert.doesNotMatch(details, /<table/);
+    const create = renderForm('/financial-periods/new');
+    assert.match(create, /period-editor-title/);
+    assert.doesNotMatch(create, /<fieldset disabled|<table/);
+    const edit = renderForm('/financial-periods/4/edit');
+    assert.match(edit, /Open period/);
+    assert.doesNotMatch(edit, /<fieldset disabled|<table/);
+    assert.match(
+      renderForm('/financial-periods/new', { View: true }),
+      /<fieldset disabled=""/
+    );
+    assert.match(
+      renderForm('/financial-periods/4/edit', { View: true }),
+      /<fieldset disabled=""/
     );
     const JournalHeader = () => {
       const form = useForm({

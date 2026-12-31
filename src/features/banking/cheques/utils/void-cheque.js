@@ -1,3 +1,4 @@
+import { bankingT } from '../../banking-i18n.js';
 export const isChequeVoided = (cheque = {}) => {
   if (
     cheque.isVoided === true ||
@@ -14,7 +15,6 @@ export const isChequeVoided = (cheque = {}) => {
     )
   );
 };
-
 export const buildVoidChequePayload = ({
   reason,
   voidDate,
@@ -22,7 +22,8 @@ export const buildVoidChequePayload = ({
   idempotencyKey,
 }) => {
   const trimmedReason = String(reason ?? '').trim();
-  if (!trimmedReason) throw new Error('أدخل سبب إلغاء الشيك');
+  if (!trimmedReason)
+    throw new Error(bankingT('banking:labels.enterAReasonForVoidingTheCheque'));
   const date = String(voidDate ?? '').split('T')[0];
   const [year, month, day] = date.split('-').map(Number);
   const parsed = new Date(year, month - 1, day);
@@ -32,15 +33,15 @@ export const buildVoidChequePayload = ({
     parsed.getMonth() !== month - 1 ||
     parsed.getDate() !== day
   )
-    throw new Error('اختر تاريخ إلغاء صحيحًا');
+    throw new Error(bankingT('banking:labels.selectAValidVoidDate'));
   const account =
     bankAccountID === '' || bankAccountID == null
       ? null
       : Number(bankAccountID);
   if (account !== null && (!Number.isSafeInteger(account) || account <= 0))
-    throw new Error('اختر حسابًا بنكيًا صحيحًا');
+    throw new Error(bankingT('banking:labels.selectAValidBankAccount'));
   if (!String(idempotencyKey ?? '').trim())
-    throw new Error('تعذر تجهيز طلب الإلغاء');
+    throw new Error(bankingT('banking:labels.unableToPrepareTheVoidRequest'));
   return {
     reason: trimmedReason,
     voidDate: `${date}T00:00:00`,

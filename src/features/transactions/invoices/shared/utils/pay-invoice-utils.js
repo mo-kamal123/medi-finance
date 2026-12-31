@@ -1,3 +1,4 @@
+import { transactionsT, transactionName } from '../../../transactions-i18n.js';
 // Pay-invoice utilities (schema, constants, payload/option helpers).
 
 import { z } from 'zod';
@@ -7,8 +8,18 @@ import { z } from 'zod';
 // ---------------------------------------------------------------------------
 
 export const PAYMENT_MODE_OPTIONS = [
-  { value: '1', label: 'شيك' },
-  { value: '3', label: 'تحويل بنكي' },
+  {
+    value: '1',
+    get label() {
+      return transactionsT('transactions:labels.cheque');
+    },
+  },
+  {
+    value: '3',
+    get label() {
+      return transactionsT('transactions:labels.bankTransfer');
+    },
+  },
 ];
 
 // ---------------------------------------------------------------------------
@@ -17,19 +28,35 @@ export const PAYMENT_MODE_OPTIONS = [
 
 export const payInvoiceSchema = z
   .object({
-    paymentMode: z.enum(['1', '3'], { error: 'اختر شيك أو تحويل بنكي' }),
-    amount: z
-      .union([z.string(), z.number()])
-      .refine(
-        (value) =>
-          value !== '' &&
-          value !== null &&
-          value !== undefined &&
-          Number.isFinite(Number(value)) &&
-          Number(value) > 0,
-        'المبلغ مطلوب'
-      ),
-    paymentDate: z.iso.date({ error: 'تاريخ العملية غير صالح أو غير مكتمل' }),
+    get paymentMode() {
+      return z.enum(['1', '3'], {
+        error: () =>
+          transactionsT('transactions:labels.selectChequeOrBankTransfer'),
+      });
+    },
+    get amount() {
+      return z
+        .union([z.string(), z.number()])
+        .refine(
+          (value) =>
+            value !== '' &&
+            value !== null &&
+            value !== undefined &&
+            Number.isFinite(Number(value)) &&
+            Number(value) > 0,
+          {
+            error: () => transactionsT('transactions:labels.amountIsRequired'),
+          }
+        );
+    },
+    get paymentDate() {
+      return z.iso.date({
+        error: () =>
+          transactionsT(
+            'transactions:labels.invalidOrIncompleteTransactionDate'
+          ),
+      });
+    },
     dueDate: z.string().optional(),
     bankID: z.string().optional().default(''),
     bankAccountID: z.string().optional().default(''),
@@ -39,24 +66,55 @@ export const payInvoiceSchema = z
   .superRefine((data, ctx) => {
     if (data.paymentMode === '1') {
       if (!z.iso.date().safeParse(data.dueDate).success) {
-        ctx.addIssue({ code: 'custom', path: ['dueDate'], message: 'تاريخ الاستحقاق غير صالح أو غير مكتمل' });
+        ctx.addIssue({
+          code: 'custom',
+          path: ['dueDate'],
+          message: transactionsT(
+            'transactions:labels.invalidOrIncompleteDueDate'
+          ),
+        });
       }
       if (!data.bankID) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['bankID'], message: 'البنك مطلوب' });
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['bankID'],
+          message: transactionsT('transactions:labels.bankIsRequired'),
+        });
       }
       if (!data.bankAccountID) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['bankAccountID'], message: 'حساب البنك مطلوب' });
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['bankAccountID'],
+          message: transactionsT('transactions:labels.bankAccountIsRequired'),
+        });
       }
       if (!data.checkNumber.trim()) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['checkNumber'], message: 'رقم الشيك مطلوب' });
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['checkNumber'],
+          message: transactionsT('transactions:labels.chequeNumberIsRequired'),
+        });
       }
     }
     if (data.paymentMode === '3') {
-      if (!/^[1-9]\d*$/.test(data.bankAccountID) || !Number.isSafeInteger(Number(data.bankAccountID))) {
-        ctx.addIssue({ code: 'custom', path: ['bankAccountID'], message: 'حساب البنك مطلوب' });
+      if (
+        !/^[1-9]\d*$/.test(data.bankAccountID) ||
+        !Number.isSafeInteger(Number(data.bankAccountID))
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['bankAccountID'],
+          message: transactionsT('transactions:labels.bankAccountIsRequired'),
+        });
       }
       if (!data.referenceNumber) {
-        ctx.addIssue({ code: 'custom', path: ['referenceNumber'], message: 'الرقم المرجعي مطلوب' });
+        ctx.addIssue({
+          code: 'custom',
+          path: ['referenceNumber'],
+          message: transactionsT(
+            'transactions:labels.referenceNumberIsRequired'
+          ),
+        });
       }
     }
   });
@@ -87,7 +145,6 @@ export const buildPaymentPayload = (data) => {
       referenceNumber: data.referenceNumber,
     };
   }
-
   return {
     amount: Number(data.amount),
     paymentMode: 'Check',
@@ -108,7 +165,11 @@ export const buildPaymentPayload = (data) => {
 export const buildBankOptions = (banks) =>
   banks.map((bank) => ({
     value: String(bank.bankID),
-    label: bank.bankNameAr || bank.bankNameEn || bank.bankCode,
+    get label() {
+      return (
+        transactionName(bank, 'bankName') || bank.bankNameEn || bank.bankCode
+      );
+    },
   }));
 
 /**
@@ -117,13 +178,16 @@ export const buildBankOptions = (banks) =>
 export const buildBankAccountOptions = (accounts) =>
   accounts.map((account) => ({
     value: String(account.bankAccountID || account.id),
-    label:
-      account.accountNumberWithBranch ||
-      account.accountNumber ||
-      account.iban ||
-      account.accountNameAr ||
-      account.accountNameEn ||
-      String(account.bankAccountID || account.id),
+    get label() {
+      return (
+        account.accountNumberWithBranch ||
+        account.accountNumber ||
+        account.iban ||
+        transactionName(account, 'accountName') ||
+        account.accountNameEn ||
+        String(account.bankAccountID || account.id)
+      );
+    },
   }));
 
 /**
@@ -133,14 +197,9 @@ export const buildBankAccountOptions = (accounts) =>
 export const buildAllBankAccountOptions = (accounts) =>
   accounts.map((account) => ({
     value: String(account.bankAccountID || account.id),
-    label: `${
-      account.accountNumberWithBranch ||
-      account.accountNumber ||
-      account.iban ||
-      account.accountNameAr ||
-      account.accountNameEn ||
-      String(account.bankAccountID || account.id)
-    } - ${account.bankNameAr || account.bankNameEn || ''}`,
+    get label() {
+      return `${account.accountNumberWithBranch || account.accountNumber || account.iban || transactionName(account, 'accountName') || account.accountNameEn || String(account.bankAccountID || account.id)} - ${transactionName(account, 'bankName') || account.bankNameEn || ''}`;
+    },
   }));
 
 /**

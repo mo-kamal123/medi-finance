@@ -1,8 +1,8 @@
+import { bankingT, bankingName } from '../../banking-i18n.js';
 export const isMoneyAmount = (value) =>
   /^\d+(?:\.\d{1,2})?$/.test(String(value).trim()) &&
   Number.isFinite(Number(value)) &&
   Number(value) > 0;
-
 export const toCents = (value) => Math.round(Number(value) * 100);
 export const totalInvoicePayments = (payments) =>
   payments.reduce(
@@ -10,14 +10,16 @@ export const totalInvoicePayments = (payments) =>
       sum + (Number.isFinite(Number(row.amount)) ? toCents(row.amount) : 0),
     0
   ) / 100;
-
 const optionalId = (value) =>
   Number.isInteger(Number(value)) && Number(value) > 0 ? Number(value) : null;
-
 export const emptyPaymentCheque = () => ({
-  chequeNumber: '', chequeDate: '', dueDate: '', amount: '', beneficiaryName: '', invoicePayments: [],
+  chequeNumber: '',
+  chequeDate: '',
+  dueDate: '',
+  amount: '',
+  beneficiaryName: '',
+  invoicePayments: [],
 });
-
 export const buildPaymentChequesPayload = (data) => ({
   bankId: optionalId(data.bankID),
   bankAccountId: optionalId(data.bankAccountID),
@@ -31,10 +33,16 @@ export const buildPaymentChequesPayload = (data) => ({
     dueDate: cheque.dueDate,
     amount: Number(cheque.amount),
     beneficiaryName: cheque.beneficiaryName,
-    ...(cheque.invoicePayments?.length ? { invoicePayments: cheque.invoicePayments.map((payment) => ({ invoiceID: Number(payment.invoiceID), amount: Number(payment.amount) })) } : {}),
+    ...(cheque.invoicePayments?.length
+      ? {
+          invoicePayments: cheque.invoicePayments.map((payment) => ({
+            invoiceID: Number(payment.invoiceID),
+            amount: Number(payment.amount),
+          })),
+        }
+      : {}),
   })),
 });
-
 export const buildChequePayload = (data) => {
   const payments = data.invoicePayments ?? [];
   return {
@@ -50,7 +58,8 @@ export const buildChequePayload = (data) => {
     currencyID: payments.length ? 1 : optionalId(data.currencyID),
     exchangeRate: payments.length ? 1 : Number(data.exchangeRate) || 1,
     bankID: optionalId(data.bankID),
-    bankAccountID: String(data.chequeType) === '0' ? optionalId(data.bankAccountID) : null,
+    bankAccountID:
+      String(data.chequeType) === '0' ? optionalId(data.bankAccountID) : null,
     collectionAccountID: optionalId(data.collectionAccountID),
     counterAccountID: optionalId(data.counterAccountID),
     costCenterID: optionalId(data.costCenterID),
@@ -61,7 +70,9 @@ export const buildChequePayload = (data) => {
     notes: data.notes || null,
     ...(payments.length
       ? data.invoiceAllocationMode === 'full'
-        ? { invoices: payments.map((row) => Number(row.invoiceID)) }
+        ? {
+            invoices: payments.map((row) => Number(row.invoiceID)),
+          }
         : {
             invoicePayments: payments.map((row) => ({
               invoiceID: Number(row.invoiceID),
@@ -71,7 +82,6 @@ export const buildChequePayload = (data) => {
       : {}),
   };
 };
-
 export const buildChequeInvoiceQuery = ({
   chequeType,
   invoiceNumber = '',
@@ -83,7 +93,6 @@ export const buildChequeInvoiceQuery = ({
   pageNumber,
   pageSize,
 });
-
 export const getChequeInvoiceParty = (invoice, chequeType) => {
   const isReceipt = String(chequeType) === '0';
   const id = optionalId(
@@ -99,19 +108,14 @@ export const getChequeInvoiceParty = (invoice, chequeType) => {
   );
   if (!id) return null;
   const name = isReceipt
-    ? invoice.customerNameAr ||
-      invoice.customerName ||
-      invoice.customerNameEn ||
-      invoice.clientName ||
-      invoice.clientNameAr
-    : invoice.supplierNameAr ||
-      invoice.supplierName ||
-      invoice.supplierNameEn ||
-      invoice.providerNameAr ||
-      invoice.providerName;
-  return { id, name: name || invoice.partyName || String(id) };
+    ? bankingName(invoice, 'customerName') || bankingName(invoice, 'clientName')
+    : bankingName(invoice, 'supplierName') ||
+      bankingName(invoice, 'providerName');
+  return {
+    id,
+    name: name || invoice.partyName || String(id),
+  };
 };
-
 export const getChequeInvoiceSelectionError = (
   payments,
   invoice,
@@ -119,17 +123,28 @@ export const getChequeInvoiceSelectionError = (
 ) => {
   const party = getChequeInvoiceParty(invoice, chequeType);
   if (!party)
-    return `تعذر تحديد ${String(chequeType) === '0' ? 'عميل' : 'مورد'} الفاتورة`;
+    return bankingT('banking:labels.unableToIdentifyTheInvoice', {
+      value1: bankingT(
+        String(chequeType) === '0'
+          ? 'banking:labels.customer'
+          : 'banking:labels.supplier'
+      ),
+    });
   if (
     payments.some(
       (row) => getChequeInvoiceParty(row, chequeType)?.id !== party.id
     )
   ) {
-    return `يجب أن تكون جميع الفواتير لنفس ${String(chequeType) === '0' ? 'العميل' : 'المورد'}`;
+    return bankingT('banking:labels.allInvoicesMustBelongToTheSame', {
+      value1: bankingT(
+        String(chequeType) === '0'
+          ? 'banking:labels.customer'
+          : 'banking:labels.supplier'
+      ),
+    });
   }
   return '';
 };
-
 export const normalizeChequeInvoices = (response, params) => {
   const data = response?.data ?? response;
   const items = Array.isArray(data)
@@ -154,7 +169,6 @@ export const normalizeChequeInvoices = (response, params) => {
     pageSize: Number(data?.pageSize ?? response?.pageSize ?? params.pageSize),
   };
 };
-
 export const findChequeInvoiceByNumber = async (filters, fetchPage) => {
   const number = filters.invoiceNumber.trim();
   if (!number) return null;
@@ -162,7 +176,11 @@ export const findChequeInvoiceByNumber = async (filters, fetchPage) => {
   let totalPages = 1;
   do {
     const response = await fetchPage(
-      buildChequeInvoiceQuery({ ...filters, invoiceNumber: number, pageNumber })
+      buildChequeInvoiceQuery({
+        ...filters,
+        invoiceNumber: number,
+        pageNumber,
+      })
     );
     const invoice = response.items.find(
       (row) =>
@@ -176,7 +194,6 @@ export const findChequeInvoiceByNumber = async (filters, fetchPage) => {
   } while (pageNumber <= totalPages);
   return null;
 };
-
 export const getInvoiceRemaining = (invoice) =>
   Number(
     invoice.remainingAmount ??
@@ -186,21 +203,20 @@ export const getInvoiceRemaining = (invoice) =>
           Number(invoice.paidAmount ?? 0)
       )
   );
-
 export const getChequeErrorMessage = (error) => {
   const data = error?.response?.data;
   const validation = data?.errors
     ? Object.values(data.errors)
         .flat()
         .filter((message) => typeof message === 'string')
-        .join('، ')
+        .join(bankingT('banking:labels.separator'))
     : '';
   return [
     data?.detail ||
       data?.message ||
       (!validation && data?.title) ||
       error?.message ||
-      'تعذر حفظ الشيك',
+      bankingT('banking:labels.unableToSaveTheCheque'),
     validation,
   ]
     .filter(Boolean)

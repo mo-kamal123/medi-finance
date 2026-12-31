@@ -1,11 +1,11 @@
-﻿import useJournalEntryForm from '../hooks/use-journal-entry-form';
+import { useTranslation as useTransactionTranslation } from 'react-i18next';
+import useJournalEntryForm from '../hooks/use-journal-entry-form';
 import JournalEntryHeader from './journal-entry-header';
 import { useWatch } from 'react-hook-form';
 import JournalEntryHeaderFields from './journal-entry-header-fields';
 import JournalEntryDetails from './journal-entry-details';
 import JournalEntryFormActions from './journal-entry-form-actions';
 import ConfirmModal from '../../../../shared/ui/modal';
-
 const JournalEntryForm = ({
   defaultValues = {},
   mode = 'create',
@@ -14,6 +14,7 @@ const JournalEntryForm = ({
   headerActions,
   initialParty,
 }) => {
+  const { t: transactionT } = useTransactionTranslation('transactions');
   // All form state, data fetching, mutations, and handlers live in this hook
   const {
     navigate,
@@ -50,8 +51,12 @@ const JournalEntryForm = ({
     handlePostEntry,
     handleReverseEntry,
     handleExchangeRateChange,
-  } = useJournalEntryForm({ defaultValues, mode, viewOnly, initialParty });
-
+  } = useJournalEntryForm({
+    defaultValues,
+    mode,
+    viewOnly,
+    initialParty,
+  });
   const [entryDate, statusID] = useWatch({
     control,
     name: ['entryDate', 'statusID'],
@@ -62,7 +67,6 @@ const JournalEntryForm = ({
     defaultValues.statusName ||
     defaultValues.status ||
     '-';
-
   return (
     <div className="min-w-0 w-full max-w-full space-y-4 md:space-y-6">
       <JournalEntryHeader
@@ -129,19 +133,18 @@ const JournalEntryForm = ({
         isOpen={isSaveConfirmationOpen}
         onClose={cancelSave}
         onConfirm={confirmSave}
-        title="تأكيد حفظ القيد"
+        title={transactionT('labels.confirmSavingEntry')}
         description={
           isEditMode
-            ? 'هل تريد حفظ التعديلات على هذا القيد؟'
-            : 'هل تريد حفظ هذا القيد؟'
+            ? transactionT('labels.saveChangesToThisEntry')
+            : transactionT('labels.saveThisEntry')
         }
-        confirmText="حفظ"
-        loadingText="جاري الحفظ..."
+        confirmText={transactionT('labels.save')}
+        loadingText={transactionT('labels.saving')}
         confirmClassName="bg-primary hover:bg-primary/90"
         isLoading={createMutation.isPending || updateMutation.isPending}
       />
     </div>
   );
 };
-
 export default JournalEntryForm;

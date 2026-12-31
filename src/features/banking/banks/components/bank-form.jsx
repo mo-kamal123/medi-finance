@@ -1,4 +1,7 @@
-﻿import { useMemo } from 'react';
+import { useBankingFormLanguage } from '../../use-banking-form-language.js';
+import { bankingName } from '../../banking-i18n.js';
+import { useTranslation as useBankingTranslation } from 'react-i18next';
+import { useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate } from 'react-router-dom';
@@ -7,7 +10,6 @@ import FormInput from '../../../../shared/ui/input';
 import Toggle from '../../../../shared/ui/toggle';
 import { useCreateBank, useUpdateBank } from '../hooks/banks.mutations';
 import { bankSchema } from '../validation/bank.validation';
-
 const getInitialValues = (defaultValues = {}) => ({
   bankCode: defaultValues.bankCode ?? '',
   bankNameAr: defaultValues.bankNameAr ?? '',
@@ -20,21 +22,18 @@ const getInitialValues = (defaultValues = {}) => ({
   addressEn: defaultValues.addressEn ?? '',
   isActive: defaultValues.isActive ?? true,
 });
-
 const BankForm = ({ defaultValues, mode = 'create' }) => {
+  const { t: bankT } = useBankingTranslation('banking');
   const navigate = useNavigate();
   const createMutation = useCreateBank();
   const updateMutation = useUpdateBank();
-
   const isViewMode = mode === 'view';
   const isEditMode = mode === 'edit';
   const isCreateMode = mode === 'create';
-
   const formDefaults = useMemo(
     () => getInitialValues(defaultValues),
     [defaultValues]
   );
-
   const {
     register,
     handleSubmit,
@@ -50,6 +49,7 @@ const BankForm = ({ defaultValues, mode = 'create' }) => {
 
   // Guarantee validation runs on unfocus (blur), even if the shared
   // FormInput swallows/overrides the RHF onBlur handler.
+  useBankingFormLanguage(errors, trigger);
   const registerBlur = (name) => {
     const { onBlur: rhfOnBlur, ...rest } = register(name);
     return {
@@ -60,9 +60,7 @@ const BankForm = ({ defaultValues, mode = 'create' }) => {
       },
     };
   };
-
   const mutation = isCreateMode ? createMutation : updateMutation;
-
   const onSubmit = (data) => {
     const payload = {
       bankCode: data.bankCode,
@@ -76,10 +74,12 @@ const BankForm = ({ defaultValues, mode = 'create' }) => {
       addressEn: data.addressEn || '',
       isActive: data.isActive,
     };
-
     if (isEditMode && defaultValues?.bankID) {
       updateMutation.mutate(
-        { id: defaultValues.bankID, ...payload },
+        {
+          id: defaultValues.bankID,
+          ...payload,
+        },
         {
           onSuccess: () => navigate('/banks'),
         }
@@ -90,7 +90,6 @@ const BankForm = ({ defaultValues, mode = 'create' }) => {
       });
     }
   };
-
   return (
     <form
       onSubmit={handleSubmit(onSubmit)}
@@ -99,77 +98,77 @@ const BankForm = ({ defaultValues, mode = 'create' }) => {
     >
       <div className="space-y-6">
         {isViewMode && (
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">
-              تفاصيل البنك
-            </h1>
-            <p className="mt-1 text-sm text-gray-500">
-              استعراض بيانات البنك
-            </p>
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900">
+                {bankT('labels.bankDetails')}
+              </h1>
+              <p className="mt-1 text-sm text-gray-500">
+                {bankT('labels.viewBankInformation')}
+              </p>
+            </div>
           </div>
-        </div>
         )}
 
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           <FormInput
-            label="كود البنك"
-            placeholder="مثال: 001"
+            label={bankT('labels.bankCode')}
+            placeholder={bankT('labels.example001')}
             {...registerBlur('bankCode')}
             error={errors.bankCode?.message}
             readOnly={isViewMode}
             required
           />
           <FormInput
-            label="اسم البنك بالعربية"
-            placeholder="مثال: البنك الأهلي"
+            label={bankT('labels.bankNameInArabic')}
+            placeholder={bankT('labels.exampleNationalBankOfEgypt')}
             {...registerBlur('bankNameAr')}
-            error={errors.bankNameAr?.message}
+            error={bankingName(errors, 'bankName')?.message}
             readOnly={isViewMode}
             required
           />
           <FormInput
-            label="اسم البنك بالإنجليزية"
-            placeholder="مثال: National Bank"
+            label={bankT('labels.bankNameInEnglish')}
+            placeholder={bankT('labels.exampleNationalBank')}
             {...registerBlur('bankNameEn')}
             error={errors.bankNameEn?.message}
             readOnly={isViewMode}
           />
           <FormInput
-            label="Swift Code"
-            placeholder="مثال: NBEGEGCX"
+            label={bankT('labels.swiftCode')}
+            placeholder={bankT('labels.exampleNbegegcx')}
             {...registerBlur('swiftCode')}
             error={errors.swiftCode?.message}
             readOnly={isViewMode}
           />
           <FormInput
-            label="العنوان"
-            placeholder="مثال: شارع التسعين، التجمع الخامس"
+            label={bankT('labels.address')}
+            placeholder={bankT('labels.example90thStreetFifthSettlement')}
             {...registerBlur('addressAr')}
             error={errors.addressAr?.message}
             readOnly={isViewMode}
           />
           <FormInput
-            label="الخط الساخن"
+            label={bankT('labels.hotline')}
             type="tel"
             inputMode="numeric"
             dir="ltr"
-            placeholder="مثال: 19623"
+            placeholder={bankT('labels.example19623')}
             {...registerBlur('phone')}
             error={errors.phone?.message}
             readOnly={isViewMode}
           />
           <FormInput
             type="email"
-            label="البريد الإلكتروني"
-            placeholder="مثال: info@bank.com"
+            label={bankT('labels.email')}
+            placeholder={bankT('labels.exampleInfoBankCom')}
             {...registerBlur('email')}
             error={errors.email?.message}
             readOnly={isViewMode}
           />
           <FormInput
-            label="الموقع الإلكتروني"
-            placeholder="مثال: https://www.bank.com"
+            label={bankT('labels.website')}
+            placeholder={bankT('labels.exampleHttpsWwwBankCom')}
             {...registerBlur('website')}
             error={errors.website?.message}
             readOnly={isViewMode}
@@ -177,7 +176,7 @@ const BankForm = ({ defaultValues, mode = 'create' }) => {
         </div>
 
         <Toggle
-          label="البنك نشط"
+          label={bankT('labels.bankIsActive')}
           disabled={isViewMode}
           {...registerBlur('isActive')}
         />
@@ -188,8 +187,8 @@ const BankForm = ({ defaultValues, mode = 'create' }) => {
             onClick={() => navigate('/banks')}
             className="flex items-center gap-2 rounded-lg border border-gray-300 px-5 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
           >
-            رجوع
-            <ArrowLeft size={16} />
+            {bankT('labels.back')}
+            <ArrowLeft size={16} className="rtl:rotate-180" />
           </button>
 
           {!isViewMode && (
@@ -200,10 +199,10 @@ const BankForm = ({ defaultValues, mode = 'create' }) => {
             >
               <Save size={16} />
               {isSubmitting || mutation.isPending
-                ? 'جاري الحفظ...'
+                ? bankT('labels.saving')
                 : isEditMode
-                  ? 'تحديث البنك'
-                  : 'حفظ البنك'}
+                  ? bankT('labels.updateBank')
+                  : bankT('labels.saveBank')}
             </button>
           )}
         </div>
@@ -211,5 +210,4 @@ const BankForm = ({ defaultValues, mode = 'create' }) => {
     </form>
   );
 };
-
 export default BankForm;

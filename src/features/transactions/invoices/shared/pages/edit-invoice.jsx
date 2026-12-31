@@ -1,3 +1,5 @@
+import { transactionsT, transactionName } from '../../../transactions-i18n.js';
+import { useTranslation as useTransactionTranslation } from 'react-i18next';
 // Edit/view any invoice by id (type-agnostic).
 
 import { useCallback, useState } from 'react';
@@ -16,13 +18,24 @@ import ReturnBatchButton from '../../../../master-data/batches/components/return
 import BatchInvoiceDetails from '../components/batch-invoice-details';
 import GeneralInvoiceForm from '../../general-invoices/general-invoice-form';
 import { GENERAL_INVOICE_TYPE_ID } from '../../general-invoices/general-invoice-utils';
-
 const TABS = [
-  { key: 'details', label: 'تفاصيل الفاتورة', icon: FileText },
-  { key: 'journal', label: 'القيد المحاسبي', icon: BookOpen },
+  {
+    key: 'details',
+    get label() {
+      return transactionsT('transactions:labels.invoiceDetails');
+    },
+    icon: FileText,
+  },
+  {
+    key: 'journal',
+    get label() {
+      return transactionsT('transactions:labels.journalEntry476');
+    },
+    icon: BookOpen,
+  },
 ];
-
 const EditInvoice = () => {
+  const { t: transactionT } = useTransactionTranslation('transactions');
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -30,7 +43,6 @@ const EditInvoice = () => {
   const [activeTab, setActiveTab] = useState(
     location.state?.openClosingEntry ? 'closing' : 'details'
   );
-
   const {
     data: invoice,
     isLoading: isFetching,
@@ -40,46 +52,49 @@ const EditInvoice = () => {
   const [summary, setSummary] = useState(null);
   const handleTotalsChange = useCallback(
     (totals) => {
-      setSummary({ invoice, totals });
+      setSummary({
+        invoice,
+        totals,
+      });
     },
     [invoice]
   );
-
   const journalEntryId =
     invoice?.journalEntryID || invoice?.journalEntry?.journalEntryID || null;
-
   const { data: journalEntry, isLoading: isLoadingJournalEntry } =
     useJournalEntry(journalEntryId);
-
   const closingEntryId = invoice?.batchClosureJournalEntryID;
   const selectedTab =
     activeTab === 'closing' && !closingEntryId ? 'details' : activeTab;
   const tabs = closingEntryId
-    ? [...TABS, { key: 'closing', label: 'قيد الإقفال', icon: BookCheck }]
+    ? [
+        ...TABS,
+        {
+          key: 'closing',
+          label: transactionT('labels.closingEntry477'),
+          icon: BookCheck,
+        },
+      ]
     : TABS;
   const {
     data: closingEntry,
     isLoading: isLoadingClosingEntry,
     refetch: refetchClosingEntry,
   } = useJournalEntry(selectedTab === 'closing' ? closingEntryId : null);
-
   const updateInvoiceMutation = useUpdateInvoice();
   const isBatchInvoice = Boolean(invoice?.batchID || invoice?.batchNumber);
   const isGeneralInvoice =
     Number(invoice?.invoiceTypeID) === GENERAL_INVOICE_TYPE_ID;
-
   const remainingAmount =
     invoice?.remainingAmount ??
     (invoice?.netAmount ?? 0) - (invoice?.paidAmount ?? 0);
-
   const invoiceTypeName =
-    invoice?.invoiceTypeNameAr ||
-    invoice?.invoiceTypeNameEn ||
+    transactionName(invoice, 'invoiceTypeName') ||
     (isGeneralInvoice
-      ? 'فاتورة عامة'
+      ? transactionT('labels.generalInvoice')
       : invoice?.customerID
-        ? 'فاتورة عميل'
-        : 'فاتورة مورد');
+        ? transactionT('labels.customerInvoice')
+        : transactionT('labels.supplierInvoice'));
   const isCollection = Boolean(
     invoice?.customerID ||
     (!invoice?.supplierID &&
@@ -87,21 +102,15 @@ const EditInvoice = () => {
         /sales?|customer/i.test(invoice?.invoiceTypeNameEn ?? '')))
   );
   const partyName =
-    invoice?.customerNameAr ||
-    invoice?.customerName ||
-    invoice?.customerNameEn ||
-    invoice?.supplierNameAr ||
-    invoice?.supplierName ||
-    invoice?.supplierNameEn ||
+    transactionName(invoice, 'customerName') ||
+    transactionName(invoice, 'supplierName') ||
     '';
-
   const handleUpdate = async (data) => {
     try {
       await updateInvoiceMutation.mutateAsync({
         id,
         ...data,
       });
-
       const redirectPath = isGeneralInvoice
         ? '/general-invoices'
         : invoice?.customerID
@@ -109,55 +118,73 @@ const EditInvoice = () => {
           : invoice?.supplierID
             ? '/suppliers-invoices'
             : '/customers-invoices';
-
       navigate(redirectPath);
     } catch (error) {
       console.error(error);
     }
   };
-
   if (isFetching) {
-    return <PageLoader label="جاري تحميل الفاتورة..." />;
+    return <PageLoader label={transactionT('labels.loadingTheInvoice')} />;
   }
-
   if (invoiceError || !invoice?.invoiceID) {
     return (
       <div
         role="alert"
         className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-amber-800"
       >
-        <p>تعذر تحميل تفاصيل الفاتورة.</p>
+        <p>{transactionT('labels.unableToLoadInvoiceDetails')}</p>
         <button
           type="button"
           onClick={() => refetch()}
           className="mt-3 font-semibold underline"
         >
-          إعادة المحاولة
+          {transactionT('labels.retry')}
         </button>
       </div>
     );
   }
-
   const breadcrumbItems = isGeneralInvoice
     ? [
-        { label: 'الفواتير العامة', to: '/general-invoices' },
-        { label: invoice.invoiceNumber || 'تفاصيل الفاتورة' },
+        {
+          label: transactionT('labels.generalInvoices'),
+          to: '/general-invoices',
+        },
+        {
+          label: invoice.invoiceNumber || transactionT('labels.invoiceDetails'),
+        },
       ]
     : isBatchInvoice
       ? [
-          { label: 'فواتير المطالبات', to: '/batches-invoices' },
-          { label: invoice.invoiceNumber || 'تفاصيل الفاتورة' },
+          {
+            label: transactionT('labels.claimInvoices'),
+            to: '/batches-invoices',
+          },
+          {
+            label:
+              invoice.invoiceNumber || transactionT('labels.invoiceDetails'),
+          },
         ]
       : invoice?.customerID
         ? [
-            { label: 'فواتير العملاء', to: '/customers-invoices' },
-            { label: invoice?.invoiceNumber || 'تفاصيل الفاتورة' },
+            {
+              label: transactionT('labels.customerInvoices'),
+              to: '/customers-invoices',
+            },
+            {
+              label:
+                invoice?.invoiceNumber || transactionT('labels.invoiceDetails'),
+            },
           ]
         : [
-            { label: 'فواتير الموردين', to: '/suppliers-invoices' },
-            { label: invoice?.invoiceNumber || 'تفاصيل الفاتورة' },
+            {
+              label: transactionT('labels.supplierInvoices'),
+              to: '/suppliers-invoices',
+            },
+            {
+              label:
+                invoice?.invoiceNumber || transactionT('labels.invoiceDetails'),
+            },
           ];
-
   return (
     <div className="space-y-6 p-4 sm:p-6">
       <Breadcrumb items={breadcrumbItems} />
@@ -167,7 +194,7 @@ const EditInvoice = () => {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="text-white">
               <h1 className="text-2xl font-bold">
-                {invoice?.invoiceNumber || 'فاتورة'}
+                {invoice?.invoiceNumber || transactionT('labels.invoice484')}
               </h1>
               <p className="mt-0.5 text-white/70">
                 {invoiceTypeName}
@@ -188,7 +215,9 @@ const EditInvoice = () => {
                   className="flex items-center gap-2 rounded-xl bg-white/20 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white/30"
                 >
                   <DollarSign size={16} />
-                  {isCollection ? 'تحصيل الفاتورة' : 'دفع الفاتورة'}
+                  {isCollection
+                    ? transactionT('labels.collectInvoicePayment')
+                    : transactionT('labels.payInvoice')}
                 </button>
               )}
             </div>
@@ -227,11 +256,7 @@ const EditInvoice = () => {
                 key={tab.key}
                 type="button"
                 onClick={() => setActiveTab(tab.key)}
-                className={`flex items-center gap-2 whitespace-nowrap rounded-t-lg px-4 py-2.5 text-base font-medium transition-colors ${
-                  isActive
-                    ? 'border-b-2 border-primary bg-primary/5 text-primary'
-                    : 'text-gray-500 hover:text-gray-700'
-                }`}
+                className={`flex items-center gap-2 whitespace-nowrap rounded-t-lg px-4 py-2.5 text-base font-medium transition-colors ${isActive ? 'border-b-2 border-primary bg-primary/5 text-primary' : 'text-gray-500 hover:text-gray-700'}`}
               >
                 <Icon size={16} />
                 {tab.label}
@@ -270,7 +295,9 @@ const EditInvoice = () => {
           {selectedTab === 'journal' && (
             <>
               {isLoadingJournalEntry ? (
-                <PageLoader label="جاري تحميل القيد المرتبط..." />
+                <PageLoader
+                  label={transactionT('labels.loadingTheLinkedEntry')}
+                />
               ) : journalEntry ? (
                 <JournalEntryForm
                   defaultValues={journalEntry}
@@ -280,7 +307,9 @@ const EditInvoice = () => {
                 />
               ) : (
                 <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
-                  تعذر تحميل القيد المرتبط بهذه الفاتورة.
+                  {transactionT(
+                    'labels.unableToLoadTheEntryLinkedToThisInvoice'
+                  )}
                 </div>
               )}
             </>
@@ -289,7 +318,9 @@ const EditInvoice = () => {
           {selectedTab === 'closing' &&
             closingEntryId &&
             (isLoadingClosingEntry ? (
-              <PageLoader label="جاري تحميل قيد الإقفال..." />
+              <PageLoader
+                label={transactionT('labels.loadingTheClosingEntry')}
+              />
             ) : closingEntry ? (
               <JournalEntryForm
                 key={closingEntryId}
@@ -303,13 +334,17 @@ const EditInvoice = () => {
                 role="alert"
                 className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700"
               >
-                <span>تعذر تحميل قيد الإقفال المرتبط بهذه الفاتورة.</span>
+                <span>
+                  {transactionT(
+                    'labels.unableToLoadTheClosingEntryLinkedToThisInvoice'
+                  )}
+                </span>
                 <button
                   type="button"
                   onClick={() => refetchClosingEntry()}
                   className="font-semibold underline"
                 >
-                  إعادة المحاولة
+                  {transactionT('labels.retry')}
                 </button>
               </div>
             ))}
@@ -318,5 +353,4 @@ const EditInvoice = () => {
     </div>
   );
 };
-
 export default EditInvoice;

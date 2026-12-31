@@ -1,32 +1,38 @@
-﻿import { lazyPage } from '../../../../shared/lib/lazy-page';
-
+import { Translation } from 'react-i18next';
+import { lazyPage } from '../../../../shared/lib/lazy-page';
 export const banksRoutes = [
   {
     path: '/banks',
     element: lazyPage(
       () => import('../pages/banks-page'),
-      'جاري تحميل البنوك...'
+      <Translation ns="banking">{(t) => t('labels.loadingBanks')}</Translation>
     ),
   },
   {
     path: '/banks/new',
     element: lazyPage(
       () => import('../pages/new-bank'),
-      'جاري تحميل نموذج البنك...'
+      <Translation ns="banking">
+        {(t) => t('labels.loadingTheBankForm')}
+      </Translation>
     ),
   },
   {
     path: '/banks/:id',
     element: lazyPage(
       () => import('../pages/bank-details'),
-      'جاري تحميل بيانات البنك...'
+      <Translation ns="banking">
+        {(t) => t('labels.loadingBankDetails')}
+      </Translation>
     ),
   },
   {
     path: '/banks/:id/*',
     element: lazyPage(
       () => import('../pages/bank-details'),
-      'جاري تحميل بيانات البنك...'
+      <Translation ns="banking">
+        {(t) => t('labels.loadingBankDetails')}
+      </Translation>
     ),
   },
 ];

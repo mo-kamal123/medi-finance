@@ -26,9 +26,16 @@ const ReportTable = ({
   data = [],
   footer,
   showAllColumns = false,
+  presentationLanguage = 'ar',
   ...props
 }) => {
   const { t } = useTranslation('table');
+  const presentHeader =
+    presentationLanguage === 'en' ? (value) => value : arabicReportHeader;
+  const presentValue =
+    presentationLanguage === 'en'
+      ? (value) => (value == null || value === '' ? '—' : value)
+      : arabicReportValue;
   const usable = columns.filter(
     (column) => !isTechnicalReportField(column.key, data[0])
   );
@@ -39,15 +46,17 @@ const ReportTable = ({
   const fixedFooter = footer != null && typeof footer !== 'function';
   const renderValue = (column, row, index, extra) =>
     column.type === 'custom'
-      ? localizedNode(column.render(row, index, extra), column.key)
-      : arabicReportValue(row[column.key], column.key);
+      ? presentationLanguage === 'en'
+        ? column.render(row, index, extra)
+        : localizedNode(column.render(row, index, extra), column.key)
+      : presentValue(row[column.key], column.key);
   const shown = (
     fixedFooter || showAllColumns
       ? usable
       : usable.filter((column) => primary.includes(column.key))
   ).map((column) => ({
     ...column,
-    header: arabicReportHeader(column.header),
+    header: presentHeader(column.header),
     type: 'custom',
     render: (row, index, extra) => renderValue(column, row, index, extra),
   }));
@@ -70,7 +79,7 @@ const ReportTable = ({
               .map((column) => (
                 <div key={column.key}>
                   <dt className="text-xs text-gray-500">
-                    {arabicReportHeader(column.header)}
+                    {presentHeader(column.header)}
                   </dt>
                   <dd className="mt-1">
                     {renderValue(column, row, index, extra)}

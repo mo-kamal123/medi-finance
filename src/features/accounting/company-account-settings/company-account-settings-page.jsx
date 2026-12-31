@@ -1,3 +1,11 @@
+import {
+  accountSettingsT,
+  accountSettingsDir,
+  accountSettingsLocale,
+  settingName,
+  settingAccountName,
+} from './account-settings-i18n.js';
+import { useTranslation as useAccountSettingsTranslation } from 'react-i18next';
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useOutletContext } from 'react-router-dom';
@@ -31,63 +39,104 @@ import {
   settingsErrorMessage,
 } from './company-account-settings.utils';
 import SettingAccountPicker from './setting-account-picker';
-
 const queryKey = ['company-account-settings', 'list'];
 const groupStyles = {
-  cash: {
-    Icon: Wallet,
-    tone: 'bg-emerald-50 text-emerald-700',
-    border: 'border-emerald-200',
-    description: 'الحسابات المستخدمة تلقائيًا في عمليات الصندوق.',
+  get cash() {
+    return {
+      Icon: Wallet,
+      tone: 'bg-emerald-50 text-emerald-700',
+      border: 'border-emerald-200',
+      get description() {
+        return accountSettingsT(
+          'accountSettings:labels.accountsUsedAutomaticallyForCashTransactions'
+        );
+      },
+    };
   },
-  customers: {
-    Icon: Users,
-    tone: 'bg-sky-50 text-sky-700',
-    border: 'border-sky-200',
-    description: 'حسابات العملاء والذمم المدينة.',
+  get customers() {
+    return {
+      Icon: Users,
+      tone: 'bg-sky-50 text-sky-700',
+      border: 'border-sky-200',
+      get description() {
+        return accountSettingsT(
+          'accountSettings:labels.customerAndReceivableAccounts'
+        );
+      },
+    };
   },
-  suppliers: {
-    Icon: Truck,
-    tone: 'bg-amber-50 text-amber-700',
-    border: 'border-amber-200',
-    description: 'حسابات الموردين والذمم الدائنة.',
+  get suppliers() {
+    return {
+      Icon: Truck,
+      tone: 'bg-amber-50 text-amber-700',
+      border: 'border-amber-200',
+      get description() {
+        return accountSettingsT(
+          'accountSettings:labels.supplierAndPayableAccounts'
+        );
+      },
+    };
   },
-  banks: {
-    Icon: Landmark,
-    tone: 'bg-indigo-50 text-indigo-700',
-    border: 'border-indigo-200',
-    description: 'الحسابات المرتبطة بالبنوك وحركة الشيكات.',
+  get banks() {
+    return {
+      Icon: Landmark,
+      tone: 'bg-indigo-50 text-indigo-700',
+      border: 'border-indigo-200',
+      get description() {
+        return accountSettingsT(
+          'accountSettings:labels.accountsLinkedToBanksAndChequeTransactions'
+        );
+      },
+    };
   },
-  closing: {
-    Icon: Archive,
-    tone: 'bg-violet-50 text-violet-700',
-    border: 'border-violet-200',
-    description: 'حسابات الأرصدة الافتتاحية والإقفالات المالية.',
+  get closing() {
+    return {
+      Icon: Archive,
+      tone: 'bg-violet-50 text-violet-700',
+      border: 'border-violet-200',
+      get description() {
+        return accountSettingsT(
+          'accountSettings:labels.openingBalanceAndFinancialClosingAccounts'
+        );
+      },
+    };
   },
-  batches: {
-    Icon: Layers,
-    tone: 'bg-teal-50 text-teal-700',
-    border: 'border-teal-200',
-    description: 'الحسابات المستخدمة في عمليات الباتشات.',
+  get batches() {
+    return {
+      Icon: Layers,
+      tone: 'bg-teal-50 text-teal-700',
+      border: 'border-teal-200',
+      get description() {
+        return accountSettingsT(
+          'accountSettings:labels.accountsUsedForBatchTransactions'
+        );
+      },
+    };
   },
-  other: {
-    Icon: SlidersHorizontal,
-    tone: 'bg-gray-100 text-gray-700',
-    border: 'border-gray-200',
-    description: 'إعدادات محاسبية إضافية خاصة بالشركة.',
+  get other() {
+    return {
+      Icon: SlidersHorizontal,
+      tone: 'bg-gray-100 text-gray-700',
+      border: 'border-gray-200',
+      get description() {
+        return accountSettingsT(
+          'accountSettings:labels.additionalAccountingSettingsForTheCompany'
+        );
+      },
+    };
   },
 };
 const formatUpdatedAt = (value) => {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? value
-    : new Intl.DateTimeFormat('ar-EG', {
+    : new Intl.DateTimeFormat(accountSettingsLocale(), {
         dateStyle: 'medium',
         timeStyle: 'short',
       }).format(date);
 };
-
 const CompanyAccountSettingsPage = () => {
+  const { t: managementT } = useAccountSettingsTranslation('accountSettings');
   const profile = useAuthProfile();
   const permissions = useOutletContext() ?? profile?.permissions;
   const admin = isSuperAdmin(profile);
@@ -111,37 +160,40 @@ const CompanyAccountSettingsPage = () => {
     retry: false,
     onSuccess: async () => {
       setChanges({});
-      toast.success('تم حفظ الإعدادات بنجاح');
-      await client.invalidateQueries({ queryKey });
+      toast.success(managementT('labels.settingsSavedSuccessfully'));
+      await client.invalidateQueries({
+        queryKey,
+      });
     },
   });
-
   if (!canView)
     return (
       <div role="alert" className="rounded-xl bg-amber-50 p-6 text-amber-800">
-        ليس لديك صلاحية لعرض هذه الصفحة.
+        {managementT('labels.youDoNotHavePermissionToViewThisPage')}
       </div>
     );
   if (settings.isPending)
     return (
       <div role="status" aria-busy="true">
-        <PageLoader label="جاري تحميل الإعدادات المحاسبية..." />
+        <PageLoader label={managementT('labels.loadingAccountingSettings')} />
       </div>
     );
   if (settings.isError)
     return (
       <div role="alert" className="rounded-xl bg-red-50 p-6 text-red-700">
-        {settingsErrorMessage(settings.error, 'تعذر تحميل الإعدادات المحاسبية')}{' '}
+        {settingsErrorMessage(
+          settings.error,
+          managementT('labels.unableToLoadAccountingSettings')
+        )}{' '}
         <button
           type="button"
           className="mx-3 underline"
           onClick={() => void settings.refetch()}
         >
-          إعادة المحاولة
+          {managementT('labels.retry')}
         </button>
       </div>
     );
-
   const items = settings.data.settings;
   const pending = buildSettingsChanges(items, changes);
   const busy = mutation.isPending || settings.isFetching;
@@ -154,10 +206,12 @@ const CompanyAccountSettingsPage = () => {
     groups.find((group) => group.key === activeTab) ?? groups[0];
   const switchTabWithKeyboard = (event, index) => {
     let next;
-    if (event.key === 'ArrowLeft') next = (index + 1) % groups.length;
-    else if (event.key === 'ArrowRight')
-      next = (index - 1 + groups.length) % groups.length;
-    else if (event.key === 'Home') next = 0;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      const forward =
+        event.key ===
+        (accountSettingsDir() === 'rtl' ? 'ArrowLeft' : 'ArrowRight');
+      next = (index + (forward ? 1 : -1) + groups.length) % groups.length;
+    } else if (event.key === 'Home') next = 0;
     else if (event.key === 'End') next = groups.length - 1;
     else return;
     event.preventDefault();
@@ -182,11 +236,17 @@ const CompanyAccountSettingsPage = () => {
       saving.current = false;
     }
   };
-
   return (
-    <div dir="rtl" className="space-y-6">
+    <div dir={accountSettingsDir()} className="space-y-6">
       <Breadcrumb
-        items={[{ label: 'الإعدادات' }, { label: 'الإعدادات المحاسبية' }]}
+        items={[
+          {
+            label: managementT('labels.settings'),
+          },
+          {
+            label: managementT('labels.accountingSettings'),
+          },
+        ]}
       />
       <header className="overflow-hidden rounded-2xl border border-primary/30 bg-gradient-to-l from-primary to-[#173f43] p-5 text-white sm:p-7">
         <div className="flex items-start gap-3">
@@ -195,13 +255,15 @@ const CompanyAccountSettingsPage = () => {
           </span>
           <div>
             <p className="mb-1 text-xs font-medium text-white/70">
-              إعدادات الشركة · الحسابات التلقائية
+              {managementT('labels.companySettingsAutomaticAccounts')}
             </p>
             <h1 className="text-xl font-bold text-white sm:text-2xl">
-              الإعدادات المحاسبية للشركة
+              {managementT('labels.companyAccountingSettings')}
             </h1>
             <p className="mt-2 text-sm leading-7 text-white/80">
-              الحسابات المستخدمة تلقائيًا في القيود الخاصة بالشركة الحالية.
+              {managementT(
+                'labels.accountsUsedAutomaticallyInJournalEntriesForTheCurrentCompany'
+              )}
             </p>
           </div>
         </div>
@@ -211,11 +273,15 @@ const CompanyAccountSettingsPage = () => {
             className="mt-1 shrink-0 text-white/80"
             aria-hidden="true"
           />
-          تغيير الإعداد يؤثر على العمليات الجديدة فقط، ولا يغيّر القيود القديمة.
+          {managementT(
+            'labels.settingChangesAffectNewTransactionsOnlyAndLeaveExistingJournal'
+          )}
         </p>
         {!canEdit && (
           <p className="mt-3 text-sm text-white/75">
-            صلاحيات حسابك تسمح بعرض الإعدادات فقط.
+            {managementT(
+              'labels.yourAccountPermissionsAllowYouToViewSettingsOnly'
+            )}
           </p>
         )}
       </header>
@@ -229,22 +295,27 @@ const CompanyAccountSettingsPage = () => {
           />
           <input
             type="search"
-            aria-label="البحث داخل الإعدادات"
-            placeholder="ابحث باسم الإعداد أو اسم الحساب أو الكود"
+            aria-label={managementT('labels.searchSettings')}
+            placeholder={managementT(
+              'labels.searchBySettingNameAccountNameOrCode'
+            )}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             className="min-w-0 flex-1 bg-transparent py-3 text-sm text-gray-900 outline-none"
           />
         </label>
         <span className="text-sm text-gray-500">
-          {items.length} إعداد · {pending.length} تعديل غير محفوظ
+          {managementT('labels.settingsUnsavedChanges', {
+            value1: items.length,
+            value2: pending.length,
+          })}
         </span>
       </div>
 
       {groups.length > 0 && (
         <div
           role="tablist"
-          aria-label="مجموعات الإعدادات المحاسبية"
+          aria-label={managementT('labels.accountingSettingGroups')}
           className="flex gap-2 overflow-x-auto rounded-2xl border border-gray-200 bg-white p-2"
         >
           {groups.map((group, index) => {
@@ -278,7 +349,7 @@ const CompanyAccountSettingsPage = () => {
                   <span
                     className="size-2 rounded-full bg-amber-500"
                     role="img"
-                    aria-label="تعديلات غير محفوظة"
+                    aria-label={managementT('labels.unsavedChanges')}
                   />
                 )}
               </button>
@@ -289,11 +360,13 @@ const CompanyAccountSettingsPage = () => {
 
       {!items.length ? (
         <p className="rounded-2xl border border-gray-200 bg-white p-8 text-center text-gray-500">
-          لا توجد إعدادات محاسبية للشركة الحالية.
+          {managementT(
+            'labels.noAccountingSettingsAreAvailableForTheCurrentCompany'
+          )}
         </p>
       ) : !groups.length ? (
         <p className="rounded-2xl border border-gray-200 bg-white p-8 text-center text-gray-500">
-          لا توجد إعدادات مطابقة للبحث.
+          {managementT('labels.noSettingsMatchYourSearch')}
         </p>
       ) : (
         groups.map((group) => {
@@ -322,7 +395,9 @@ const CompanyAccountSettingsPage = () => {
                   </p>
                 </div>
                 <span className="ms-auto shrink-0 rounded-full border border-current/10 px-3 py-1 text-xs font-semibold">
-                  {group.settings.length} إعداد
+                  {managementT('labels.settingsCount', {
+                    value1: group.settings.length,
+                  })}
                 </span>
               </header>
               <div className="grid gap-4 xl:grid-cols-2">
@@ -340,34 +415,36 @@ const CompanyAccountSettingsPage = () => {
                         className={`flex flex-wrap items-center justify-between gap-2 border-b px-5 py-4 ${style.tone} ${style.border}`}
                       >
                         <h3 className="font-semibold text-gray-900">
-                          {setting.nameAr || setting.purpose}
+                          {settingName(setting)}
                         </h3>
                         <span
                           className={`rounded-full border px-3 py-1 text-xs font-medium ${setting.isCustomized ? 'border-sky-200 bg-sky-50 text-sky-700' : 'border-gray-200 bg-white text-gray-600'}`}
                         >
-                          {setting.isCustomized ? 'مخصص' : 'افتراضي'}
+                          {setting.isCustomized
+                            ? managementT('labels.custom')
+                            : managementT('labels.default')}
                         </span>
                       </div>
                       <dl className="space-y-3 px-5 py-4 text-sm">
                         <div>
                           <dt className="text-xs text-gray-500">
-                            الحساب الحالي
+                            {managementT('labels.currentAccount')}
                           </dt>
                           <dd className="mt-1 break-words font-medium text-gray-900">
                             {setting.accountId == null ? (
-                              'لم يتم تحديد حساب'
+                              managementT('labels.noAccountSelected')
                             ) : (
                               <>
                                 <bdi>{setting.accountCode}</bdi>
-                                {setting.accountName &&
-                                  ` — ${setting.accountName}`}
+                                {settingAccountName(setting) &&
+                                  ` — ${settingAccountName(setting)}`}
                               </>
                             )}
                           </dd>
                         </div>
                         {setting.defaultCode && (
                           <div className="flex flex-wrap gap-2 text-gray-500">
-                            <dt>الكود الافتراضي:</dt>
+                            <dt>{managementT('labels.defaultCode')}</dt>
                             <dd>
                               <bdi>{setting.defaultCode}</bdi>
                             </dd>
@@ -375,12 +452,14 @@ const CompanyAccountSettingsPage = () => {
                         )}
                         {(setting.updatedAt || setting.updatedBy != null) && (
                           <div className="flex flex-wrap gap-x-2 text-xs text-gray-500">
-                            <dt>آخر تحديث:</dt>
+                            <dt>{managementT('labels.lastUpdated')}</dt>
                             <dd>
                               {setting.updatedAt &&
                                 formatUpdatedAt(setting.updatedAt)}
                               {setting.updatedBy != null &&
-                                ` · بواسطة ${setting.updatedBy}`}
+                                managementT('labels.by', {
+                                  value1: setting.updatedBy,
+                                })}
                             </dd>
                           </div>
                         )}
@@ -388,13 +467,14 @@ const CompanyAccountSettingsPage = () => {
                       <div className="space-y-2 border-t border-gray-100 px-5 py-4">
                         <p className="text-xs font-semibold text-gray-700">
                           {setting.isEditable
-                            ? 'تعيين الحساب'
-                            : 'حساب للعرض فقط'}
+                            ? managementT('labels.assignAccount')
+                            : managementT('labels.readOnlyAccount')}
                         </p>
                         {setting.accountType && (
                           <p className="text-xs text-gray-500">
-                            نوع الحساب المناسب:{' '}
-                            {accountTypeLabel(setting.accountType)}
+                            {managementT('labels.requiredAccountType', {
+                              value1: accountTypeLabel(setting.accountType),
+                            })}
                           </p>
                         )}
                         <SettingAccountPicker
@@ -422,19 +502,25 @@ const CompanyAccountSettingsPage = () => {
                         />
                         {setting.isEditable !== true ? (
                           <p className="text-xs text-gray-500">
-                            هذا الإعداد للعرض فقط حاليًا
+                            {managementT(
+                              'labels.thisSettingIsCurrentlyReadOnly'
+                            )}
                           </p>
                         ) : (
                           <p className="text-xs text-gray-500">
                             {setting.allowParent
-                              ? 'يمكن اختيار حساب أب أو حساب نهائي غير مقفل.'
-                              : 'يجب اختيار حساب نهائي ليس له أبناء وغير مقفل.'}
+                              ? managementT(
+                                  'labels.youCanSelectAnUnlockedParentOrPostingAccount'
+                                )
+                              : managementT(
+                                  'labels.selectAnUnlockedPostingAccountWithNoChildren'
+                                )}
                           </p>
                         )}
                         {modified && (
                           <div className="flex items-center justify-between gap-2 text-xs">
                             <span className="font-medium text-primary">
-                              تعديل غير محفوظ
+                              {managementT('labels.unsavedChange')}
                             </span>
                             <button
                               type="button"
@@ -443,13 +529,15 @@ const CompanyAccountSettingsPage = () => {
                               onClick={() => {
                                 mutation.reset();
                                 setChanges((previous) => {
-                                  const next = { ...previous };
+                                  const next = {
+                                    ...previous,
+                                  };
                                   delete next[setting.purpose];
                                   return next;
                                 });
                               }}
                             >
-                              تراجع عن التعديل
+                              {managementT('labels.undoChange')}
                             </button>
                           </div>
                         )}
@@ -470,12 +558,17 @@ const CompanyAccountSettingsPage = () => {
               role="alert"
               className="rounded-xl bg-red-50 p-3 text-sm text-red-700"
             >
-              {settingsErrorMessage(mutation.error, 'تعذر حفظ الإعدادات')}
+              {settingsErrorMessage(
+                mutation.error,
+                managementT('labels.unableToSaveSettings')
+              )}
             </p>
           )}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-gray-500">
-              سيتم حفظ الإعدادات المعدّلة فقط ({pending.length}).
+              {managementT('labels.onlyModifiedSettingsWillBeSaved', {
+                value1: pending.length,
+              })}
             </p>
             <button
               type="button"
@@ -485,7 +578,9 @@ const CompanyAccountSettingsPage = () => {
               className="flex min-h-11 items-center gap-2 rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-white hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Save size={17} aria-hidden="true" />
-              {mutation.isPending ? 'جاري الحفظ...' : 'حفظ التعديلات'}
+              {mutation.isPending
+                ? managementT('labels.saving')
+                : managementT('labels.saveChanges')}
             </button>
           </div>
         </div>
@@ -493,5 +588,4 @@ const CompanyAccountSettingsPage = () => {
     </div>
   );
 };
-
 export default CompanyAccountSettingsPage;

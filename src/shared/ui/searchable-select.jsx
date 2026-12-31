@@ -94,16 +94,14 @@ const SearchableSelect = forwardRef(
       [children]
     );
 
-    const normalizedOptions = useMemo(() => {
-      const source =
-        Array.isArray(options) && options.length
-          ? options
-          : parsedChildrenOptions;
-      const normalized = source.map(normalizeOption);
-      return required
-        ? normalized.filter((option) => option.value !== '')
-        : normalized;
-    }, [options, parsedChildrenOptions, required]);
+    // Resolve language-dependent option labels on every render.
+    const sourceOptions =
+      Array.isArray(options) && options.length
+        ? options
+        : parsedChildrenOptions;
+    const normalizedOptions = sourceOptions
+      .map(normalizeOption)
+      .filter((option) => !required || option.value !== '');
 
     const selectedValue =
       value !== undefined ? String(value ?? '') : String(internalValue ?? '');

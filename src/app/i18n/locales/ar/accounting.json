@@ -81,6 +81,7 @@
     "financialPeriodDetails": "تفاصيل الفترة المالية",
     "editFinancialPeriod": "تعديل الفترة المالية",
     "closePeriodDetails": "إغلاق تفاصيل الفترة",
+    "periodName": "اسم الفترة",
     "periodNameInArabic": "اسم الفترة بالعربي",
     "periodNameInEnglish": "اسم الفترة بالإنجليزي",
     "periodType": "نوع الفترة",

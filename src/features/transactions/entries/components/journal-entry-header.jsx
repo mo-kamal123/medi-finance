@@ -1,5 +1,5 @@
+import { useTranslation as useTransactionTranslation } from 'react-i18next';
 import { BookOpen, CheckCircle2, ExternalLink, RotateCcw } from 'lucide-react';
-
 import { formatDate } from '../../../../shared/utils/formatters';
 import { getJournalEntryStatusMeta } from '../utils/journal-entry.utils';
 
@@ -21,8 +21,10 @@ const JournalEntryHeader = ({
   handlePostEntry,
   handleReverseEntry,
 }) => {
-  const statusMeta = getJournalEntryStatusMeta({ statusName: entryStatus });
-
+  const { t: transactionT } = useTransactionTranslation('transactions');
+  const statusMeta = getJournalEntryStatusMeta({
+    statusName: entryStatus,
+  });
   if (!viewOnly) {
     return (
       <div
@@ -36,12 +38,18 @@ const JournalEntryHeader = ({
           ) : null}
           <div className="flex flex-col gap-1">
             <h1 className="text-xl font-bold md:text-2xl">
-              {isEditMode ? `قيد ${entryNumber || entryId}` : 'إنشاء قيد يومي'}
+              {isEditMode
+                ? transactionT('labels.entry', {
+                    value1: entryNumber || entryId,
+                  })
+                : transactionT('labels.createJournalEntry')}
             </h1>
             {isEditMode ? (
               <div className="flex flex-wrap items-center gap-3 text-sm">
                 <span className="text-white/70">
-                  التاريخ: {formatDate(entryDate)}
+                  {transactionT('labels.date242', {
+                    value1: formatDate(entryDate),
+                  })}
                 </span>
                 <span
                   className={`rounded-full px-3 py-1 text-xs font-semibold ${statusMeta.badgeClass}`}
@@ -51,7 +59,7 @@ const JournalEntryHeader = ({
               </div>
             ) : (
               <p className="text-sm text-white/70">
-                يجب أن يكون مجموع المدين مساوياً للدائن
+                {transactionT('labels.totalDebitMustEqualTotalCredit')}
               </p>
             )}
           </div>
@@ -66,7 +74,7 @@ const JournalEntryHeader = ({
                 className="flex items-center gap-2 rounded-lg border border-sky-200 bg-sky-50 px-4 py-2 text-sky-700"
               >
                 <ExternalLink size={16} />
-                فتح صفحة القيد
+                {transactionT('labels.openEntryPage')}
               </button>
             ) : null}
             <button
@@ -81,7 +89,7 @@ const JournalEntryHeader = ({
               className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <CheckCircle2 size={16} />
-              ترحيل
+              {transactionT('labels.post')}
             </button>
             <button
               type="button"
@@ -95,7 +103,7 @@ const JournalEntryHeader = ({
               className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-red-600 transition-colors hover:text-amber-800 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <RotateCcw size={16} />
-              عكس
+              {transactionT('labels.reverse')}
             </button>
             {actions}
           </div>
@@ -103,7 +111,6 @@ const JournalEntryHeader = ({
       </div>
     );
   }
-
   if (showEntryDetailsButton && entryId) {
     return (
       <div className="flex justify-end">
@@ -113,13 +120,11 @@ const JournalEntryHeader = ({
           className="inline-flex items-center gap-2 rounded-lg border border-sky-200 bg-sky-50 px-4 py-2 text-sky-700 hover:bg-sky-100"
         >
           <ExternalLink size={16} />
-          فتح صفحة القيد
+          {transactionT('labels.openEntryPage')}
         </button>
       </div>
     );
   }
-
   return null;
 };
-
 export default JournalEntryHeader;

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { ChevronDown, SlidersHorizontal } from 'lucide-react';
 import ResetFiltersButton from './reset-filters-button';
@@ -15,6 +16,7 @@ const FilterBar = ({
   extraLayout = 'dropdown',
   singleRow = false,
 }) => {
+  const { t } = useTranslation('common');
   const [showExtra, setShowExtra] = useState(false);
 
   if (singleRow) {
@@ -70,7 +72,7 @@ const FilterBar = ({
             >
               <SlidersHorizontal size={16} />
 
-              <span>فلاتر إضافية</span>
+              <span>{t('filters.additional')}</span>
 
               {extraCount > 0 ? (
                 <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
@@ -95,10 +97,10 @@ const FilterBar = ({
                   onClick={() => setShowExtra(false)}
                 />
 
-                <div className="absolute left-0 top-full z-9999 mt-2 w-[320px] overflow-hidden rounded-xl border border-gray-300 bg-white shadow-lg">
+                <div className="absolute end-0 top-full z-9999 mt-2 w-[320px] overflow-hidden rounded-xl border border-gray-300 bg-white shadow-lg">
                   <div className="border-b border-gray-100 px-5 py-3">
                     <p className="text-sm font-semibold text-gray-800">
-                      فلاتر إضافية
+                      {t('filters.additional')}
                     </p>
                   </div>
 

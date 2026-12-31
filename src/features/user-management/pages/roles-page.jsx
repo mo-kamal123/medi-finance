@@ -1,13 +1,16 @@
+import { userManagementT } from '../user-management-i18n.js';
+import { useTranslation as useUserManagementTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { Plus, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { getRoles } from '../api/roles.api';
 import ManagementTablePage from '../components/management-table-page';
 import StatusBadge from '../components/status-badge';
-
 const columns = [
   {
-    header: 'الدور',
+    get header() {
+      return userManagementT('userManagement:labels.role');
+    },
     key: 'name',
     type: 'custom',
     render: (role) => (
@@ -20,18 +23,35 @@ const columns = [
       </Link>
     ),
   },
-  { header: 'الوصف', key: 'description' },
-  { header: 'عدد الصلاحيات', key: 'permissionCount' },
-  { header: 'عدد المستخدمين', key: 'userCount' },
   {
-    header: 'الحالة',
+    get header() {
+      return userManagementT('userManagement:labels.description');
+    },
+    key: 'description',
+  },
+  {
+    get header() {
+      return userManagementT('userManagement:labels.permissionCount');
+    },
+    key: 'permissionCount',
+  },
+  {
+    get header() {
+      return userManagementT('userManagement:labels.userCount');
+    },
+    key: 'userCount',
+  },
+  {
+    get header() {
+      return userManagementT('userManagement:labels.status');
+    },
     key: 'status',
     type: 'custom',
     render: (row) => <StatusBadge status={row.status} />,
   },
 ];
-
 const RolesPage = () => {
+  const { t: managementT } = useUserManagementTranslation('userManagement');
   const {
     data = [],
     isFetching,
@@ -41,12 +61,11 @@ const RolesPage = () => {
     queryKey: ['roles'],
     queryFn: ({ signal }) => getRoles(signal),
   });
-
   return (
     <ManagementTablePage
-      title="الأدوار"
+      title={managementT('labels.roles')}
       headerIcon={<ShieldCheck size={20} />}
-      description="عرض أدوار المستخدمين وعدد الصلاحيات لكل دور"
+      description={managementT('labels.viewUserRolesAndTheirPermissionCounts')}
       data={data}
       columns={columns}
       headerAction={
@@ -55,18 +74,17 @@ const RolesPage = () => {
           className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 font-medium text-white hover:bg-primary/90"
         >
           <Plus size={18} aria-hidden="true" />
-          إضافة دور جديد
+          {managementT('labels.addNewRole')}
         </Link>
       }
       searchKeys={['name', 'description']}
-      searchPlaceholder="ابحث باسم الدور أو الوصف"
+      searchPlaceholder={managementT('labels.searchByRoleNameOrDescription')}
       isDemo={false}
       loading={isFetching}
       error={isError}
-      errorMessage="تعذر تحميل الأدوار."
+      errorMessage={managementT('labels.unableToLoadRoles')}
       onRetry={refetch}
     />
   );
 };
-
 export default RolesPage;

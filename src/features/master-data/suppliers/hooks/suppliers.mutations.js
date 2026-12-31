@@ -1,9 +1,10 @@
+import { useTranslation as useMasterDataTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import * as api from '../api/suppliers.api';
 import { suppliersKeys } from './suppliers.keys';
 import { getErrorMessage, toast } from '../../../../shared/lib/toast';
-
 export const useUpdateSupplierFinanceInfo = () => {
+  const { t: dataT } = useMasterDataTranslation('masterData');
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: api.updateSupplierFinanceInfo,
@@ -11,10 +12,15 @@ export const useUpdateSupplierFinanceInfo = () => {
       queryClient.invalidateQueries({
         queryKey: suppliersKeys.detail(variables.id),
       });
-      toast.success('تم تحديث المعلومات المالية بنجاح');
+      toast.success(dataT('labels.financialInformationUpdatedSuccessfully'));
     },
     onError: (error) => {
-      toast.error(getErrorMessage(error, 'تعذر تحديث المعلومات المالية'));
+      toast.error(
+        getErrorMessage(
+          error,
+          dataT('labels.unableToUpdateFinancialInformation')
+        )
+      );
     },
   });
 };

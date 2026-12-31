@@ -1,6 +1,15 @@
+import { bankingT, bankingName } from '../../banking-i18n.js';
+import { useTranslation as useBankingTranslation } from 'react-i18next';
 import { useMemo } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeft, Building2, BookOpen, ListChecks, Receipt, Wallet, Banknote } from 'lucide-react';
+import {
+  Building2,
+  BookOpen,
+  ListChecks,
+  Receipt,
+  Wallet,
+  Banknote,
+} from 'lucide-react';
 import PageLoader from '../../../../shared/ui/page-loader';
 import Breadcrumb from '../../../../shared/ui/breadcrumb';
 import BankAccountsPanel from '../components/bank-accounts-panel';
@@ -10,46 +19,77 @@ import BankTransactionsPanel from '../components/bank-transactions-panel';
 import BankTransferPanel from '../components/bank-transfer-panel';
 import BankReconciliationsPanel from '../../reconciliations/components/bank-reconciliations-panel';
 import { useBank } from '../hooks/banks.queries';
-
 const TABS = [
-  { key: 'info', label: 'معلومات البنك', icon: Building2 },
-  { key: 'accounts', label: 'حسابات البنك', icon: Wallet },
-  { key: 'cheques', label: 'الشيكات', icon: Banknote },
-  { key: 'transactions', label: 'معاملات البنك', icon: Receipt },
-  { key: 'transfers', label: 'التحويلات', icon: ListChecks },
+  {
+    key: 'info',
+    get label() {
+      return bankingT('banking:labels.bankInformation');
+    },
+    icon: Building2,
+  },
+  {
+    key: 'accounts',
+    get label() {
+      return bankingT('banking:labels.bankAccounts');
+    },
+    icon: Wallet,
+  },
+  {
+    key: 'cheques',
+    get label() {
+      return bankingT('banking:labels.cheques');
+    },
+    icon: Banknote,
+  },
+  {
+    key: 'transactions',
+    get label() {
+      return bankingT('banking:labels.bankTransactions');
+    },
+    icon: Receipt,
+  },
+  {
+    key: 'transfers',
+    get label() {
+      return bankingT('banking:labels.transfers194');
+    },
+    icon: ListChecks,
+  },
 ];
-
 const BankDetails = () => {
+  const { t: bankT } = useBankingTranslation('banking');
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
   const { data, isLoading } = useBank(id);
-
   const activeTab = useMemo(() => {
     const pathSegment =
-      location.pathname.replace(`/banks/${id}`, '').split('/').filter(Boolean)[0] ||
-      'info';
+      location.pathname
+        .replace(`/banks/${id}`, '')
+        .split('/')
+        .filter(Boolean)[0] || 'info';
     return TABS.some((tab) => tab.key === pathSegment) ? pathSegment : 'info';
   }, [location.pathname, id]);
-
   const handleTabClick = (key) => {
     navigate(key === 'info' ? `/banks/${id}` : `/banks/${id}/${key}`);
   };
-
   if (isLoading) {
-    return <PageLoader label="جاري تحميل بيانات البنك..." />;
+    return <PageLoader label={bankT('labels.loadingBankDetails')} />;
   }
-
   if (!data) {
-    return <div>لا توجد بيانات.</div>;
+    return <div>{bankT('labels.noDataAvailable')}</div>;
   }
-
   return (
     <div className="space-y-6 p-6">
       <Breadcrumb
         items={[
-          { label: 'البنوك', to: '/banks' },
-          { label: data.bankNameAr || 'تفاصيل البنك' },
+          {
+            label: bankT('labels.banks'),
+            to: '/banks',
+          },
+          {
+            label: bankingName(data, 'bankName') || bankT('labels.bankDetails'),
+          },
         ]}
       />
 
@@ -59,29 +99,34 @@ const BankDetails = () => {
             <div className="flex items-center gap-4">
               <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-white/20 text-white shadow-inner">
                 <span className="text-2xl font-bold">
-                  {data.bankNameAr?.[0]}
+                  {bankingName(data, 'bankName')?.[0]}
                 </span>
               </div>
               <div className="text-white">
-                <h1 className="text-2xl font-bold">{data.bankNameAr}</h1>
+                <h1 className="text-2xl font-bold">
+                  {bankingName(data, 'bankName')}
+                </h1>
                 <p className="mt-0.5 text-white/70">{data.bankNameEn}</p>
               </div>
             </div>
             <div className="flex items-center gap-3">
               {data.bankID && (
                 <button
-                  onClick={() => navigate('/bank-statement?bankId=' + data.bankID)}
+                  onClick={() =>
+                    navigate('/bank-statement?bankId=' + data.bankID)
+                  }
                   className="flex items-center gap-2 rounded-xl bg-white/20 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white/30"
                 >
                   <BookOpen size={16} />
-                  كشف الحساب
+                  {bankT('labels.accountStatement')}
                 </button>
               )}
               <button
                 onClick={() => navigate('/cheques/new?bankId=' + data.bankID)}
                 className="flex items-center gap-2 rounded-xl bg-white/20 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white/30"
               >
-                اضافه شيك<Banknote size={16} />
+                {bankT('labels.addCheque')}
+                <Banknote size={16} />
               </button>
             </div>
           </div>
@@ -98,11 +143,7 @@ const BankDetails = () => {
                 key={tab.key}
                 type="button"
                 onClick={() => handleTabClick(tab.key)}
-                className={`flex items-center gap-2 whitespace-nowrap rounded-t-lg px-4 py-2.5 text-base font-medium transition-colors ${
-                  isActive
-                    ? 'border-b-2 border-primary bg-primary/5 text-primary'
-                    : 'text-gray-500 hover:text-gray-700'
-                }`}
+                className={`flex items-center gap-2 whitespace-nowrap rounded-t-lg px-4 py-2.5 text-base font-medium transition-colors ${isActive ? 'border-b-2 border-primary bg-primary/5 text-primary' : 'text-gray-500 hover:text-gray-700'}`}
               >
                 <Icon size={16} />
                 {tab.label}
@@ -115,18 +156,12 @@ const BankDetails = () => {
           {activeTab === 'info' && (
             <BankForm defaultValues={data} mode="edit" />
           )}
-          {activeTab === 'accounts' && (
-            <BankAccountsPanel bankId={id} />
-          )}
-          {activeTab === 'cheques' && (
-            <BankChequesPanel bankId={id} />
-          )}
+          {activeTab === 'accounts' && <BankAccountsPanel bankId={id} />}
+          {activeTab === 'cheques' && <BankChequesPanel bankId={id} />}
           {activeTab === 'transactions' && (
             <BankTransactionsPanel bankId={id} />
           )}
-          {activeTab === 'transfers' && (
-            <BankTransferPanel bankId={id} />
-          )}
+          {activeTab === 'transfers' && <BankTransferPanel bankId={id} />}
           {activeTab === 'reconciliation' && (
             <BankReconciliationsPanel bankId={id} />
           )}
@@ -135,5 +170,4 @@ const BankDetails = () => {
     </div>
   );
 };
-
 export default BankDetails;

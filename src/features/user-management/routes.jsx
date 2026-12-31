@@ -1,46 +1,58 @@
+import { Translation } from 'react-i18next';
 import { lazyPage } from '../../shared/lib/lazy-page';
-
 export const userManagementRoutes = [
   {
     path: '/users/:id',
     element: lazyPage(
       () => import('./pages/user-form-page'),
-      'جاري تحميل بيانات المستخدم...'
+      <Translation ns="userManagement">
+        {(t) => t('labels.loadingUserDetails')}
+      </Translation>
     ),
   },
   {
     path: '/users/new',
     element: lazyPage(
       () => import('./pages/user-form-page'),
-      'جاري تحميل نموذج المستخدم...'
+      <Translation ns="userManagement">
+        {(t) => t('labels.loadingTheUserForm')}
+      </Translation>
     ),
   },
   {
     path: '/users',
     element: lazyPage(
       () => import('./pages/users-page'),
-      'جاري تحميل المستخدمين...'
+      <Translation ns="userManagement">
+        {(t) => t('labels.loadingUsers')}
+      </Translation>
     ),
   },
   {
     path: '/roles/new',
     element: lazyPage(
       () => import('./pages/role-form-page'),
-      'جاري تحميل نموذج الدور...'
+      <Translation ns="userManagement">
+        {(t) => t('labels.loadingTheRoleForm')}
+      </Translation>
     ),
   },
   {
     path: '/roles/:id',
     element: lazyPage(
       () => import('./pages/role-form-page'),
-      'جاري تحميل بيانات الدور...'
+      <Translation ns="userManagement">
+        {(t) => t('labels.loadingRoleDetails')}
+      </Translation>
     ),
   },
   {
     path: '/roles',
     element: lazyPage(
       () => import('./pages/roles-page'),
-      'جاري تحميل الأدوار...'
+      <Translation ns="userManagement">
+        {(t) => t('labels.loadingRoles')}
+      </Translation>
     ),
   },
 ];

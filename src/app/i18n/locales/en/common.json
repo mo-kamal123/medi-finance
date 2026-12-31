@@ -11,11 +11,22 @@
     "delete": "Delete",
     "close": "Close",
     "retry": "Retry",
-    "confirm": "Confirm"
+    "confirm": "Confirm",
+    "back": "Back",
+    "backToPrevious": "Back to previous page",
+    "home": "Home",
+    "clearSelection": "Clear selection",
+    "createEntry": "Create journal entry",
+    "createInvoice": "Create invoice",
+    "viewLedger": "Account statement"
   },
   "status": {
     "loading": "Loading...",
-    "noData": "No data available"
+    "noData": "No data available",
+    "noResults": "No results found",
+    "loadingLogin": "Loading the login page...",
+    "loadingApp": "Loading the application...",
+    "loadingHome": "Loading the home page..."
   },
   "confirmation": {
     "title": "Confirm action",
@@ -23,12 +34,56 @@
     "deleting": "Deleting..."
   },
   "filters": {
-    "additional": "Additional filters"
+    "additional": "Additional filters",
+    "reset": "Clear filters",
+    "allBanks": "All banks",
+    "allBankAccounts": "All bank accounts",
+    "allCurrencies": "All currencies",
+    "accountLabel": "Account {{id}}",
+    "all": "All"
   },
   "calendar": {
     "open": "Open calendar",
     "previousMonth": "Previous month",
     "nextMonth": "Next month",
     "today": "Today"
+  },
+  "input": {
+    "placeholder": "Enter a value",
+    "select": "Select",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "search": "Search..."
+  },
+  "errors": {
+    "forbidden": "You do not have permission to perform this action",
+    "unexpected": "An unexpected error occurred",
+    "dataNotFound": "Sorry, no data was found",
+    "pageNotFound": "Page not found",
+    "pageFailed": "Unable to display the page",
+    "pageNotFoundDescription": "The link may be incorrect or the page may have moved. You can return to the previous page to continue your work.",
+    "pageFailedDescription": "An error occurred while displaying this page. You can return to the previous page and try again.",
+    "searchFailed": "Unable to load search results."
+  },
+  "notifications": {
+    "dismiss": "Dismiss notification"
+  },
+  "navigation": {
+    "breadcrumb": "Breadcrumb",
+    "home": "Home"
+  },
+  "search": {
+    "costCenter": "Search for a cost center",
+    "costCenterHint": "Start typing the cost center name or code to search",
+    "party": "Search for a party",
+    "customer": "Search for a customer",
+    "supplier": "Search for a supplier",
+    "partyHint": "Type the customer or supplier name to search",
+    "customerHint": "Type the customer name to search",
+    "supplierHint": "Type the supplier name to search"
+  },
+  "party": {
+    "customer": "Customer",
+    "supplier": "Supplier"
   }
 }

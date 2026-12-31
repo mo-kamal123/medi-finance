@@ -1,27 +1,32 @@
-﻿import { lazyPage } from '../../../../shared/lib/lazy-page';
-
+import { Translation } from 'react-i18next';
+import { lazyPage } from '../../../../shared/lib/lazy-page';
 const chequesRoutes = [
   {
     path: '/cheques',
     element: lazyPage(
       () => import('../pages/cheques-page'),
-      'جاري تحميل الشيكات...'
+      <Translation ns="banking">
+        {(t) => t('labels.loadingCheques')}
+      </Translation>
     ),
   },
   {
     path: '/cheques/new',
     element: lazyPage(
       () => import('../pages/new-cheque'),
-      'جاري تحميل نموذج الشيك...'
+      <Translation ns="banking">
+        {(t) => t('labels.loadingTheChequeForm')}
+      </Translation>
     ),
   },
   {
     path: '/cheques/:id',
     element: lazyPage(
       () => import('../pages/cheque-details'),
-      'جاري تحميل بيانات الشيك...'
+      <Translation ns="banking">
+        {(t) => t('labels.loadingChequeDetails')}
+      </Translation>
     ),
   },
 ];
-
 export default chequesRoutes;

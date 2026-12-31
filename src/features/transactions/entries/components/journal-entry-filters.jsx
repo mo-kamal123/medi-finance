@@ -1,3 +1,5 @@
+import { transactionName } from '../../transactions-i18n.js';
+import { useTranslation as useTransactionTranslation } from 'react-i18next';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import DateInput from '../../../../shared/ui/date-input';
 import FormInput from '../../../../shared/ui/input';
@@ -14,7 +16,6 @@ import {
   DEFAULT_JOURNAL_ENTRY_FILTERS,
 } from '../utils/journal-entry-filters.utils';
 import { Search } from 'lucide-react';
-
 const FILTER_FIELDS = {
   journalEntryNumber: true,
   referenceNumber: true,
@@ -24,13 +25,13 @@ const FILTER_FIELDS = {
   toDate: true,
   financialPeriodId: true,
 };
-
 const JournalEntryFilters = ({
   filters,
   setFilters,
   hiddenFields = {},
   className = '',
 }) => {
+  const { t: transactionT } = useTransactionTranslation('transactions');
   const [localEntryNumber, setLocalEntryNumber] = useState(
     filters.journalEntryNumber || ''
   );
@@ -40,7 +41,6 @@ const JournalEntryFilters = ({
   const debouncedEntryNumber = useDebounce(localEntryNumber, 500);
   const debouncedRefNumber = useDebounce(localRefNumber, 500);
   const isFirstRender = useRef(true);
-
   useEffect(() => {
     if (isFirstRender.current) {
       isFirstRender.current = false;
@@ -52,7 +52,6 @@ const JournalEntryFilters = ({
       pageNumber: 1,
     }));
   }, [debouncedEntryNumber, setFilters]);
-
   useEffect(() => {
     if (isFirstRender.current) return;
     setFilters((prev) => ({
@@ -78,11 +77,9 @@ const JournalEntryFilters = ({
     setLocalEntryNumber(filters.journalEntryNumber || '');
     setLocalRefNumber(filters.referenceNumber || '');
   }
-
   const { data: statuses = [] } = useJournalEntryStatuses();
   const types = useJournalEntryTypes();
   const { data: financialPeriods = [] } = useFinancialPeriods();
-
   const visibleFields = useMemo(
     () => ({
       ...FILTER_FIELDS,
@@ -90,7 +87,6 @@ const JournalEntryFilters = ({
     }),
     [hiddenFields]
   );
-
   const statusOptions = useMemo(
     () =>
       statuses.map((status) => ({
@@ -99,23 +95,18 @@ const JournalEntryFilters = ({
       })),
     [statuses]
   );
-
   const journalTypeOptions = types.data ?? [];
-
-  const periodOptions = useMemo(
-    () =>
-      financialPeriods.map((period) => ({
-        value: String(period.financialPeriodID),
-        label: period.nameAr || period.financialPeriodNameAr || period.nameEn,
-      })),
-    [financialPeriods]
-  );
-
+  const periodOptions = financialPeriods.map((period) => ({
+    value: String(period.financialPeriodID),
+    label:
+      transactionName(period, 'name') ||
+      transactionName(period, 'financialPeriodName') ||
+      period.nameEn,
+  }));
   const activeFilterCount = useMemo(
     () => countActiveJournalEntryFilters(filters),
     [filters]
   );
-
   const advancedFilterCount = useMemo(
     () =>
       countActiveJournalEntryFilters(filters, {
@@ -130,7 +121,6 @@ const JournalEntryFilters = ({
       }),
     [filters]
   );
-
   const handleChange = (key, value) => {
     setFilters((prev) => ({
       ...prev,
@@ -138,109 +128,102 @@ const JournalEntryFilters = ({
       pageNumber: 1,
     }));
   };
-
   const handleReset = () => {
     setFilters((prev) => ({
       ...DEFAULT_JOURNAL_ENTRY_FILTERS,
       pageSize: prev.pageSize,
     }));
   };
-
   const primaryFilters = [];
-
   if (visibleFields.journalEntryNumber) {
     primaryFilters.push(
       <FormInput
         key="entryNumber"
         icon={Search}
-        label="رقم القيد"
+        label={transactionT('labels.entryNumber')}
         value={localEntryNumber}
         onChange={(event) => setLocalEntryNumber(event.target.value)}
-        placeholder="ابحث برقم القيد"
+        placeholder={transactionT('labels.searchByEntryNumber')}
         autoFocus
       />
     );
   }
-
   if (visibleFields.referenceNumber) {
     primaryFilters.push(
       <FormInput
         key="refNumber"
-        label="رقم المرجع"
+        label={transactionT('labels.referenceNumber')}
         value={localRefNumber}
         onChange={(event) => setLocalRefNumber(event.target.value)}
-        placeholder="رقم المرجع"
+        placeholder={transactionT('labels.referenceNumber')}
       />
     );
   }
-
   if (visibleFields.journalType) {
     primaryFilters.push(
       <SearchableSelect
         key="type"
-        label="نوع القيد"
+        label={transactionT('labels.entryType')}
         value={filters.journalType || ''}
         onChange={(event) => handleChange('journalType', event.target.value)}
-        placeholder="كل الأنواع"
+        placeholder={transactionT('labels.allTypes')}
         options={journalTypeOptions}
         disabled={types.isPending || types.isError}
-        error={types.isError ? 'تعذر تحميل أنواع القيود' : undefined}
+        error={
+          types.isError
+            ? transactionT('labels.unableToLoadEntryTypes')
+            : undefined
+        }
       />
     );
   }
-
   if (visibleFields.status) {
     primaryFilters.push(
       <SearchableSelect
         key="status"
-        label="الحالة"
+        label={transactionT('labels.status')}
         value={filters.status || ''}
         onChange={(event) => handleChange('status', event.target.value)}
-        placeholder="كل الحالات"
+        placeholder={transactionT('labels.allStatuses')}
         options={statusOptions}
       />
     );
   }
-
   const extraFilters = [];
-
   if (visibleFields.fromDate) {
     extraFilters.push(
       <DateInput
         key="from"
-        label="من تاريخ"
+        label={transactionT('labels.fromDate')}
         value={filters.fromDate || ''}
         onChange={(event) => handleChange('fromDate', event.target.value)}
       />
     );
   }
-
   if (visibleFields.toDate) {
     extraFilters.push(
       <DateInput
         key="to"
-        label="إلى تاريخ"
+        label={transactionT('labels.toDate')}
         value={filters.toDate || ''}
         onChange={(event) => handleChange('toDate', event.target.value)}
       />
     );
   }
-
   if (visibleFields.financialPeriodId) {
     extraFilters.push(
       <SearchableSelect
         key="period"
-        label="الفترة المالية"
+        label={transactionT('labels.financialPeriod')}
         value={filters.financialPeriodId || ''}
         onChange={(event) =>
           handleChange('financialPeriodId', event.target.value)
         }
-        placeholder="كل الفترات"
+        placeholder={transactionT('labels.allPeriods')}
         options={periodOptions}
       />
     );
   }
-
   return (
     <FilterBar
       className={className}
@@ -252,5 +235,4 @@ const JournalEntryFilters = ({
     />
   );
 };
-
 export default JournalEntryFilters;

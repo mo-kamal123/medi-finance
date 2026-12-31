@@ -1,3 +1,4 @@
+import { useTranslation as useTransactionTranslation } from 'react-i18next';
 import { Controller } from 'react-hook-form';
 import { Plus, Trash2 } from 'lucide-react';
 import AccountSearchSelect from '../../entries/components/account-search-select';
@@ -6,7 +7,6 @@ import {
   calculateGeneralInvoiceTotals,
   emptyGeneralDetail,
 } from './general-invoice-utils';
-
 const GeneralInvoiceDetailsTable = ({
   control,
   fields,
@@ -16,6 +16,7 @@ const GeneralInvoiceDetailsTable = ({
   watchedDetails,
   taxes,
 }) => {
+  const { t: transactionT } = useTransactionTranslation('transactions');
   const renderInput = (name, index, label, props = {}) => (
     <Controller
       name={`details.${index}.${name}`}
@@ -52,18 +53,19 @@ const GeneralInvoiceDetailsTable = ({
       )}
     />
   );
-
   return (
     <div className="min-w-0 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-semibold text-gray-800">تفاصيل الفاتورة</h2>
+        <h2 className="text-xl font-semibold text-gray-800">
+          {transactionT('labels.invoiceDetails')}
+        </h2>
         <button
           type="button"
           onClick={() => append(emptyGeneralDetail())}
           className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-white transition hover:bg-primary/90"
         >
           <Plus size={16} />
-          إضافة بند
+          {transactionT('labels.addItem')}
         </button>
       </div>
       {errors.details?.root?.message && (
@@ -81,23 +83,25 @@ const GeneralInvoiceDetailsTable = ({
           </colgroup>
           <thead className="hidden bg-primary/90 text-white md:table-header-group">
             <tr>
-              <th scope="col" className="p-3 text-right">
-                الحساب
+              <th scope="col" className="p-3 text-start">
+                {transactionT('labels.account')}
               </th>
-              <th scope="col" className="p-3 text-right">
-                المبلغ
+              <th scope="col" className="p-3 text-start">
+                {transactionT('labels.amount')}
               </th>
-              <th scope="col" className="p-3 text-right">
-                خاضع للضريبة
+              <th scope="col" className="p-3 text-start">
+                {transactionT('labels.taxable')}
               </th>
-              <th scope="col" className="p-3 text-right">
-                الوصف
+              <th scope="col" className="p-3 text-start">
+                {transactionT('labels.description')}
               </th>
-              <th scope="col" className="p-3 text-right">
-                الإجمالي
+              <th scope="col" className="p-3 text-start">
+                {transactionT('labels.total')}
               </th>
               <th scope="col">
-                <span className="sr-only">الإجراءات</span>
+                <span className="sr-only">
+                  {transactionT('labels.actions55')}
+                </span>
               </th>
             </tr>
           </thead>
@@ -109,7 +113,7 @@ const GeneralInvoiceDetailsTable = ({
               >
                 <td className="col-span-2 block min-w-0 p-2 md:table-cell">
                   <span className="mb-1 block font-medium text-gray-700 md:hidden">
-                    الحساب
+                    {transactionT('labels.account')}
                   </span>
                   <Controller
                     name={`details.${index}.accountID`}
@@ -126,9 +130,9 @@ const GeneralInvoiceDetailsTable = ({
                 </td>
                 <td className="block min-w-0 p-2 md:table-cell">
                   <span className="mb-1 block font-medium text-gray-700 md:hidden">
-                    المبلغ
+                    {transactionT('labels.amount')}
                   </span>
-                  {renderInput('amount', index, 'المبلغ', {
+                  {renderInput('amount', index, transactionT('labels.amount'), {
                     type: 'number',
                     min: '0',
                     step: 'any',
@@ -136,7 +140,7 @@ const GeneralInvoiceDetailsTable = ({
                 </td>
                 <td className="block min-w-0 p-2 md:table-cell">
                   <span className="mb-1 block font-medium text-gray-700 md:hidden">
-                    خاضع للضريبة
+                    {transactionT('labels.taxable')}
                   </span>
                   <Controller
                     name={`details.${index}.isTaxable`}
@@ -150,7 +154,9 @@ const GeneralInvoiceDetailsTable = ({
                         onChange={(event) =>
                           field.onChange(event.target.checked)
                         }
-                        aria-label={`تطبيق الضريبة على البند ${index + 1}`}
+                        aria-label={transactionT('labels.applyTaxToItem', {
+                          value1: index + 1,
+                        })}
                         className="h-5 w-5 accent-primary"
                       />
                     )}
@@ -158,13 +164,17 @@ const GeneralInvoiceDetailsTable = ({
                 </td>
                 <td className="col-span-2 block min-w-0 p-2 md:table-cell">
                   <span className="mb-1 block font-medium text-gray-700 md:hidden">
-                    الوصف
+                    {transactionT('labels.description')}
                   </span>
-                  {renderInput('descriptionAr', index, 'الوصف')}
+                  {renderInput(
+                    'descriptionAr',
+                    index,
+                    transactionT('labels.description')
+                  )}
                 </td>
                 <td className="block min-w-0 wrap-break-word p-3 font-semibold text-gray-700 md:table-cell">
                   <span className="mb-1 block font-medium md:hidden">
-                    الإجمالي
+                    {transactionT('labels.total')}
                   </span>
                   {formatCurrency(
                     calculateGeneralInvoiceTotals(
@@ -178,7 +188,9 @@ const GeneralInvoiceDetailsTable = ({
                     type="button"
                     onClick={() => remove(index)}
                     disabled={fields.length === 1}
-                    aria-label={`حذف البند ${index + 1}`}
+                    aria-label={transactionT('labels.deleteItem', {
+                      value1: index + 1,
+                    })}
                     className="text-red-600 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <Trash2 size={16} />
@@ -192,5 +204,4 @@ const GeneralInvoiceDetailsTable = ({
     </div>
   );
 };
-
 export default GeneralInvoiceDetailsTable;

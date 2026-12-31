@@ -1,4 +1,7 @@
-import React, { useEffect, useRef } from 'react';
+import { useTransactionFormLanguage } from '../../../use-transaction-form-language.js';
+import { transactionName } from '../../../transactions-i18n.js';
+import { useTranslation as useTransactionTranslation } from 'react-i18next';
+import { useEffect, useRef } from 'react';
 import { Controller, useForm, useFieldArray, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
@@ -21,6 +24,7 @@ import {
   defaultValues,
   INVOICE_STATUS_OPTIONS,
   mapInvoiceToFormValues,
+  resolveInvoiceStatusId,
 } from '../utils/mapInvoiceToFormValues';
 import {
   calculateTotals,
@@ -50,6 +54,7 @@ const InvoiceForm = ({
   onTotalsChange,
   initialParty,
 }) => {
+  const { t: transactionT } = useTransactionTranslation('transactions');
   const useInvoiceTaxes = invoiceType !== 'supplier';
   // Derived state
   const isEditMode = Boolean(initialData?.invoiceID);
@@ -74,32 +79,52 @@ const InvoiceForm = ({
     setValue,
     getValues,
     formState: { errors, isDirty },
+    trigger: triggerTransactionValidation,
   } = useForm({
     defaultValues: isEditMode
       ? mapInvoiceToFormValues(initialData, invoiceStatuses)
       : {
           ...defaultValues,
           ...(initialParty?.type === invoiceType && invoiceType === 'customer'
-            ? { customerAccountCode: initialParty.accountCode || '' }
+            ? {
+                customerAccountCode: initialParty.accountCode || '',
+              }
             : initialParty?.type === invoiceType && invoiceType === 'supplier'
-              ? { supplierID: initialParty.id }
+              ? {
+                  supplierID: initialParty.id,
+                }
               : {}),
         },
     resolver: zodResolver(invoiceSchema),
     shouldUnregister: false,
   });
-
+  useTransactionFormLanguage(errors, triggerTransactionValidation);
   const { fields, append, remove } = useFieldArray({
     control,
     name: 'details',
   });
-  const taxFields = useFieldArray({ control, name: 'taxes' });
+  const taxFields = useFieldArray({
+    control,
+    name: 'taxes',
+  });
 
   // Watched values & derived totals
-  const watchedDetails = useWatch({ control, name: 'details' });
-  const watchedDiscountAmount = useWatch({ control, name: 'discountAmount' });
-  const watchedTaxAmount = useWatch({ control, name: 'taxAmount' });
-  const watchedTaxes = useWatch({ control, name: 'taxes' });
+  const watchedDetails = useWatch({
+    control,
+    name: 'details',
+  });
+  const watchedDiscountAmount = useWatch({
+    control,
+    name: 'discountAmount',
+  });
+  const watchedTaxAmount = useWatch({
+    control,
+    name: 'taxAmount',
+  });
+  const watchedTaxes = useWatch({
+    control,
+    name: 'taxes',
+  });
   const configuredTaxes = applyInvoiceTaxes(watchedDetails, watchedTaxes);
   const displayedDetails = !useInvoiceTaxes
     ? watchedDetails
@@ -107,24 +132,27 @@ const InvoiceForm = ({
   const taxAmount = !useInvoiceTaxes
     ? Number(watchedTaxAmount) || 0
     : configuredTaxes.taxAmount;
-  const watchedInvoiceDate = useWatch({ control, name: 'invoiceDate' });
-  const watchedDueDate = useWatch({ control, name: 'dueDate' });
-
+  const watchedInvoiceDate = useWatch({
+    control,
+    name: 'invoiceDate',
+  });
+  const watchedDueDate = useWatch({
+    control,
+    name: 'dueDate',
+  });
   const isDueBeforeIssue = Boolean(
     watchedInvoiceDate && watchedDueDate && watchedDueDate < watchedInvoiceDate
   );
   const dueDateError =
     errors.dueDate?.message ||
     (isDueBeforeIssue
-      ? 'تاريخ الاستحقاق لا يمكن أن يكون قبل تاريخ الإصدار'
+      ? transactionT('labels.theDueDateCannotBeBeforeTheIssueDate')
       : undefined);
-
   const { totalAmount, totalDiscounts, netAmount } = calculateTotals(
     displayedDetails,
     watchedDiscountAmount,
     taxAmount
   );
-
   useEffect(() => {
     if (
       !isDirty &&
@@ -153,16 +181,19 @@ const InvoiceForm = ({
   const nextInvoiceNumber =
     nextInvoiceNumberData?.data?.nextInvoiceNumber ??
     nextInvoiceNumberData?.nextInvoiceNumber;
-
   useEffect(() => {
     if (isEditMode) return;
     const defaultTypeId = getDefaultInvoiceTypeId(invoiceTypes, invoiceType);
     setValue('invoiceTypeID', defaultTypeId);
-    const draftStatus = buildStatusOptions(
-      invoiceStatuses,
-      INVOICE_STATUS_OPTIONS
-    ).find((status) => status.label === 'مسودة');
-    if (draftStatus) setValue('statusId', draftStatus.value);
+    setValue(
+      'statusId',
+      resolveInvoiceStatusId(
+        {
+          status: 'Draft',
+        },
+        invoiceStatuses
+      )
+    );
   }, [
     isEditMode,
     invoiceTypes,
@@ -206,10 +237,8 @@ const InvoiceForm = ({
     productsServices?.map((product) => ({
       value: String(product.id ?? product.productServiceID ?? ''),
       label:
-        product.name ??
-        product.productServiceNameAr ??
-        product.productServiceNameEn ??
-        '',
+        transactionName(product, 'productServiceName') ||
+        transactionName(product),
     })) || [];
 
   // Submit handler
@@ -219,22 +248,34 @@ const InvoiceForm = ({
         buildInvoicePayload(
           !useInvoiceTaxes
             ? data
-            : { ...data, ...applyInvoiceTaxes(data.details, data.taxes) },
-          { isEditMode, useInvoiceTaxes }
+            : {
+                ...data,
+                ...applyInvoiceTaxes(data.details, data.taxes),
+              },
+          {
+            isEditMode,
+            useInvoiceTaxes,
+          }
         )
       ),
     (validationErrors) => {
       if (!isEditMode && validationErrors.invoiceNumber) {
         toast.error(
-          'تعذر تحميل رقم الفاتورة التلقائي. أعد تحميل الصفحة وحاول مرة أخرى.'
+          transactionT(
+            'labels.unableToLoadTheAutomaticInvoiceNumberReloadThePage'
+          )
         );
       } else if (!isEditMode && validationErrors.invoiceTypeID) {
         toast.error(
-          'تعذر تحديد نوع الفاتورة تلقائياً. تحقق من إعدادات أنواع الفواتير.'
+          transactionT(
+            'labels.unableToDetermineTheInvoiceTypeAutomaticallyCheckTheInvoice'
+          )
         );
       } else {
         toast.error(
-          'تعذر حفظ الفاتورة. راجع الحقول المطلوبة والأخطاء الموضحة في النموذج.'
+          transactionT(
+            'labels.unableToSaveTheInvoiceReviewTheRequiredFieldsAnd'
+          )
         );
       }
     }
@@ -262,7 +303,7 @@ const InvoiceForm = ({
       >
         {!isEditMode && (
           <h2 className="mb-6 text-lg font-bold text-gray-900">
-            بيانات الفاتورة
+            {transactionT('labels.invoiceInformation')}
           </h2>
         )}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -272,7 +313,7 @@ const InvoiceForm = ({
               control={control}
               render={({ field }) => (
                 <FormInput
-                  label="رقم الفاتورة"
+                  label={transactionT('labels.invoiceNumber')}
                   value={field.value ?? ''}
                   onChange={field.onChange}
                   onBlur={field.onBlur}
@@ -289,17 +330,23 @@ const InvoiceForm = ({
               control={control}
               render={({ field }) => (
                 <NormalSelect
-                  label="نوع الفاتورة"
+                  label={transactionT('labels.invoiceType')}
                   value={field.value ?? ''}
                   onChange={field.onChange}
                   onBlur={field.onBlur}
                   error={errors.invoiceTypeID?.message}
                   required
                   options={[
-                    { value: '', label: 'اختر' },
+                    {
+                      value: '',
+                      label: transactionT('labels.select'),
+                    },
                     ...(invoiceTypes?.map((t) => ({
                       value: String(t.invoiceTypeID),
-                      label: t.nameAr || t.invoiceTypeNameAr || t.nameEn,
+                      label:
+                        transactionName(t, 'name') ||
+                        transactionName(t, 'invoiceTypeName') ||
+                        t.nameEn,
                     })) || []),
                   ]}
                 />
@@ -312,7 +359,7 @@ const InvoiceForm = ({
             control={control}
             render={({ field }) => (
               <DateInput
-                label="تاريخ الإصدار"
+                label={transactionT('labels.issueDate')}
                 error={errors.invoiceDate?.message}
                 required
                 {...field}
@@ -324,7 +371,7 @@ const InvoiceForm = ({
             control={control}
             render={({ field }) => (
               <DateInput
-                label="تاريخ الاستحقاق"
+                label={transactionT('labels.dueDate')}
                 error={dueDateError}
                 required
                 minDate={watchedInvoiceDate || undefined}
@@ -340,8 +387,8 @@ const InvoiceForm = ({
               render={({ field }) => (
                 <div>
                   <label className="mb-1 block font-medium text-gray-700 text-[15px]">
-                    العميل
-                    <span className="text-red-500 mr-1"> *</span>
+                    {transactionT('labels.customer')}
+                    <span className="text-red-500 ms-1"> *</span>
                   </label>
                   <PartySearchSelect
                     type="customer"
@@ -355,7 +402,7 @@ const InvoiceForm = ({
                         ? initialParty?.accountCode
                         : initialData.customerID,
                       label:
-                        initialData.customerNameAr ||
+                        transactionName(initialData, 'customerName') ||
                         initialData.customerName ||
                         initialData.customerNameEn ||
                         initialParty?.name ||
@@ -373,7 +420,9 @@ const InvoiceForm = ({
                         ? errors.customerAccountCode?.message
                         : errors.customerID?.message
                     }
-                    placeholder="ابحث عن عميل بالاسم"
+                    placeholder={transactionT(
+                      'labels.searchForACustomerByName'
+                    )}
                   />
                 </div>
               )}
@@ -387,8 +436,8 @@ const InvoiceForm = ({
               render={({ field }) => (
                 <div>
                   <label className="mb-1 block font-medium text-gray-700 text-[15px]">
-                    المورد
-                    <span className="text-red-500 mr-1"> *</span>
+                    {transactionT('labels.supplier')}
+                    <span className="text-red-500 ms-1"> *</span>
                   </label>
                   <PartySearchSelect
                     type="supplier"
@@ -396,7 +445,7 @@ const InvoiceForm = ({
                     selectedOption={{
                       value: initialData.supplierID ?? initialParty?.id,
                       label:
-                        initialData.supplierNameAr ||
+                        transactionName(initialData, 'supplierName') ||
                         initialData.supplierName ||
                         initialData.supplierNameEn ||
                         initialParty?.name ||
@@ -410,7 +459,9 @@ const InvoiceForm = ({
                     }}
                     onBlur={field.onBlur}
                     error={errors.supplierID?.message}
-                    placeholder="ابحث عن مورد بالاسم"
+                    placeholder={transactionT(
+                      'labels.searchForASupplierByName'
+                    )}
                   />
                 </div>
               )}
@@ -427,7 +478,7 @@ const InvoiceForm = ({
                   min="0"
                   step="any"
                   inputMode="decimal"
-                  label="المبلغ الضريبي"
+                  label={transactionT('labels.taxAmount')}
                   value={field.value ?? ''}
                   onChange={(event) => {
                     const raw = event.target.value;
@@ -451,7 +502,7 @@ const InvoiceForm = ({
                 min="0"
                 step="any"
                 inputMode="decimal"
-                label="الخصم"
+                label={transactionT('labels.discount438')}
                 value={field.value ?? ''}
                 onChange={(event) => {
                   const raw = event.target.value;
@@ -472,14 +523,17 @@ const InvoiceForm = ({
               control={control}
               render={({ field }) => (
                 <NormalSelect
-                  label="الحالة"
+                  label={transactionT('labels.status')}
                   value={field.value ?? ''}
                   onChange={field.onChange}
                   onBlur={field.onBlur}
                   error={errors.statusId?.message}
                   required
                   options={[
-                    { value: '', label: 'اختر' },
+                    {
+                      value: '',
+                      label: transactionT('labels.select'),
+                    },
                     ...statusOptions.map((status) => ({
                       value: status.value,
                       label: status.label,
@@ -496,7 +550,7 @@ const InvoiceForm = ({
               <FormInput
                 {...field}
                 id="invoice-description"
-                label="ملاحظات"
+                label={transactionT('labels.notes')}
                 value={field.value ?? ''}
                 as="textarea"
                 rows={4}
@@ -550,5 +604,4 @@ const InvoiceForm = ({
     </form>
   );
 };
-
 export default InvoiceForm;

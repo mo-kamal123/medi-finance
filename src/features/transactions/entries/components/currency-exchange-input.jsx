@@ -1,6 +1,6 @@
+import { useTranslation as useTransactionTranslation } from 'react-i18next';
 import SearchableSelect from '../../../../shared/ui/searchable-select';
 import { cn } from '../../../../shared/lib/cn';
-
 const CurrencyExchangeInput = ({
   currencyValue,
   exchangeRateValue,
@@ -11,10 +11,11 @@ const CurrencyExchangeInput = ({
   error,
   currencyError,
 }) => {
+  const { t: transactionT } = useTransactionTranslation('transactions');
   return (
     <div className="space-y-1">
       <label className="text-[15px] font-medium text-gray-700">
-        العملة وسعر الصرف
+        {transactionT('labels.currencyAndExchangeRate')}
       </label>
       <div
         className={cn(
@@ -30,7 +31,7 @@ const CurrencyExchangeInput = ({
           value={exchangeRateValue ?? ''}
           onChange={onExchangeRateChange}
           disabled={disabled}
-          placeholder="سعر الصرف"
+          placeholder={transactionT('labels.exchangeRate')}
           step="any"
           min="0"
           className={cn(
@@ -47,12 +48,12 @@ const CurrencyExchangeInput = ({
             onChange={(e) => onCurrencyChange(e)}
             disabled={disabled}
             placeholder=""
-            searchPlaceholder="ابحث..."
-            emptyMessage="لا توجد نتائج"
+            searchPlaceholder={transactionT('labels.search198')}
+            emptyMessage={transactionT('labels.noResultsFound')}
             className={cn(
-              '!min-h-0 !rounded-none !border-0 !bg-gray-50/80 !py-0 !pr-0 !pl-0 hover:!bg-gray-100'
+              '!min-h-0 !rounded-none !border-0 !bg-gray-50/80 !py-0 !ps-0 !pe-0 hover:!bg-gray-100'
             )}
-            inputClass="!min-h-0 !rounded-none !border-0 !bg-gray-50/80 !py-2.5 !pl-2 !pr-3 !text-sm !text-gray-700"
+            inputClass="!min-h-0 !rounded-none !border-0 !bg-gray-50/80 !py-2.5 !pe-2 !ps-3 !text-sm !text-gray-700"
             containerClass="!w-auto"
           />
         </div>
@@ -65,5 +66,4 @@ const CurrencyExchangeInput = ({
     </div>
   );
 };
-
 export default CurrencyExchangeInput;

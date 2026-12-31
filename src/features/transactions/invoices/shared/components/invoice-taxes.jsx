@@ -1,10 +1,10 @@
+import { transactionName } from '../../../transactions-i18n.js';
+import { useTranslation as useTransactionTranslation } from 'react-i18next';
 import { Controller } from 'react-hook-form';
 import { Plus, Trash2 } from 'lucide-react';
 import NormalSelect from '../../../../../shared/ui/NormalSelect';
 import FormInput from '../../../../../shared/ui/input';
-
 import { useTaxes } from '../hooks/invoices.queries';
-
 const InvoiceTaxes = ({
   control,
   fields,
@@ -14,6 +14,7 @@ const InvoiceTaxes = ({
   errors,
   taxAmounts = [],
 }) => {
+  const { t: transactionT } = useTransactionTranslation('transactions');
   const { data: taxes = [], isLoading, isError } = useTaxes();
   const taxOptions = taxes
     .filter(
@@ -23,28 +24,35 @@ const InvoiceTaxes = ({
     )
     .map((tax) => ({
       value: String(tax.taxID),
-      label: tax.nameAr || tax.nameEn || tax.taxCode,
+      label: transactionName(tax, 'name') || tax.nameEn || tax.taxCode,
     }));
   return (
     <section className="rounded-xl border border-gray-200 bg-white p-6 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-bold text-gray-900">الضرائب</h2>
+        <h2 className="text-lg font-bold text-gray-900">
+          {transactionT('labels.taxes')}
+        </h2>
         <button
           type="button"
-          onClick={() => append({ taxID: '', rate: '0', isAdded: true })}
+          onClick={() =>
+            append({
+              taxID: '',
+              rate: '0',
+              isAdded: true,
+            })
+          }
           className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-white hover:bg-primary/90"
         >
           <Plus size={16} />
-          إضافة ضريبة
+          {transactionT('labels.addTax')}
         </button>
       </div>
       <p className="text-sm text-gray-500">
-        حدد نوع الضريبة ونسبتها وإضافتها أو خصمها من الإجمالي، ثم فعّل الضريبة
-        للخدمات المطلوبة في الجدول.
+        {transactionT('labels.selectTheTaxTypeRateAndWhetherItAddsTo')}
       </p>
       {isError && (
         <p role="alert" className="text-sm text-red-500">
-          تعذر تحميل الضرائب. أعد تحميل الصفحة وحاول مرة أخرى.
+          {transactionT('labels.unableToLoadTaxesReloadThePageAndTryAgain')}
         </p>
       )}
       {fields.map((row, index) => (
@@ -58,7 +66,7 @@ const InvoiceTaxes = ({
             render={({ field }) => (
               <NormalSelect
                 {...field}
-                label="نوع الضريبة"
+                label={transactionT('labels.taxType')}
                 required
                 options={taxOptions}
                 disabled={isLoading}
@@ -91,7 +99,7 @@ const InvoiceTaxes = ({
               <FormInput
                 {...field}
                 id={`invoice-tax-rate-${index}`}
-                label="نسبة الضريبة %"
+                label={transactionT('labels.taxRate')}
                 type="number"
                 min="0"
                 max="100"
@@ -111,7 +119,7 @@ const InvoiceTaxes = ({
                   id={`invoice-tax-direction-${index}`}
                   className="mb-1 block font-medium text-gray-700 text-[15px]"
                 >
-                  التأثير على الإجمالي
+                  {transactionT('labels.effectOnTotal')}
                 </span>
                 <button
                   ref={field.ref}
@@ -128,11 +136,13 @@ const InvoiceTaxes = ({
                     className={`relative inline-flex h-6 w-11 shrink-0 rounded-full transition-colors ${!field.value ? 'bg-red-500' : 'bg-primary'}`}
                   >
                     <span
-                      className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${!field.value ? 'translate-x-0' : 'translate-x-5'}`}
+                      className={`absolute start-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${!field.value ? 'translate-x-0' : 'ltr:translate-x-5 rtl:-translate-x-5'}`}
                     />
                   </span>
                   <span className="whitespace-nowrap">
-                    {!field.value ? 'خصم من الإجمالي' : 'إضافة إلى الإجمالي'}
+                    {!field.value
+                      ? transactionT('labels.deductFromTotal')
+                      : transactionT('labels.addToTotal')}
                   </span>
                 </button>
               </div>
@@ -140,7 +150,7 @@ const InvoiceTaxes = ({
           />
           <FormInput
             id={`invoice-tax-amount-${index}`}
-            label="مبلغ الضريبة"
+            label={transactionT('labels.taxAmount455')}
             type="number"
             step="0.01"
             value={(taxAmounts[index] ?? 0).toFixed(2)}
@@ -150,7 +160,9 @@ const InvoiceTaxes = ({
           <button
             type="button"
             onClick={() => remove(index)}
-            aria-label={`حذف الضريبة ${index + 1}`}
+            aria-label={transactionT('labels.deleteTax', {
+              value1: index + 1,
+            })}
             className="justify-self-start rounded-lg p-2 text-red-600 xl:mt-7 hover:bg-red-50"
           >
             <Trash2 size={18} />
@@ -160,5 +172,4 @@ const InvoiceTaxes = ({
     </section>
   );
 };
-
 export default InvoiceTaxes;

@@ -1,16 +1,17 @@
+import { bankingName } from '../../banking-i18n.js';
+import { useTranslation as useBankingTranslation } from 'react-i18next';
 import { useRef, useState } from 'react';
 import { RefreshCw, X } from 'lucide-react';
 import DateInput from '../../../../shared/ui/date-input';
 import { BankAccountFilter } from '../../../../shared/ui/bank-filter-selects';
 import { getErrorMessage } from '../../../../shared/lib/toast';
 import { buildVoidChequePayload } from '../utils/void-cheque';
-
 const localDate = () => {
   const today = new Date();
   return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 };
-
 const VoidChequeModal = ({ open, cheque, mutation, onClose }) => {
+  const { t: bankT } = useBankingTranslation('banking');
   const [reason, setReason] = useState('');
   const [voidDate, setVoidDate] = useState(localDate);
   const [bankAccountID, setBankAccountID] = useState(
@@ -38,11 +39,17 @@ const VoidChequeModal = ({ open, cheque, mutation, onClose }) => {
         bankAccountID,
         idempotencyKey: key,
       });
-      requestRef.current = { signature, key };
+      requestRef.current = {
+        signature,
+        key,
+      };
       setValidation('');
       submittingRef.current = true;
       mutation.mutate(
-        { id: cheque.chequeID ?? cheque.id, ...payload },
+        {
+          id: cheque.chequeID ?? cheque.id,
+          ...payload,
+        },
         {
           onSuccess: () => {
             setReason('');
@@ -69,11 +76,13 @@ const VoidChequeModal = ({ open, cheque, mutation, onClose }) => {
       >
         <div className="mb-5 flex items-center justify-between gap-3">
           <h2 id="void-cheque-title" className="text-lg font-bold">
-            إلغاء الشيك {cheque.chequeNumber}
+            {bankT('labels.voidCheque', {
+              value1: cheque.chequeNumber,
+            })}
           </h2>
           <button
             type="button"
-            aria-label="إغلاق"
+            aria-label={bankT('labels.close')}
             disabled={mutation.isPending}
             onClick={onClose}
             className="rounded-lg p-2 disabled:opacity-50"
@@ -87,7 +96,8 @@ const VoidChequeModal = ({ open, cheque, mutation, onClose }) => {
               htmlFor="void-cheque-reason"
               className="mb-1 block text-sm font-medium"
             >
-              سبب الإلغاء <span className="text-red-600">*</span>
+              {bankT('labels.cancellationReason')}{' '}
+              <span className="text-red-600">*</span>
             </label>
             <textarea
               id="void-cheque-reason"
@@ -102,18 +112,18 @@ const VoidChequeModal = ({ open, cheque, mutation, onClose }) => {
           </div>
           <DateInput
             id="void-cheque-date"
-            label="تاريخ الإلغاء"
+            label={bankT('labels.voidDate')}
             required
             value={voidDate}
             disabled={mutation.isPending}
             onChange={(event) => setVoidDate(event.target.value)}
           />
           <BankAccountFilter
-            label="الحساب البنكي"
+            label={bankT('labels.bankAccount')}
             bankId={cheque.bankID ?? cheque.bankId}
             value={bankAccountID}
             selectedLabel={
-              cheque.bankAccountNameAr ||
+              bankingName(cheque, 'bankAccountName') ||
               cheque.bankAccountName ||
               cheque.accountNumber
             }
@@ -123,7 +133,10 @@ const VoidChequeModal = ({ open, cheque, mutation, onClose }) => {
           {(validation || mutation.error) && (
             <p role="alert" className="text-sm text-red-600">
               {validation ||
-                getErrorMessage(mutation.error, 'تعذر إلغاء الشيك')}
+                getErrorMessage(
+                  mutation.error,
+                  bankT('labels.unableToVoidTheCheque')
+                )}
             </p>
           )}
           <div className="flex justify-end gap-3">
@@ -133,7 +146,7 @@ const VoidChequeModal = ({ open, cheque, mutation, onClose }) => {
               onClick={onClose}
               className="rounded-lg border border-gray-200 px-4 py-2 disabled:opacity-50"
             >
-              تراجع
+              {bankT('labels.goBack')}
             </button>
             <button
               type="submit"
@@ -143,7 +156,9 @@ const VoidChequeModal = ({ open, cheque, mutation, onClose }) => {
               {mutation.isPending && (
                 <RefreshCw size={16} className="animate-spin" />
               )}
-              {mutation.isPending ? 'جاري الإلغاء...' : 'تأكيد إلغاء الشيك'}
+              {mutation.isPending
+                ? bankT('labels.cancelling')
+                : bankT('labels.confirmVoidingCheque')}
             </button>
           </div>
         </form>
@@ -151,5 +166,4 @@ const VoidChequeModal = ({ open, cheque, mutation, onClose }) => {
     </div>
   );
 };
-
 export default VoidChequeModal;

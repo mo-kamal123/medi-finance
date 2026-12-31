@@ -1,5 +1,5 @@
 import { toast } from '../../shared/lib/toast';
-import { FORBIDDEN_MESSAGE } from '../../shared/lib/http-messages';
+import { getForbiddenMessage } from '../../shared/lib/http-messages';
 import axios from 'axios';
 import { store } from '../store/store';
 import { clearCredentials } from '../../features/auth/store/auth-slice';
@@ -40,8 +40,8 @@ axiosInstance.interceptors.response.use(
       return Promise.reject(error);
 
     if (error.response?.status === 403) {
-      error.message = FORBIDDEN_MESSAGE;
-      toast.error(FORBIDDEN_MESSAGE);
+      error.message = getForbiddenMessage();
+      toast.error(error.message);
     }
     // Only an expired/invalid session clears credentials. A denied operation
     // leaves the current session and company unchanged.

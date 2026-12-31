@@ -1,20 +1,32 @@
+import { userManagementT } from '../user-management/user-management-i18n.js';
 export const unwrapCompanyResponse = (value) => {
   if (value?.success === false)
-    throw Object.assign(new Error(value.message || 'تعذر تنفيذ العملية'), {
-      response: { data: value },
-    });
+    throw Object.assign(
+      new Error(
+        value.message ||
+          userManagementT('userManagement:labels.unableToCompleteTheOperation')
+      ),
+      {
+        response: {
+          data: value,
+        },
+      }
+    );
   return value?.data != null ? unwrapCompanyResponse(value.data) : value;
 };
 export const companyRows = (value) => {
   const data = unwrapCompanyResponse(value);
   const rows = Array.isArray(data) ? data : (data?.items ?? data?.companies);
-  if (!Array.isArray(rows)) throw new Error('تعذر قراءة قائمة الشركات');
+  if (!Array.isArray(rows))
+    throw new Error(
+      userManagementT('userManagement:labels.unableToReadTheCompanyList')
+    );
   return rows;
 };
 export const companyLabel = (
   company,
   language = 'ar',
-  fallback = 'الشركة الحالية'
+  fallback = userManagementT('userManagement:labels.currentCompany')
 ) =>
   (language === 'en'
     ? company?.nameEn || company?.nameAr
@@ -27,17 +39,28 @@ export const buildCreateCompanyPayload = (values, companies = []) => {
   const companyCode = normalizedCompanyCode(values.companyCode);
   const nameAr = String(values.nameAr ?? '').trim();
   const nameEn = String(values.nameEn ?? '').trim();
-  if (!companyCode) throw new Error('كود الشركة مطلوب');
-  if (!nameAr) throw new Error('اسم الشركة بالعربي مطلوب');
+  if (!companyCode)
+    throw new Error(
+      userManagementT('userManagement:labels.companyCodeIsRequired')
+    );
+  if (!nameAr)
+    throw new Error(
+      userManagementT('userManagement:labels.companyNameInArabicIsRequired')
+    );
   if (
     companies.some(
       (company) => normalizedCompanyCode(company.companyCode) === companyCode
     )
   )
-    throw new Error('كود الشركة مستخدم بالفعل');
-  return { companyCode, nameAr, nameEn };
+    throw new Error(
+      userManagementT('userManagement:labels.companyCodeIsAlreadyInUse')
+    );
+  return {
+    companyCode,
+    nameAr,
+    nameEn,
+  };
 };
-
 export const filterCompanies = (companies, search) => {
   const query = String(search ?? '')
     .trim()
@@ -50,7 +73,6 @@ export const filterCompanies = (companies, search) => {
     )
   );
 };
-
 export const switchableCompanies = (companies, currentCompanyID) =>
   companies.filter(
     (company) =>
@@ -59,7 +81,6 @@ export const switchableCompanies = (companies, currentCompanyID) =>
       Number(company.companyID) > 0 &&
       Number(company.companyID) !== Number(currentCompanyID)
   );
-
 export const validateCompanySwitch = (response, requestedCompanyID) => {
   const result = unwrapCompanyResponse(response);
   if (
@@ -72,7 +93,11 @@ export const validateCompanySwitch = (response, requestedCompanyID) => {
     Number(result.company.companyID) !== Number(requestedCompanyID) ||
     result.company.isActive === false
   ) {
-    throw new Error('تعذر التحقق من جلسة الشركة الجديدة');
+    throw new Error(
+      userManagementT(
+        'userManagement:labels.unableToVerifyTheNewCompanySession'
+      )
+    );
   }
   return result;
 };

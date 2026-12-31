@@ -1,3 +1,5 @@
+import { useTranslation as useMasterDataTranslation } from 'react-i18next';
+import { masterDataName } from '../../master-data-i18n.js';
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
@@ -6,8 +8,8 @@ import AdditionalFilters from '../../../../shared/ui/additional-filters';
 import FormInput from '../../../../shared/ui/input';
 import { exportCustomerConsumption } from '../api/customers.api';
 import { useCustomerPolicies } from '../hooks/customers.queries';
-
 const CustomerConsumptionPanel = ({ customerId, isWithWataniya = true }) => {
+  const { t: dataT } = useMasterDataTranslation('masterData');
   const {
     data: policies = [],
     isPending: isLoadingPolicies,
@@ -36,13 +38,11 @@ const CustomerConsumptionPanel = ({ customerId, isWithWataniya = true }) => {
       setTimeout(() => URL.revokeObjectURL(url), 0);
     },
   });
-
   const selectedPolicy = policies.find(
     (policy) => String(policy.policyId) === policyId
   );
   const hasInvalidDateRange = Boolean(from && to && from > to);
   const canExport = selectedPolicy && from && to && !hasInvalidDateRange;
-
   const exportPolicy = (policy, fromDate, toDate) => {
     mutate({
       customerId: Number(policy.customerID ?? customerId),
@@ -52,7 +52,6 @@ const CustomerConsumptionPanel = ({ customerId, isWithWataniya = true }) => {
       includeCanceledWithoutClaim,
     });
   };
-
   const selectPolicy = (event) => {
     const value = event.target.value;
     const policy = policies.find((item) => String(item.policyId) === value);
@@ -62,42 +61,41 @@ const CustomerConsumptionPanel = ({ customerId, isWithWataniya = true }) => {
     setFrom(fromDate);
     setTo(toDate);
   };
-
   const handleExport = (event) => {
     event.preventDefault();
     if (!canExport || isExporting) return;
-
     exportPolicy(selectedPolicy, from, to);
   };
-
-  if (isLoadingPolicies) return <p role="status">جاري تحميل الوثائق...</p>;
+  if (isLoadingPolicies)
+    return <p role="status">{dataT('labels.loadingPolicies')}</p>;
   if (hasPolicyError) {
     return (
       <div className="flex flex-wrap items-center gap-3">
         <p role="alert" className="text-red-600">
-          تعذر تحميل الوثائق
+          {dataT('labels.unableToLoadPolicies')}
         </p>
         <button
           type="button"
           onClick={() => refetch()}
           className="font-medium text-primary"
         >
-          إعادة المحاولة
+          {dataT('labels.retry')}
         </button>
       </div>
     );
   }
   if (policies.length === 0)
-    return <p className="text-gray-500">لا توجد وثائق متاحة</p>;
-
+    return (
+      <p className="text-gray-500">{dataT('labels.noPoliciesAvailable')}</p>
+    );
   return (
     <form onSubmit={handleExport} className="space-y-4">
       <div className="grid gap-4 md:grid-cols-2">
         <FormInput
           id="consumption-policy"
           as="select"
-          label="الوثيقة"
-          placeholder="اختر الوثيقة"
+          label={dataT('labels.policy')}
+          placeholder={dataT('labels.selectPolicy')}
           value={policyId}
           onChange={selectPolicy}
           disabled={isExporting}
@@ -106,25 +104,25 @@ const CustomerConsumptionPanel = ({ customerId, isWithWataniya = true }) => {
         >
           {policies.map((policy) => (
             <option key={policy.policyId} value={policy.policyId}>
-              {policy.displayName}
+              {masterDataName(policy, 'displayName')}
             </option>
           ))}
         </FormInput>
         <DateInput
           id="consumption-from"
-          label="من تاريخ"
+          label={dataT('labels.fromDate')}
           value={from}
           onChange={(event) => setFrom(event.target.value)}
           required
         />
         <DateInput
           id="consumption-to"
-          label="إلى تاريخ"
+          label={dataT('labels.toDate')}
           value={to}
           onChange={(event) => setTo(event.target.value)}
           error={
             hasInvalidDateRange
-              ? 'تاريخ النهاية يجب ألا يسبق تاريخ البداية'
+              ? dataT('labels.theEndDateMustNotBeBeforeTheStartDate')
               : undefined
           }
           required
@@ -139,7 +137,7 @@ const CustomerConsumptionPanel = ({ customerId, isWithWataniya = true }) => {
               setIncludeCanceledWithoutClaim(event.target.checked)
             }
           />
-          تضمين الحالات الملغاة بدون مطالبة
+          {dataT('labels.includeCancelledCasesWithoutAClaim')}
         </label>
       </AdditionalFilters>
       <button
@@ -148,15 +146,16 @@ const CustomerConsumptionPanel = ({ customerId, isWithWataniya = true }) => {
         className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 font-medium text-white disabled:opacity-50"
       >
         <Download size={16} />
-        {isExporting ? 'جاري تحميل الملف...' : 'تحميل ملف Excel'}
+        {isExporting
+          ? dataT('labels.downloadingFile')
+          : dataT('labels.downloadExcelFile')}
       </button>
       {hasExportError && (
         <p role="alert" className="text-red-600">
-          تعذر تحميل ملف الاستهلاكات
+          {dataT('labels.unableToDownloadTheConsumptionFile')}
         </p>
       )}
     </form>
   );
 };
-
 export default CustomerConsumptionPanel;

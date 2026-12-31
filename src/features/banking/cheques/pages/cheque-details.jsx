@@ -1,4 +1,6 @@
-﻿import { useCallback, useMemo, useRef, useState } from 'react';
+import { bankingT, bankingLabel, bankingName } from '../../banking-i18n.js';
+import { useTranslation as useBankingTranslation } from 'react-i18next';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -28,18 +30,48 @@ import {
   useUpdateCheque,
   useVoidCheque,
 } from '../hooks/cheques.mutations';
-
 const TABS = [
-  { key: 'info', label: 'بيانات الشيك', icon: FileText },
-  { key: 'settings', label: 'الخصائص والملاحظات', icon: Settings },
+  {
+    key: 'info',
+    get label() {
+      return bankingT('banking:labels.chequeInformation');
+    },
+    icon: FileText,
+  },
+  {
+    key: 'settings',
+    get label() {
+      return bankingT('banking:labels.propertiesAndNotes');
+    },
+    icon: Settings,
+  },
 ];
-
 const relatedEntries = (cheque) => {
   const defs = [
-    { key: 'Receipt', label: 'قيد الاستلام' },
-    { key: 'Deposit', label: 'قيد الإيداع' },
-    { key: 'Collected', label: 'قيد التحصيل' },
-    { key: 'Reversal', label: 'قيد الإرجاع' },
+    {
+      key: 'Receipt',
+      get label() {
+        return bankingT('banking:labels.receiptEntry');
+      },
+    },
+    {
+      key: 'Deposit',
+      get label() {
+        return bankingT('banking:labels.depositEntry');
+      },
+    },
+    {
+      key: 'Collected',
+      get label() {
+        return bankingT('banking:labels.collectionEntry');
+      },
+    },
+    {
+      key: 'Reversal',
+      get label() {
+        return bankingT('banking:labels.returnEntry');
+      },
+    },
   ];
   return defs
     .map((def) => {
@@ -55,28 +87,26 @@ const relatedEntries = (cheque) => {
     })
     .filter((entry) => entry.id);
 };
-
-const EntryStatusBadge = ({ isPosted }) => (
-  <span
-    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold ${
-      isPosted ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-600'
-    }`}
-  >
-    {isPosted ? 'مرحّل' : 'غير مرحّل'}
-  </span>
-);
-
+const EntryStatusBadge = ({ isPosted }) => {
+  const { t: bankT } = useBankingTranslation('banking');
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold ${isPosted ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-600'}`}
+    >
+      {isPosted ? bankT('labels.posted') : bankT('labels.unposted')}
+    </span>
+  );
+};
 const EntriesModal = ({ open, onClose, entries }) => {
+  const { t: bankT } = useBankingTranslation('banking');
   const navigate = useNavigate();
-
   if (!open) return null;
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-xl">
         <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
           <h3 className="text-lg font-bold text-gray-900">
-            القيود المرتبطة بالشيك
+            {bankT('labels.entriesLinkedToTheCheque')}
           </h3>
           <button
             type="button"
@@ -91,7 +121,9 @@ const EntriesModal = ({ open, onClose, entries }) => {
           {entries.length === 0 ? (
             <div className="flex flex-col items-center gap-2 py-10 text-gray-400">
               <ListChecks size={32} />
-              <p className="text-sm">لا توجد قيود مرتبطة بهذا الشيك</p>
+              <p className="text-sm">
+                {bankT('labels.noEntriesAreLinkedToThisCheque')}
+              </p>
             </div>
           ) : (
             <div className="space-y-2">
@@ -103,7 +135,7 @@ const EntriesModal = ({ open, onClose, entries }) => {
                     onClose();
                     navigate(`/entries/${entry.id}`);
                   }}
-                  className="flex w-full items-center justify-between gap-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-right transition-colors hover:border-primary/40 hover:bg-primary/5"
+                  className="flex w-full items-center justify-between gap-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-start transition-colors hover:border-primary/40 hover:bg-primary/5"
                 >
                   <div className="flex items-center gap-3">
                     <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-primary shadow-sm">
@@ -111,7 +143,10 @@ const EntriesModal = ({ open, onClose, entries }) => {
                     </div>
                     <div>
                       <div className="text-sm font-semibold text-gray-900">
-                        {entry.number || `قيد ${entry.id}`}
+                        {entry.number ||
+                          bankT('labels.entry', {
+                            value1: entry.id,
+                          })}
                       </div>
                       <div className="text-xs text-gray-500">{entry.type}</div>
                     </div>
@@ -129,8 +164,8 @@ const EntriesModal = ({ open, onClose, entries }) => {
     </div>
   );
 };
-
 const ChequeDetails = () => {
+  const { t: bankT } = useBankingTranslation('banking');
   const { id } = useParams();
   const { data, isLoading, refetch } = useCheque(id);
   const rawType = String(
@@ -154,7 +189,6 @@ const ChequeDetails = () => {
   const [voidOpen, setVoidOpen] = useState(false);
   const voidMutation = useVoidCheque();
   const returnButtonRef = useRef(null);
-
   const statusOptions = useMemo(
     () =>
       (Array.isArray(statuses) ? statuses : [])
@@ -168,7 +202,6 @@ const ChequeDetails = () => {
         ),
     [statuses]
   );
-
   const currentStatusLabel =
     statusOptions.find(
       (option) =>
@@ -177,7 +210,7 @@ const ChequeDetails = () => {
     )?.label ||
     data?.statusNameAr ||
     data?.status ||
-    'حالة غير معروفة';
+    bankT('labels.unknownStatus');
   const currentStatusValue =
     statusOptions.find(
       (option) =>
@@ -194,9 +227,7 @@ const ChequeDetails = () => {
     ['إرجاع', 'رفض'].includes(getChequeStatusAction(returnStatus.label));
   const isRejectAction =
     returnStatus && getChequeStatusAction(returnStatus.label) === 'رفض';
-
-  const entries = useMemo(() => (data ? relatedEntries(data) : []), [data]);
-
+  const entries = data ? relatedEntries(data) : [];
   const handleStatusChange = useCallback(
     (statusID, reason) => {
       const targetStatus = statusOptions.find(
@@ -219,7 +250,11 @@ const ChequeDetails = () => {
         {
           id: Number(id),
           statusID: Number(statusID),
-          ...(needsReason ? { returnReason: reason.trim() } : {}),
+          ...(needsReason
+            ? {
+                returnReason: reason.trim(),
+              }
+            : {}),
         },
         {
           onSuccess: () => {
@@ -243,34 +278,53 @@ const ChequeDetails = () => {
       currentStatusValue,
     ]
   );
-
   if (isLoading) {
-    return <PageLoader label="جاري تحميل بيانات الشيك..." />;
+    return <PageLoader label={bankT('labels.loadingChequeDetails')} />;
   }
-
   if (!data) {
-    return <div className="p-6 text-center text-gray-500">لا توجد بيانات.</div>;
+    return (
+      <div className="p-6 text-center text-gray-500">
+        {bankT('labels.noDataAvailable')}
+      </div>
+    );
   }
-
   const handleEditSubmit = (formData) => {
     if (voidMutation.isPending) return;
     updateCheque(
-      { id: Number(id), ...formData },
-      { onSuccess: () => refetch() }
+      {
+        id: Number(id),
+        ...formData,
+      },
+      {
+        onSuccess: () => refetch(),
+      }
     );
   };
-
-  const title = data.chequeNumber || `شيك ${id}`;
+  const title =
+    data.chequeNumber ||
+    bankT('labels.cheque', {
+      value1: id,
+    });
   const partyName =
-    data.partyNameAr || data.customerNameAr || data.supplierNameAr;
-  const subtitleParts = [data.bankNameAr, data.transactionTypeNameAr].filter(
-    Boolean
-  );
-
+    bankingName(data, 'partyName') ||
+    bankingName(data, 'customerName') ||
+    bankingName(data, 'supplierName');
+  const subtitleParts = [
+    bankingName(data, 'bankName'),
+    bankingLabel(bankingName(data, 'transactionTypeName')),
+  ].filter(Boolean);
   return (
     <div className="space-y-6 p-6">
       <Breadcrumb
-        items={[{ label: 'الشيكات', to: '/cheques' }, { label: title }]}
+        items={[
+          {
+            label: bankT('labels.cheques'),
+            to: '/cheques',
+          },
+          {
+            label: title,
+          },
+        ]}
       />
 
       {/* Header */}
@@ -312,7 +366,7 @@ const ChequeDetails = () => {
                 getChequeStatusClass(currentStatusLabel)
               }
             >
-              {currentStatusLabel}
+              {bankingLabel(currentStatusLabel)}
             </span>
           </div>
         </div>
@@ -324,18 +378,21 @@ const ChequeDetails = () => {
               ref={returnButtonRef}
             >
               <span className="shrink-0 text-xs font-medium text-white">
-                حالة الشيك
+                {bankT('labels.chequeStatus')}
               </span>
               <NormalSelect
                 containerClass="min-w-0 flex-1 sm:w-48 sm:flex-none"
                 inputClass="min-h-10 py-1.5"
-                aria-label="حالة الشيك"
+                aria-label={bankT('labels.chequeStatus')}
                 value={currentStatusValue}
-                options={statusOptions}
+                options={statusOptions.map((option) => ({
+                  ...option,
+                  label: bankingLabel(option.label),
+                }))}
                 placeholder={
                   isStatusesLoading
-                    ? 'جاري تحميل الحالات...'
-                    : currentStatusLabel
+                    ? bankT('labels.loadingStatuses')
+                    : bankingLabel(currentStatusLabel)
                 }
                 onChange={(event) => {
                   const selected = statusOptions.find(
@@ -365,7 +422,11 @@ const ChequeDetails = () => {
                   isPending ||
                   voidMutation.isPending
                 }
-                error={isStatusesError ? 'تعذر تحميل حالات الشيك' : undefined}
+                error={
+                  isStatusesError
+                    ? bankT('labels.unableToLoadChequeStatuses')
+                    : undefined
+                }
               />
             </div>
           )}
@@ -376,7 +437,7 @@ const ChequeDetails = () => {
               className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               <Paperclip size={16} />
-              المرفقات
+              {bankT('labels.attachments')}
               <span className="flex h-5 min-w-5 items-center justify-center rounded-md bg-white/15 px-1 text-xs tabular-nums">
                 {data.attachment ? 1 : 0}
               </span>
@@ -388,7 +449,7 @@ const ChequeDetails = () => {
               className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               <ListChecks size={16} />
-              القيود
+              {bankT('labels.entries')}
               <span className="flex h-5 min-w-5 items-center justify-center rounded-md bg-white/15 px-1 text-xs tabular-nums">
                 {entries.length}
               </span>
@@ -408,7 +469,7 @@ const ChequeDetails = () => {
                   className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-600 px-3 py-1.5 text-sm font-bold text-white transition-colors hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-50"
                 >
                   <X size={16} />
-                  إلغاء الشيك
+                  {bankT('labels.voidCheque371')}
                 </button>
               </div>
             )}
@@ -433,13 +494,17 @@ const ChequeDetails = () => {
         >
           <div>
             <h2 className="text-sm font-bold text-gray-900">
-              {isRejectAction ? 'رفض الشيك' : 'إرجاع الشيك'}
+              {isRejectAction
+                ? bankT('labels.rejectCheque')
+                : bankT('labels.returnCheque')}
             </h2>
             <label
               htmlFor="cheque-return-reason"
               className="mb-2 mt-3 block text-sm font-medium text-gray-700"
             >
-              {isRejectAction ? 'سبب الرفض' : 'سبب الإرجاع'}{' '}
+              {isRejectAction
+                ? bankT('labels.rejectionReason')
+                : bankT('labels.returnReason')}{' '}
               <span className="text-red-600">*</span>
             </label>
             <textarea
@@ -447,7 +512,9 @@ const ChequeDetails = () => {
               value={returnReason}
               onChange={(event) => setReturnReason(event.target.value)}
               placeholder={
-                isRejectAction ? 'اكتب سبب رفض الشيك' : 'اكتب سبب إرجاع الشيك'
+                isRejectAction
+                  ? bankT('labels.enterTheRejectionReason')
+                  : bankT('labels.enterTheReturnReason')
               }
               required
               autoFocus
@@ -463,7 +530,7 @@ const ChequeDetails = () => {
               onClick={() => setReturnOpen(false)}
               className="rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-600 disabled:opacity-60"
             >
-              إلغاء
+              {bankT('labels.cancel')}
             </button>
             <button
               type="submit"
@@ -474,10 +541,10 @@ const ChequeDetails = () => {
                 <RefreshCw size={14} className="animate-spin" />
               )}
               {isStatusUpdating
-                ? 'جاري الحفظ...'
+                ? bankT('labels.saving')
                 : isRejectAction
-                  ? 'رفض الشيك'
-                  : 'إرجاع الشيك'}
+                  ? bankT('labels.rejectCheque')
+                  : bankT('labels.returnCheque')}
             </button>
           </div>
         </form>
@@ -493,11 +560,7 @@ const ChequeDetails = () => {
                 key={tab.key}
                 type="button"
                 onClick={() => setActiveTab(tab.key)}
-                className={`flex items-center gap-2 whitespace-nowrap rounded-t-lg px-4 py-2.5 text-base font-medium transition-colors ${
-                  isActive
-                    ? 'border-b-2 border-primary bg-primary/5 text-primary'
-                    : 'text-gray-500 hover:text-gray-700'
-                }`}
+                className={`flex items-center gap-2 whitespace-nowrap rounded-t-lg px-4 py-2.5 text-base font-medium transition-colors ${isActive ? 'border-b-2 border-primary bg-primary/5 text-primary' : 'text-gray-500 hover:text-gray-700'}`}
               >
                 <Icon size={16} />
                 {tab.label}
@@ -525,7 +588,10 @@ const ChequeDetails = () => {
       <VoidChequeModal
         key={id}
         open={voidOpen}
-        cheque={{ ...data, chequeID: data.chequeID ?? Number(id) }}
+        cheque={{
+          ...data,
+          chequeID: data.chequeID ?? Number(id),
+        }}
         mutation={voidMutation}
         onClose={() => setVoidOpen(false)}
       />
@@ -540,5 +606,4 @@ const ChequeDetails = () => {
     </div>
   );
 };
-
 export default ChequeDetails;

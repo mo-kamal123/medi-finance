@@ -1,3 +1,7 @@
+import {
+  transactionName,
+  transactionLabel,
+} from '../../../transactions-i18n.js';
 // Invoice form pure utilities (calculations, status options).
 
 export const getDefaultInvoiceTypeId = (invoiceTypes, invoiceType) => {
@@ -64,24 +68,24 @@ export const applyInvoiceTaxes = (details = [], taxes = []) => {
  */
 export const calculateTotals = (details, discountAmount, taxAmount) => {
   const safeDetails = details || [];
-
   const totalAmount = safeDetails.reduce((sum, item) => {
     return sum + calculateRowTotal(item?.quantity, item?.unitPrice);
   }, 0);
-
   const detailsDiscounts = safeDetails.reduce((sum, item) => {
     const qty = Number(item?.quantity) || 0;
     const price = Number(item?.unitPrice) || 0;
     const pct = Number(item?.discountPercentage) || 0;
     return sum + (qty * price * pct) / 100;
   }, 0);
-
   const headerDiscount = Number(discountAmount) || 0;
   const totalDiscounts = detailsDiscounts + headerDiscount;
   const tax = Number(taxAmount) || 0;
   const netAmount = Math.max(totalAmount - totalDiscounts + tax, 0);
-
-  return { totalAmount, totalDiscounts, netAmount };
+  return {
+    totalAmount,
+    totalDiscounts,
+    netAmount,
+  };
 };
 
 /**
@@ -92,7 +96,7 @@ export const buildStatusOptions = (apiStatuses, fallbackOptions) => {
   if (apiStatuses && apiStatuses.length > 0) {
     return apiStatuses.map((status) => ({
       value: String(status.id ?? status.statusId),
-      label: status.nameAr ?? status.name ?? status.nameEn,
+      label: transactionLabel(transactionName(status)),
     }));
   }
   return fallbackOptions;

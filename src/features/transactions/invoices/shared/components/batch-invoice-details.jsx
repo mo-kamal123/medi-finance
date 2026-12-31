@@ -1,27 +1,34 @@
+import {
+  transactionName,
+  transactionLabel,
+} from '../../../transactions-i18n.js';
+import { useTranslation as useTransactionTranslation } from 'react-i18next';
 import FormInput from '../../../../../shared/ui/input';
 import { formatDate } from '../../../../../shared/utils/formatters';
 import { formatCurrency } from '../utils/format-currency';
-
 const BatchInvoiceDetails = ({ invoice }) => {
+  const { t: transactionT } = useTransactionTranslation('transactions');
   const fields = [
-    ['رقم الفاتورة', invoice.invoiceNumber],
-    ['نوع الفاتورة', invoice.invoiceTypeNameAr || invoice.invoiceTypeNameEn],
-    ['تاريخ الإصدار', formatDate(invoice.invoiceDate)],
-    ['تاريخ الاستحقاق', formatDate(invoice.dueDate)],
+    [transactionT('labels.invoiceNumber'), invoice.invoiceNumber],
     [
-      'المورد',
-      invoice.supplierNameAr || invoice.supplierName || invoice.supplierNameEn,
+      transactionT('labels.invoiceType'),
+      transactionName(invoice, 'invoiceTypeName'),
     ],
-    ['كود المورد', invoice.supplierCode],
-    ['رقم الدفعة', invoice.batchNumber ?? invoice.batchID],
+    [transactionT('labels.issueDate'), formatDate(invoice.invoiceDate)],
+    [transactionT('labels.dueDate'), formatDate(invoice.dueDate)],
+    [transactionT('labels.supplier'), transactionName(invoice, 'supplierName')],
+    [transactionT('labels.supplierCode'), invoice.supplierCode],
     [
-      'الفترة المالية',
-      invoice.financialPeriodNameAr || invoice.financialPeriodNameEn,
+      transactionT('labels.batchNumber'),
+      invoice.batchNumber ?? invoice.batchID,
     ],
-    ['الحالة', invoice.status],
+    [
+      transactionT('labels.financialPeriod'),
+      transactionName(invoice, 'financialPeriodName'),
+    ],
+    [transactionT('labels.status'), transactionLabel(invoice.status)],
   ];
   const details = invoice.details ?? invoice.invoiceDetails ?? [];
-
   return (
     <div className="space-y-8">
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
@@ -41,44 +48,49 @@ const BatchInvoiceDetails = ({ invoice }) => {
           id="batch-services-title"
           className="text-xl font-semibold text-gray-800"
         >
-          تفاصيل الخدمات
+          {transactionT('labels.serviceDetails')}
         </h2>
         <div className="max-w-full overflow-x-auto rounded-xl border border-gray-200">
           <table className="w-full text-sm">
             <thead className="bg-primary text-white">
               <tr>
-                {['الخدمة', 'العميل', 'الإجمالي'].map(
-                  (label) => (
-                    <th
-                      key={label}
-                      scope="col"
-                      className="whitespace-nowrap px-4 py-3 text-right font-medium"
-                    >
-                      {label}
-                    </th>
-                  )
-                )}
+                {[
+                  transactionT('labels.service'),
+                  transactionT('labels.customer'),
+                  transactionT('labels.total'),
+                ].map((label) => (
+                  <th
+                    key={label}
+                    scope="col"
+                    className="whitespace-nowrap px-4 py-3 text-start font-medium"
+                  >
+                    {label}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
               {details.map((detail, index) => {
                 const values = [
                   [
-                    'الخدمة',
-                    detail.serviceNameAr ||
+                    transactionT('labels.service'),
+                    transactionName(detail, 'serviceName') ||
                       detail.serviceNameEn ||
-                      detail.productServiceNameAr ||
+                      transactionName(detail, 'productServiceName') ||
                       detail.productServiceNameEn ||
                       '',
                   ],
                   [
-                    'العميل',
-                    detail.customerNameAr ||
+                    transactionT('labels.customer'),
+                    transactionName(detail, 'customerName') ||
                       detail.customerName ||
                       detail.customerNameEn ||
                       '',
                   ],
-                  ['الإجمالي', formatCurrency(detail.totalAmount ?? 0)],
+                  [
+                    transactionT('labels.total'),
+                    formatCurrency(detail.totalAmount ?? 0),
+                  ],
                 ];
                 return (
                   <tr
@@ -106,7 +118,9 @@ const BatchInvoiceDetails = ({ invoice }) => {
               {details.length === 0 && (
                 <tr>
                   <td colSpan={3} className="p-6 text-center text-gray-500">
-                    لا توجد تفاصيل خدمات لهذه الفاتورة.
+                    {transactionT(
+                      'labels.noServiceDetailsAreAvailableForThisInvoice'
+                    )}
                   </td>
                 </tr>
               )}
@@ -117,5 +131,4 @@ const BatchInvoiceDetails = ({ invoice }) => {
     </div>
   );
 };
-
 export default BatchInvoiceDetails;

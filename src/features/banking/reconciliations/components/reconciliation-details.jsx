@@ -1,7 +1,8 @@
+import { bankingT, bankingName } from '../../banking-i18n.js';
+import { useTranslation as useBankingTranslation } from 'react-i18next';
 import KpiCard from '../../../../shared/ui/kpi-card';
 import { useMemo, useState } from 'react';
 import {
-  ArrowRight,
   CalendarDays,
   CheckCircle2,
   EyeOff,
@@ -9,7 +10,6 @@ import {
   Link2,
   Unlink,
   Flag,
-  Wallet,
   Scale,
 } from 'lucide-react';
 import PageLoader from '../../../../shared/ui/page-loader';
@@ -17,7 +17,10 @@ import Table from '../../../../shared/ui/table';
 import SearchableSelect from '../../../../shared/ui/searchable-select';
 import FormInput from '../../../../shared/ui/input';
 import ConfirmModal from '../../../../shared/ui/modal';
-import { formatCurrency, formatDate } from '../../../../shared/utils/formatters';
+import {
+  formatCurrency,
+  formatDate,
+} from '../../../../shared/utils/formatters';
 import { getErrorMessage, toast } from '../../../../shared/lib/toast';
 import {
   useBankReconciliation,
@@ -29,16 +32,16 @@ import {
   useMatchReconciliationItem,
   useUnmatchReconciliationItem,
 } from '../hooks/bank-reconciliations.mutations';
-
 const getItemId = (item) =>
-  item?.id ?? item?.itemId ?? item?.itemID ?? item?.reconciliationItemId ?? item?.reconciliationItemID;
-
+  item?.id ??
+  item?.itemId ??
+  item?.itemID ??
+  item?.reconciliationItemId ??
+  item?.reconciliationItemID;
 const getItemStatusKey = (item) =>
   item?.status ?? item?.statusCode ?? item?.statusName ?? '';
-
 const getItemStatusName = (item) =>
   item?.statusName ?? item?.status ?? item?.statusCode ?? '-';
-
 const STATUS_STYLES = {
   Matched: 'bg-emerald-100 text-emerald-700',
   UnmatchedBankTransaction: 'bg-amber-100 text-amber-700',
@@ -46,41 +49,92 @@ const STATUS_STYLES = {
   Adjusted: 'bg-violet-100 text-violet-700',
   Ignored: 'bg-gray-200 text-gray-600',
 };
-
 const STATUS_LABELS = {
-  Matched: 'مطابق',
-  Reconciled: 'معتمدة',
-  InProgress: 'جارية',
-  Draft: 'مسودة',
-  Cancelled: 'ملغي',
-  UnmatchedBankTransaction: 'حركة بنك غير مطابقة',
-  OutstandingSystemTransaction: 'حركة سيستم معلقة',
-  Adjusted: 'معدل',
-  Ignored: 'متجاهل',
+  get Matched() {
+    return bankingT('banking:labels.matched');
+  },
+  get Reconciled() {
+    return bankingT('banking:labels.approved');
+  },
+  get InProgress() {
+    return bankingT('banking:labels.inProgress');
+  },
+  get Draft() {
+    return bankingT('banking:labels.draft');
+  },
+  get Cancelled() {
+    return bankingT('banking:labels.cancelled');
+  },
+  get UnmatchedBankTransaction() {
+    return bankingT('banking:labels.unmatchedBankTransaction');
+  },
+  get OutstandingSystemTransaction() {
+    return bankingT('banking:labels.pendingSystemTransaction');
+  },
+  get Adjusted() {
+    return bankingT('banking:labels.adjusted');
+  },
+  get Ignored() {
+    return bankingT('banking:labels.ignored');
+  },
 };
-
 const GROUP_TABS = [
-  { key: 'all', label: 'الكل' },
-  { key: 'Matched', label: 'مطابق' },
-  { key: 'UnmatchedBankTransaction', label: 'حركات بنك غير مطابقة' },
-  { key: 'OutstandingSystemTransaction', label: 'حركات سيستم معلقة' },
-  { key: 'Ignored', label: 'متجاهل' },
+  {
+    key: 'all',
+    get label() {
+      return bankingT('banking:labels.all');
+    },
+  },
+  {
+    key: 'Matched',
+    get label() {
+      return bankingT('banking:labels.matched');
+    },
+  },
+  {
+    key: 'UnmatchedBankTransaction',
+    get label() {
+      return bankingT('banking:labels.unmatchedBankTransactions');
+    },
+  },
+  {
+    key: 'OutstandingSystemTransaction',
+    get label() {
+      return bankingT('banking:labels.pendingSystemTransactions');
+    },
+  },
+  {
+    key: 'Ignored',
+    get label() {
+      return bankingT('banking:labels.ignored');
+    },
+  },
 ];
-
 const getBankTx = (item) =>
-  item?.bankTransaction ?? item?.bankStatementTransaction ?? item?.statementTransaction ?? null;
-
+  item?.bankTransaction ??
+  item?.bankStatementTransaction ??
+  item?.statementTransaction ??
+  null;
 const getSystemTx = (item) =>
-  item?.systemTransaction ?? item?.matchedTransaction ?? item?.bankSystemTransaction ?? null;
-
+  item?.systemTransaction ??
+  item?.matchedTransaction ??
+  item?.bankSystemTransaction ??
+  null;
 const getItemAmount = (item) =>
   item?.amount ?? getBankTx(item)?.amount ?? getSystemTx(item)?.amount ?? 0;
-
-const SummaryCard = ({ label, value, accent = false, danger = false }) => (
-  <KpiCard label={label} value={value} valueDir="auto" tone={danger ? 'text-red-600' : accent ? 'text-primary' : 'text-gray-900'} />
-);
-
+const SummaryCard = ({ label, value, accent = false, danger = false }) => {
+  useBankingTranslation('banking');
+  return (
+    <KpiCard
+      label={label}
+      value={value}
+      valueDir="auto"
+      tone={danger ? 'text-red-600' : accent ? 'text-primary' : 'text-gray-900'}
+    />
+  );
+};
 const ReconciliationDetails = ({ reconciliationId, onBack }) => {
+  const { t: bankT } = useBankingTranslation('banking');
   const [groupTab, setGroupTab] = useState('all');
   const [matchTarget, setMatchTarget] = useState(null);
   const [ignoreTarget, setIgnoreTarget] = useState(null);
@@ -88,7 +142,6 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
   const [finalizeOpen, setFinalizeOpen] = useState(false);
   const [matchBankTxId, setMatchBankTxId] = useState('');
   const [ignoreNotes, setIgnoreNotes] = useState('');
-
   const {
     data: details,
     isLoading: detailsLoading,
@@ -101,21 +154,16 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
     isLoading: itemsLoading,
     refetch: refetchItems,
   } = useReconciliationItems(reconciliationId);
-
   const items = useMemo(() => {
     if (Array.isArray(itemsRes) && itemsRes.length > 0) return itemsRes;
     const embedded = details?.items ?? details?.Items ?? [];
     return Array.isArray(embedded) ? embedded : [];
   }, [itemsRes, details]);
-
   const matchMutation = useMatchReconciliationItem(reconciliationId);
   const unmatchMutation = useUnmatchReconciliationItem(reconciliationId);
   const ignoreMutation = useIgnoreReconciliationItem(reconciliationId);
   const finalizeMutation = useFinalizeReconciliation();
-
-  const difference = Number(
-    details?.difference ?? details?.Difference ?? 0
-  );
+  const difference = Number(details?.difference ?? details?.Difference ?? 0);
   const status = details?.status ?? details?.statusCode ?? '';
   const statusName = details?.statusName ?? details?.status ?? '-';
   const isClosed =
@@ -124,16 +172,16 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
     statusName === 'Reconciled' ||
     statusName === 'Cancelled';
   const canFinalize = !isClosed && difference === 0;
-
   const counts = useMemo(() => {
-    const result = { all: items.length };
+    const result = {
+      all: items.length,
+    };
     items.forEach((item) => {
       const key = getItemStatusKey(item);
       result[key] = (result[key] ?? 0) + 1;
     });
     return result;
   }, [items]);
-
   const visibleItems = useMemo(() => {
     if (groupTab === 'all') return items;
     if (groupTab === 'Ignored') {
@@ -144,7 +192,6 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
     }
     return items.filter((item) => getItemStatusKey(item) === groupTab);
   }, [items, groupTab]);
-
   const unmatchedBankOptions = useMemo(
     () =>
       items
@@ -152,7 +199,10 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
         .map((item) => {
           const bankTx = getBankTx(item);
           const bankTxId =
-            bankTx?.id ?? bankTx?.bankTransactionId ?? bankTx?.bankTransactionID ?? getItemId(item);
+            bankTx?.id ??
+            bankTx?.bankTransactionId ??
+            bankTx?.bankTransactionID ??
+            getItemId(item);
           const label = [
             bankTx?.reference ?? item?.reference,
             bankTx?.description ?? item?.description,
@@ -160,21 +210,26 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
           ]
             .filter(Boolean)
             .join(' · ');
-          return { value: String(bankTxId), label: label || `حركة ${bankTxId}` };
+          return {
+            value: String(bankTxId),
+            label:
+              label ||
+              bankT('labels.transaction', {
+                value1: bankTxId,
+              }),
+          };
         }),
-    [items]
+    [items, bankT]
   );
-
   const isMatched = (item) => {
     const key = getItemStatusKey(item);
     return key === 'Matched' || key === 'Adjusted';
   };
   const isIgnored = (item) => getItemStatusKey(item) === 'Ignored';
-
   const itemColumns = useMemo(
     () => [
       {
-        header: 'حركة كشف البنك',
+        header: bankT('labels.bankStatementTransaction'),
         key: 'bankTx',
         type: 'custom',
         render: (item) => {
@@ -182,7 +237,7 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
           if (!bankTx && !item?.reference && !item?.description)
             return <span className="text-xs text-gray-400">-</span>;
           return (
-            <div className="space-y-0.5 text-xs text-right">
+            <div className="space-y-0.5 text-xs text-start">
               <p className="font-semibold text-gray-800">
                 {bankTx?.description ?? item?.description ?? '-'}
               </p>
@@ -200,14 +255,15 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
         },
       },
       {
-        header: 'حركة السيستم',
+        header: bankT('labels.systemTransaction'),
         key: 'systemTx',
         type: 'custom',
         render: (item) => {
           const systemTx = getSystemTx(item);
-          if (!systemTx) return <span className="text-xs text-gray-400">-</span>;
+          if (!systemTx)
+            return <span className="text-xs text-gray-400">-</span>;
           return (
-            <div className="space-y-0.5 text-xs text-right">
+            <div className="space-y-0.5 text-xs text-start">
               <p className="font-semibold text-gray-800">
                 {systemTx?.description ?? systemTx?.transactionNumber ?? '-'}
               </p>
@@ -222,7 +278,7 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
         },
       },
       {
-        header: 'المبلغ',
+        header: bankT('labels.amount'),
         key: 'amount',
         type: 'custom',
         render: (item) => (
@@ -232,16 +288,12 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
         ),
       },
       {
-        header: 'الفرق',
+        header: bankT('labels.difference'),
         key: 'difference',
         type: 'custom',
         render: (item) => (
           <span
-            className={`font-semibold ${
-              Number(item?.difference ?? 0) !== 0
-                ? 'text-red-600'
-                : 'text-gray-500'
-            }`}
+            className={`font-semibold ${Number(item?.difference ?? 0) !== 0 ? 'text-red-600' : 'text-gray-500'}`}
             dir="ltr"
           >
             {formatCurrency(item?.difference ?? 0)}
@@ -249,16 +301,14 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
         ),
       },
       {
-        header: 'الحالة',
+        header: bankT('labels.status'),
         key: 'status',
         type: 'custom',
         render: (item) => {
           const key = getItemStatusKey(item);
           return (
             <span
-              className={`rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap ${
-                STATUS_STYLES[key] || 'bg-gray-100 text-gray-700'
-              }`}
+              className={`rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap ${STATUS_STYLES[key] || 'bg-gray-100 text-gray-700'}`}
             >
               {STATUS_LABELS[key] || getItemStatusName(item)}
             </span>
@@ -266,7 +316,7 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
         },
       },
       {
-        header: 'طريقة المطابقة',
+        header: bankT('labels.matchingMethod'),
         key: 'matchMethod',
         type: 'custom',
         render: (item) => (
@@ -276,7 +326,7 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
         ),
       },
       {
-        header: 'طابق بواسطة / بتاريخ',
+        header: bankT('labels.matchedByDate'),
         key: 'matchedBy',
         type: 'custom',
         render: (item) => (
@@ -288,7 +338,7 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
         ),
       },
       {
-        header: 'ملاحظات',
+        header: bankT('labels.notes'),
         key: 'notes',
         type: 'custom',
         render: (item) => (
@@ -296,7 +346,7 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
         ),
       },
       {
-        header: 'إجراءات',
+        header: bankT('labels.actions'),
         key: 'actions',
         type: 'custom',
         render: (item) => (
@@ -304,7 +354,7 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
             {!isMatched(item) && !isIgnored(item) ? (
               <button
                 type="button"
-                title="مطابقة يدوية"
+                title={bankT('labels.matchManually')}
                 onClick={() => {
                   setMatchTarget(item);
                   setMatchBankTxId('');
@@ -317,7 +367,7 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
             {isMatched(item) ? (
               <button
                 type="button"
-                title="إلغاء المطابقة"
+                title={bankT('labels.unmatch')}
                 onClick={() => setUnmatchTarget(item)}
                 className="rounded-lg p-2 text-amber-600 hover:bg-amber-50"
               >
@@ -327,7 +377,7 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
             {!isMatched(item) && !isIgnored(item) ? (
               <button
                 type="button"
-                title="تجاهل البند"
+                title={bankT('labels.ignoreItem')}
                 onClick={() => {
                   setIgnoreTarget(item);
                   setIgnoreNotes('');
@@ -341,33 +391,33 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
         ),
       },
     ],
-    []
+    [bankT]
   );
-
-  if (detailsLoading) return <PageLoader label="جاري تحميل التسوية..." />;
-
+  if (detailsLoading)
+    return <PageLoader label={bankT('labels.loadingReconciliation')} />;
   if (detailsError || !details) {
     return (
       <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-center">
         <p className="font-medium text-red-600">
-          {getErrorMessage(detailsErrObj, 'تعذر تحميل تفاصيل التسوية')}
+          {getErrorMessage(
+            detailsErrObj,
+            bankT('labels.unableToLoadReconciliationDetails')
+          )}
         </p>
         <button
           type="button"
           onClick={onBack}
           className="mt-3 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm"
         >
-          رجوع للقائمة
+          {bankT('labels.backToList')}
         </button>
       </div>
     );
   }
-
   const statistics = details?.statistics ?? details?.stats ?? null;
-
   const handleConfirmMatch = async () => {
     if (!matchTarget || !matchBankTxId) {
-      toast.error('اختر حركة البنك أولاً');
+      toast.error(bankT('labels.selectABankTransactionFirst'));
       return;
     }
     try {
@@ -383,7 +433,6 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
       /* toast handled in mutation */
     }
   };
-
   const handleConfirmUnmatch = async () => {
     if (!unmatchTarget) return;
     try {
@@ -395,7 +444,6 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
       /* toast handled in mutation */
     }
   };
-
   const handleConfirmIgnore = async () => {
     if (!ignoreTarget) return;
     try {
@@ -411,7 +459,6 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
       /* toast handled in mutation */
     }
   };
-
   const handleConfirmFinalize = async () => {
     try {
       await finalizeMutation.mutateAsync(reconciliationId);
@@ -422,31 +469,31 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
       /* toast handled in mutation (API message as-is) */
     }
   };
-
   const recId =
     details?.reconciliationID ?? details?.reconciliationId ?? reconciliationId;
   const accountTitle =
-    details?.bankAccountName ??
-    details?.accountNameAr ??
-    `تسوية رقم ${recId}`;
+    bankingName(details, 'bankAccountName') ||
+    bankingName(details, 'accountName') ||
+    bankT('labels.reconciliation', {
+      value1: recId,
+    });
   const subtitleParts = [
-    details?.bankNameAr,
+    bankingName(details, 'bankName'),
     details?.accountNumber
-      ? `حساب ${details.accountNumber}`
+      ? bankT('labels.account', {
+          value1: details.accountNumber,
+        })
       : null,
     details?.currencyName,
   ].filter(Boolean);
-
   const headerStatusClass = (() => {
     if (status === 'Reconciled') return 'bg-emerald-100 text-emerald-700';
     if (status === 'Draft') return 'bg-gray-100 text-gray-700';
-    if (status === 'InProgress')
-      return 'bg-amber-100 text-amber-700';
+    if (status === 'InProgress') return 'bg-amber-100 text-amber-700';
     if (status === 'Cancelled') return 'bg-red-100 text-red-700';
     if (status === 'Matched') return 'bg-sky-100 text-sky-700';
     return 'bg-white/20 text-white';
   })();
-
   return (
     <div className="space-y-5">
       {/* Header */}
@@ -467,7 +514,11 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
                   </span>
                 </div>
                 <p className="mt-1 flex flex-wrap items-center gap-x-2 text-white/80">
-                  <span className="font-medium">تسوية رقم {recId}</span>
+                  <span className="font-medium">
+                    {bankT('labels.reconciliation', {
+                      value1: recId,
+                    })}
+                  </span>
                   {subtitleParts.map((part) => (
                     <span key={part} className="flex items-center gap-1">
                       <span className="text-white/40">•</span>
@@ -478,12 +529,13 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
                 <p className="mt-1 flex flex-wrap items-center gap-x-4 text-xs text-white/70">
                   <span className="flex items-center gap-1">
                     <CalendarDays size={13} />
-                    الفترة: {formatDate(details?.fromDate)} -{' '}
-                    {formatDate(details?.toDate)}
+                    {bankT('labels.period483')} {formatDate(details?.fromDate)}{' '}
+                    - {formatDate(details?.toDate)}
                   </span>
                   <span className="flex items-center gap-1">
                     <Landmark size={13} />
-                    تاريخ الكشف: {formatDate(details?.statementDate)}
+                    {bankT('labels.statementDate484')}{' '}
+                    {formatDate(details?.statementDate)}
                   </span>
                 </p>
               </div>
@@ -494,27 +546,27 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
                 type="button"
                 onClick={onBack}
                 className="flex items-center gap-2 rounded-xl bg-white/20 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-white/30"
-              >
+               >
                 <ArrowRight size={16} />
                 رجوع للقائمة
-              </button> */}
+               </button> */}
               <button
                 type="button"
                 onClick={() => setFinalizeOpen(true)}
                 disabled={!canFinalize || finalizeMutation.isPending}
                 title={
                   isClosed
-                    ? 'التسوية مغلقة بالفعل'
+                    ? bankT('labels.thisReconciliationIsAlreadyClosed')
                     : difference !== 0
-                      ? 'لا يمكن الاعتماد قبل تصفير الفرق'
-                      : 'اعتماد التسوية'
+                      ? bankT('labels.theDifferenceMustBeZeroBeforeApproval')
+                      : bankT('labels.approveReconciliation')
                 }
                 className="flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-bold text-primary transition-colors hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <CheckCircle2 size={16} />
                 {finalizeMutation.isPending
-                  ? 'جاري الاعتماد...'
-                  : 'إنهاء / اعتماد التسوية'}
+                  ? bankT('labels.approving')
+                  : bankT('labels.finalizeApproveReconciliation')}
               </button>
             </div>
           </div>
@@ -558,7 +610,7 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
                 {formatCurrency(difference)}
               </p>
             </div>
-          </div> */}
+           </div> */}
         </div>
       </div>
 
@@ -573,33 +625,36 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
           >
             {STATUS_LABELS[status] || statusName}
           </span>
-        </div> */}
+         </div> */}
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           <SummaryCard
-            label="رصيد كشف البنك الختامي"
+            label={bankT('labels.bankStatementClosingBalance')}
             value={formatCurrency(details?.bankStatementClosingBalance ?? 0)}
             accent
           />
           <SummaryCard
-            label="رصيد النظام الافتتاحي"
+            label={bankT('labels.systemOpeningBalance')}
             value={formatCurrency(details?.systemOpeningBalance ?? 0)}
           />
           <SummaryCard
-            label="رصيد النظام الختامي"
+            label={bankT('labels.systemClosingBalance')}
             value={formatCurrency(details?.systemClosingBalance ?? 0)}
           />
           <SummaryCard
-            label="الرصيد المعدل"
+            label={bankT('labels.adjustedBalance')}
             value={formatCurrency(details?.adjustedBalance ?? 0)}
             accent
           />
           <SummaryCard
-            label="الفرق"
+            label={bankT('labels.difference')}
             value={formatCurrency(difference)}
             danger={difference !== 0}
           />
-          <SummaryCard label="الحالة" value={STATUS_LABELS[status] || statusName} />
+          <SummaryCard
+            label={bankT('labels.status')}
+            value={STATUS_LABELS[status] || statusName}
+          />
         </div>
 
         {/* <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-xs text-gray-500">
@@ -619,7 +674,7 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
             </span>
           ) : null}
           {details?.notes ? <span>ملاحظات: {details.notes}</span> : null}
-        </div> */}
+         </div> */}
 
         {/* {statistics && typeof statistics === 'object' ? (
           <div className="mt-4 flex flex-wrap gap-2 border-t border-gray-100 pt-3">
@@ -644,30 +699,25 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
               );
             })}
           </div>
-        ) : null} */}
+         ) : null} */}
       </div>
 
       {/* Group tabs */}
       <div className="flex flex-wrap gap-2">
         {GROUP_TABS.map((tab) => {
           const isActive = groupTab === tab.key;
-          const count = counts[tab.key] ?? (tab.key === 'all' ? items.length : 0);
+          const count =
+            counts[tab.key] ?? (tab.key === 'all' ? items.length : 0);
           return (
             <button
               key={tab.key}
               type="button"
               onClick={() => setGroupTab(tab.key)}
-              className={`flex items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-medium transition-colors ${
-                isActive
-                  ? 'border-primary bg-primary text-white'
-                  : 'border-gray-200 bg-white text-gray-600 hover:border-primary/40 hover:text-primary'
-              }`}
+              className={`flex items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-medium transition-colors ${isActive ? 'border-primary bg-primary text-white' : 'border-gray-200 bg-white text-gray-600 hover:border-primary/40 hover:text-primary'}`}
             >
               {tab.label}
               <span
-                className={`rounded-full px-2 py-0.5 text-xs ${
-                  isActive ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600'
-                }`}
+                className={`rounded-full px-2 py-0.5 text-xs ${isActive ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600'}`}
               >
                 {count}
               </span>
@@ -682,7 +732,7 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
           columns={itemColumns}
           data={visibleItems}
           loading={itemsLoading}
-          emptyMessage="لا توجد بنود في هذا القسم"
+          emptyMessage={bankT('labels.noItemsInThisSection')}
         />
       </div>
 
@@ -692,21 +742,23 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
             <h3 className="flex items-center gap-2 font-bold text-gray-900">
               <Link2 size={18} className="text-primary" />
-              مطابقة يدوية
+              {bankT('labels.matchManually')}
             </h3>
             <p className="mt-1 text-sm text-gray-500">
-              اختر حركة البنك غير المطابقة لمطابقتها مع هذا البند
+              {bankT(
+                'labels.selectAnUnmatchedBankTransactionToMatchWithThisItem'
+              )}
             </p>
             <div className="mt-4">
               <SearchableSelect
-                label="حركة البنك (bankTransactionId)"
+                label={bankT('labels.bankTransaction')}
                 value={matchBankTxId}
                 onChange={(e) => setMatchBankTxId(e.target.value)}
                 options={unmatchedBankOptions}
                 placeholder={
                   unmatchedBankOptions.length
-                    ? 'اختر حركة البنك'
-                    : 'لا توجد حركات بنك غير مطابقة'
+                    ? bankT('labels.selectBankTransaction')
+                    : bankT('labels.noUnmatchedBankTransactions')
                 }
               />
             </div>
@@ -719,7 +771,7 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
                 }}
                 className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
               >
-                إلغاء
+                {bankT('labels.cancel')}
               </button>
               <button
                 type="button"
@@ -727,7 +779,9 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
                 disabled={matchMutation.isPending || !matchBankTxId}
                 className="rounded-xl bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 disabled:opacity-50"
               >
-                {matchMutation.isPending ? 'جاري المطابقة...' : 'تأكيد المطابقة'}
+                {matchMutation.isPending
+                  ? bankT('labels.matching')
+                  : bankT('labels.confirmMatch')}
               </button>
             </div>
           </div>
@@ -740,15 +794,15 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
             <h3 className="flex items-center gap-2 font-bold text-gray-900">
               <Flag size={18} className="text-gray-500" />
-              تجاهل البند
+              {bankT('labels.ignoreItem')}
             </h3>
             <div className="mt-4">
               <FormInput
-                label="سبب التجاهل"
+                label={bankT('labels.reasonForIgnoring')}
                 as="textarea"
                 value={ignoreNotes}
                 onChange={(e) => setIgnoreNotes(e.target.value)}
-                placeholder="اكتب سبب التجاهل"
+                placeholder={bankT('labels.enterAReasonForIgnoring')}
               />
             </div>
             <div className="mt-5 flex justify-end gap-3">
@@ -760,7 +814,7 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
                 }}
                 className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
               >
-                إلغاء
+                {bankT('labels.cancel')}
               </button>
               <button
                 type="button"
@@ -768,7 +822,9 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
                 disabled={ignoreMutation.isPending}
                 className="rounded-xl bg-gray-800 px-4 py-2 text-sm font-medium text-white hover:bg-gray-900 disabled:opacity-50"
               >
-                {ignoreMutation.isPending ? 'جاري التجاهل...' : 'تأكيد التجاهل'}
+                {ignoreMutation.isPending
+                  ? bankT('labels.ignoring')
+                  : bankT('labels.confirmIgnoring')}
               </button>
             </div>
           </div>
@@ -779,12 +835,12 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
         isOpen={!!unmatchTarget}
         onClose={() => setUnmatchTarget(null)}
         onConfirm={handleConfirmUnmatch}
-        title="إلغاء المطابقة"
-        description="هل أنت متأكد من إلغاء مطابقة هذا البند؟"
-        confirmText="إلغاء المطابقة"
-        cancelText="تراجع"
+        title={bankT('labels.unmatch')}
+        description={bankT('labels.unmatchThisItem')}
+        confirmText={bankT('labels.unmatch')}
+        cancelText={bankT('labels.goBack')}
         isLoading={unmatchMutation.isPending}
-        loadingText="جاري الإلغاء..."
+        loadingText={bankT('labels.cancelling')}
         confirmClassName="bg-amber-600 hover:bg-amber-700"
       />
 
@@ -792,21 +848,22 @@ const ReconciliationDetails = ({ reconciliationId, onBack }) => {
         isOpen={finalizeOpen}
         onClose={() => setFinalizeOpen(false)}
         onConfirm={handleConfirmFinalize}
-        title="اعتماد التسوية"
+        title={bankT('labels.approveReconciliation')}
         description={
           difference !== 0
-            ? `لا يمكن الاعتماد: الفرق الحالي ${formatCurrency(difference)} ويجب أن يساوي صفر.`
-            : 'هل أنت متأكد من اعتماد هذه التسوية؟ لن تتمكن من التعديل بعد الاعتماد.'
+            ? bankT('labels.unableToApproveTheCurrentDifferenceIsAndMustBe', {
+                value1: formatCurrency(difference),
+              })
+            : bankT('labels.approveThisReconciliationYouWillNotBeAbleToEdit')
         }
-        confirmText="اعتماد"
-        cancelText="تراجع"
+        confirmText={bankT('labels.approve')}
+        cancelText={bankT('labels.goBack')}
         isLoading={finalizeMutation.isPending}
-        loadingText="جاري الاعتماد..."
+        loadingText={bankT('labels.approving')}
         disabled={difference !== 0}
         confirmClassName="bg-emerald-600 hover:bg-emerald-700"
       />
     </div>
   );
 };
-
 export default ReconciliationDetails;

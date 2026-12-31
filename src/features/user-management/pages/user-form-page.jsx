@@ -1,3 +1,4 @@
+import { useTranslation as useUserManagementTranslation } from 'react-i18next';
 import { getCompanies } from '../../companies/companies.api';
 import { isSuperAdmin } from '../../auth/authorization';
 import { useAuthProfile } from '../../auth/auth-profile-context';
@@ -11,8 +12,8 @@ import { createUser, updateUser } from '../api/users.api';
 import UserForm from '../components/user-form';
 import UserPageHeader from '../components/user-page-header';
 import { useUser } from '../hooks/users.queries';
-
 const UserFormPage = () => {
+  const { t: managementT } = useUserManagementTranslation('userManagement');
   const { id } = useParams();
   const admin = isSuperAdmin(useAuthProfile());
   const companies = useQuery({
@@ -27,34 +28,47 @@ const UserFormPage = () => {
     queryKey: ['roles'],
     queryFn: ({ signal }) => getRoles(signal),
   });
-
   const save = async (values) => {
     if (id) await updateUser(id, values);
-    else await createUser(values, { allowCompanySelection: admin });
-
-    void queryClient.invalidateQueries({ queryKey: ['users'] });
+    else
+      await createUser(values, {
+        allowCompanySelection: admin,
+      });
+    void queryClient.invalidateQueries({
+      queryKey: ['users'],
+    });
     navigate('/users', {
       replace: true,
       state: {
-        notice: id ? 'تم تحديث بيانات المستخدم.' : 'تم إنشاء المستخدم.',
+        notice: id
+          ? managementT('labels.userDetailsUpdated')
+          : managementT('labels.userCreated'),
       },
     });
   };
-
   return (
     <div className="space-y-6 p-6">
       <Breadcrumb
         items={[
-          { label: 'إدارة المستخدمين' },
-          { label: 'المستخدمون', to: '/users' },
-          { label: id ? 'تعديل المستخدم' : 'إضافة مستخدم جديد' },
+          {
+            label: managementT('labels.userManagement'),
+          },
+          {
+            label: managementT('labels.users'),
+            to: '/users',
+          },
+          {
+            label: id
+              ? managementT('labels.editUser')
+              : managementT('labels.addNewUser'),
+          },
         ]}
       />
       {user.isLoading || roles.isLoading ? (
-        <PageLoader label="جاري تحميل بيانات المستخدم والأدوار..." />
+        <PageLoader label={managementT('labels.loadingUserDetailsAndRoles')} />
       ) : (id && !user.data) || !roles.data ? (
         <div role="alert" className="rounded-xl bg-red-50 p-4 text-red-700">
-          تعذر تحميل بيانات المستخدم أو الأدوار.
+          {managementT('labels.unableToLoadUserDetailsOrRoles')}
           <button
             type="button"
             className="mx-3 underline"
@@ -63,10 +77,10 @@ const UserFormPage = () => {
               if (!roles.data) void roles.refetch();
             }}
           >
-            إعادة المحاولة
+            {managementT('labels.retry')}
           </button>
           <Link to="/users" className="underline">
-            العودة إلى المستخدمين
+            {managementT('labels.backToUsers')}
           </Link>
         </div>
       ) : (
@@ -79,14 +93,16 @@ const UserFormPage = () => {
             >
               {getErrorMessage(
                 companies.error,
-                'تعذر تحميل الشركات. يمكنك ترك الشركة فارغة لإنشاء المستخدم في شركتك الحالية.'
+                managementT(
+                  'labels.unableToLoadCompaniesLeaveTheCompanyBlankToCreate'
+                )
               )}{' '}
               <button
                 type="button"
                 className="underline"
                 onClick={() => companies.refetch()}
               >
-                إعادة المحاولة
+                {managementT('labels.retry')}
               </button>
             </p>
           )}
@@ -104,5 +120,4 @@ const UserFormPage = () => {
     </div>
   );
 };
-
 export default UserFormPage;

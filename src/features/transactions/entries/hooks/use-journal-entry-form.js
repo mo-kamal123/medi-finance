@@ -1,3 +1,6 @@
+import { useTransactionFormLanguage } from '../../use-transaction-form-language.js';
+import { transactionName, transactionLabel } from '../../transactions-i18n.js';
+import { useTranslation as useTransactionTranslation } from 'react-i18next';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -20,7 +23,6 @@ import {
   isJournalEntryPosted,
   isJournalEntryReversed,
 } from '../utils/journal-entry.utils';
-
 const getToday = () => {
   const d = new Date();
   return [
@@ -29,7 +31,6 @@ const getToday = () => {
     String(d.getDate()).padStart(2, '0'),
   ].join('-');
 };
-
 const createDetailRow = () => ({
   rowKey: `row-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
   invoiceNumber: '',
@@ -46,11 +47,8 @@ const createDetailRow = () => ({
   creditAmount: '',
   description: '',
 });
-
 const toDateValue = (v) => (v ? String(v).split('T')[0] : '');
-
 const EMPTY_DETAILS = [];
-
 const mapEntryToForm = (entry) => {
   const mapDetail = (d) => ({
     rowKey: `detail-${d.journalEntryDetailID || Math.random()}`,
@@ -58,6 +56,10 @@ const mapEntryToForm = (entry) => {
     invoiceNumber: d.invoiceNumber ?? d.batchNumber ?? '',
     accountID: d.accountID ? String(d.accountID) : d.id ? String(d.id) : '',
     accountCode: d.accountCode ?? '',
+    accountNameEn: d.accountNameEn || '',
+    costCenterNameEn: d.costCenterNameEn || '',
+    customerNameEn: d.customerNameEn || '',
+    supplierNameEn: d.supplierNameEn || '',
     accountNameAr: d.accountNameAr || d.accountName || d.accountNameEn || '',
     costCenterID: d.costCenterID != null ? String(d.costCenterID) : '',
     costCenterCode: d.costCenterCode ?? '',
@@ -78,7 +80,6 @@ const mapEntryToForm = (entry) => {
     creditAmount: d.creditAmount != null ? String(d.creditAmount) : '',
     description: d.description ?? d.descriptionAr ?? '',
   });
-
   return {
     entryDate: toDateValue(entry.entryDate) || getToday(),
     journalType: entry.journalType ?? '',
@@ -92,13 +93,13 @@ const mapEntryToForm = (entry) => {
       : [createDetailRow(), createDetailRow()],
   };
 };
-
 const useJournalEntryForm = ({
   defaultValues = {},
   mode = 'create',
   viewOnly = false,
   initialParty,
 }) => {
+  const { t: transactionT } = useTransactionTranslation('transactions');
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const createMutation = useCreateJournalEntry();
@@ -110,20 +111,15 @@ const useJournalEntryForm = ({
   const isEditMode = mode === 'edit';
   const entryId = defaultValues?.journalEntryID || defaultValues?.id;
   const [pendingPayload, setPendingPayload] = useState(null);
-
-  const currencyOptions = useMemo(
-    () =>
-      currencies.map((c) => ({
-        value: String(c.currencyID),
-        label: c.currencyNameAr || c.currencyNameEn || c.currencyCode,
-      })),
-    [currencies]
-  );
-  const statusOptions = useMemo(
-    () => statuses.map((s) => ({ value: String(s.id), label: s.name })),
-    [statuses]
-  );
-
+  const currencyOptions = currencies.map((c) => ({
+    value: String(c.currencyID),
+    label:
+      transactionName(c, 'currencyName') || c.currencyNameEn || c.currencyCode,
+  }));
+  const statusOptions = statuses.map((s) => ({
+    value: String(s.id),
+    label: transactionLabel(transactionName(s)),
+  }));
   const {
     register,
     control,
@@ -133,6 +129,7 @@ const useJournalEntryForm = ({
     setValue,
     setError,
     formState: { errors },
+    trigger: triggerTransactionValidation,
   } = useForm({
     defaultValues: (() => {
       const values = mapEntryToForm(defaultValues);
@@ -148,15 +145,24 @@ const useJournalEntryForm = ({
     })(),
     resolver: zodResolver(journalEntrySchema),
   });
-
+  useTransactionFormLanguage(errors, triggerTransactionValidation);
   const { fields, append, remove } = useFieldArray({
     control,
     name: 'details',
   });
   const watchedDetails =
-    useWatch({ control, name: 'details' }) ?? EMPTY_DETAILS;
-  const watchedStatusID = useWatch({ control, name: 'statusID' });
-  const watchedExchangeRate = useWatch({ control, name: 'exchangeRate' });
+    useWatch({
+      control,
+      name: 'details',
+    }) ?? EMPTY_DETAILS;
+  const watchedStatusID = useWatch({
+    control,
+    name: 'statusID',
+  });
+  const watchedExchangeRate = useWatch({
+    control,
+    name: 'exchangeRate',
+  });
 
   // Reset form when switching to an existing entry (reset/defaultValues intentionally excluded)
   useEffect(() => {
@@ -181,12 +187,10 @@ const useJournalEntryForm = ({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currencies, isEditMode]);
-
   const { totalDebit, totalCredit, isBalanced } = useMemo(
     () => calculateJournalEntryBalance(watchedDetails),
     [watchedDetails]
   );
-
   const selectedStatus = statusOptions.find(
     (s) => s.value === String(watchedStatusID)
   );
@@ -245,18 +249,16 @@ const useJournalEntryForm = ({
       watchedDetails[index]?.invoiceNumber || ''
     ).trim();
     if (!invoiceNumber) {
-      toast.error('أدخل رقم الفاتورة أولاً');
+      toast.error(transactionT('labels.enterTheInvoiceNumberFirst'));
       return;
     }
-
     try {
       const response = await getInvoiceForCashVoucher(invoiceNumber);
       const invoice = response?.data ?? response;
       if (!invoice) {
-        toast.error('تعذر جلب بيانات الفاتورة');
+        toast.error(transactionT('labels.unableToRetrieveInvoiceDetails'));
         return;
       }
-
       setValue(
         `details.${index}.accountID`,
         invoice.accountID ? String(invoice.accountID) : ''
@@ -267,11 +269,9 @@ const useJournalEntryForm = ({
         `details.${index}.documentNumber`,
         invoice.invoiceNumber || invoiceNumber
       );
-
       const customerID = invoice.customerID ?? invoice.customerId;
       const supplierID = invoice.supplierID ?? invoice.supplierId;
       const partyName = invoice.name || '';
-
       setValue(
         `details.${index}.customerPolicyID`,
         customerID &&
@@ -290,11 +290,11 @@ const useJournalEntryForm = ({
         setValue(`details.${index}.customerID`, '');
         setValue(`details.${index}.customerNameAr`, '');
       }
-
-      toast.success('تم تحميل بيانات الفاتورة');
+      toast.success(transactionT('labels.invoiceDetailsLoaded'));
     } catch (error) {
       toast.error(
-        error?.response?.data?.message || 'فشل في جلب بيانات الفاتورة'
+        error?.response?.data?.message ||
+          transactionT('labels.failedToRetrieveInvoiceDetails')
       );
     }
   };
@@ -303,28 +303,34 @@ const useJournalEntryForm = ({
   const handlePostEntry = () => {
     if (!entryId) return;
     if (isPosted) {
-      toast.info('تم ترحيل هذا القيد بالفعل');
+      toast.info(transactionT('labels.thisEntryHasAlreadyBeenPosted'));
       return;
     }
     if (isReversed) {
-      toast.info('لا يمكن ترحيل قيد تم عكسه');
+      toast.info(transactionT('labels.aReversedEntryCannotBePosted'));
       return;
     }
-    postMutation.mutate({ id: entryId, postedBy: 'ms' });
+    postMutation.mutate({
+      id: entryId,
+      postedBy: 'ms',
+    });
   };
 
   // Reverse the posted entry (edit mode only)
   const handleReverseEntry = () => {
     if (!entryId) return;
     if (isReversed) {
-      toast.info('تم عكس هذا القيد بالفعل');
+      toast.info(transactionT('labels.thisEntryHasAlreadyBeenReversed'));
       return;
     }
     if (!isPosted) {
-      toast.info('يجب ترحيل القيد أولاً قبل إجراء العكس');
+      toast.info(transactionT('labels.postTheEntryBeforeReversingIt'));
       return;
     }
-    reverseMutation.mutate({ id: entryId, reversedBy: 'ms' });
+    reverseMutation.mutate({
+      id: entryId,
+      reversedBy: 'ms',
+    });
   };
 
   // Build API payload, guard locked accounts, then submit
@@ -337,7 +343,6 @@ const useJournalEntryForm = ({
     )
       return;
     const getCachedAccount = (id) => queryClient.getQueryData(['account', id]);
-
     let hasLockedAccount = false;
     data.details.forEach((d, index) => {
       if (!d.accountID) return;
@@ -346,20 +351,22 @@ const useJournalEntryForm = ({
         hasLockedAccount = true;
         setError(`details.${index}.accountID`, {
           type: 'locked',
-          message: 'لا يمكن استخدام هذا الحساب لأنه مقفل',
+          message: transactionT('labels.thisAccountIsLockedAndCannotBeUsed'),
         });
       }
     });
     if (hasLockedAccount) {
-      toast.error('لا يمكن إنشاء القيد باستخدام حساب مقفل');
+      toast.error(
+        transactionT('labels.anEntryCannotBeCreatedUsingALockedAccount')
+      );
       return;
     }
-
     setPendingPayload(
-      buildJournalEntryPayload(data, { isCreate: !isEditMode })
+      buildJournalEntryPayload(data, {
+        isCreate: !isEditMode,
+      })
     );
   };
-
   const confirmSave = () => {
     if (!pendingPayload || createMutation.isPending || updateMutation.isPending)
       return;
@@ -367,20 +374,25 @@ const useJournalEntryForm = ({
     setPendingPayload(null);
     if (isEditMode) {
       updateMutation.mutate(
-        { id: entryId, ...payload },
-        { onSuccess: () => navigate('/entries') }
+        {
+          id: entryId,
+          ...payload,
+        },
+        {
+          onSuccess: () => navigate('/entries'),
+        }
       );
     } else {
-      createMutation.mutate(payload, { onSuccess: () => navigate('/entries') });
+      createMutation.mutate(payload, {
+        onSuccess: () => navigate('/entries'),
+      });
     }
   };
-
   const readOnly = viewOnly || (isEditMode && isPosted);
 
   // Update the exchange rate field
   const handleExchangeRateChange = (e) =>
     setValue('exchangeRate', e.target.value);
-
   return {
     navigate,
     register,
@@ -392,7 +404,7 @@ const useJournalEntryForm = ({
     submitHandler: handleSubmit(onSubmit, (validationErrors) => {
       toast.error(
         validationErrors.balance?.message ||
-          'تعذر حفظ القيد. راجع الحقول المطلوبة والأخطاء الموضحة في النموذج.'
+          transactionT('labels.unableToSaveTheEntryReviewTheRequiredFieldsAnd')
       );
     }),
     fields,
@@ -424,5 +436,4 @@ const useJournalEntryForm = ({
     handleExchangeRateChange,
   };
 };
-
 export default useJournalEntryForm;
